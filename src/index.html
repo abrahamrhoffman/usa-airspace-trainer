@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<!-- USA Airspace Trainer. Copyright (c) 2026 Abe Hoffman. All rights reserved. See LICENSE.
+     Third-party data, fonts and code keep their own licenses: see THIRD_PARTY.md. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>USA Airspace Trainer</title>
+<meta name="claude:search" content="A flight simulator for learning VFR airspace in 3D, covering Michigan and Arizona. Pick a starting runway or landmark on a satellite map, then fly a Cirrus through Class B, C and D airspace drawn in sectional chart colours over real terrain. Also an airspace map, a chart, tours and a pilot study game.">
+<meta name="description" content="A flyable 3D model of real VFR airspace over satellite imagery and real terrain. Pick any airport or landmark in Michigan or Arizona and fly a Cirrus SR22T or SR20 through it. Study aid, not for navigation.">
+<meta name="author" content="Abe Hoffman">
+<meta name="theme-color" content="#14213a">
+<link rel="canonical" href="https://abrahamrhoffman.github.io/usa-airspace-trainer/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23f7f3e7'/%3E%3Cpath d='M5 9h22M8 15h16M11 21h10' stroke='%231c4fb8' stroke-width='3.4'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:title" content="USA Airspace Trainer">
+<meta property="og:description" content="A flyable 3D model of real VFR airspace over satellite imagery and real terrain. Pick any airport or landmark in Michigan or Arizona and fly a Cirrus SR22T or SR20 through it. Study aid, not for navigation.">
+<meta property="og:url" content="https://abrahamrhoffman.github.io/usa-airspace-trainer/">
+<meta property="og:image" content="https://abrahamrhoffman.github.io/usa-airspace-trainer/preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+/*__FONTS__*/
+/* Design: a sectional chart you can fly through. Paper panels carry chart material (map, profile, airspace card);
+   dark glass panels carry flight instruments. Blue and magenta are the chart's own airspace inks. */
+:root{
+  --ink:#14213a; --paper:#f7f4ea; --rule:#cfc7b0; --blue:#1c4fb8; --mag:#a32175; --sky:#cdd9e6;
+  --glass:rgba(9,15,27,.72); --line:rgba(255,255,255,.17); --cyan:#39d0ff; --amber:#ffb020; --red:#d8262c;
+  --ui:"B612","Segoe UI",system-ui,sans-serif; --mono:"B612 Mono",ui-monospace,Menlo,Consolas,monospace;
+  --mm:clamp(120px,26vw,200px);
+  --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px); --sl:env(safe-area-inset-left,0px); --sr:env(safe-area-inset-right,0px);
+  color-scheme:light;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html,body{height:100%;margin:0;background:#a3bacd;color:var(--ink);font-family:var(--ui);font-size:13px;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#app{position:fixed;inset:0;touch-action:none}
+#gl,#ov{position:absolute;inset:0;width:100%;height:100%;display:block}
+#ov{pointer-events:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
+.glass{background:var(--glass);color:#fff;border:1px solid var(--line);border-radius:6px}
+.paper{background:rgba(247,244,234,.93);border:1px solid var(--ink);border-radius:4px;box-shadow:0 2px 10px rgba(10,20,40,.22)}
+
+/* ---- flight instruments ---- */
+#pfd{position:absolute;top:calc(6px + var(--st));left:calc(6px + var(--sl));right:calc(6px + var(--sr));height:62px;display:grid;grid-template-columns:.9fr 1.45fr 1.4fr}
+#pfd .cell{position:relative;padding:5px 8px 4px;display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+#pfd .cell+.cell{border-left:1px solid var(--line)}
+#pfd .k{font-size:9px;letter-spacing:.12em;color:#9fb0c8}
+#pfd .v{font-family:var(--mono);font-weight:700;font-size:22px;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+#pfd .v i{font-style:normal;font-size:10px;font-weight:400;color:#9fb0c8;margin-left:3px}
+#pfd .s{font-size:9.5px;letter-spacing:.02em;font-variant-numeric:tabular-nums;color:#c7d3e4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pfd .s .wide{display:none}
+#pfd .s b{color:var(--cyan);font-weight:700}
+#pfd .hdg{align-items:center;padding:3px 30px 4px}
+#hdgTape{width:100%;height:20px;display:block}
+#pfd .alt{padding-right:34px}
+.nudge{position:absolute;top:0;bottom:0;width:28px;border:0;background:transparent;color:#cfe0f5;font-size:15px;padding:0}
+.nudge:active{background:rgba(255,255,255,.14)}
+#hdgL{left:0}#hdgR{right:0}
+#altU{right:0;bottom:50%;border-left:1px solid var(--line);border-bottom:1px solid var(--line)}
+#altD{right:0;top:50%;border-left:1px solid var(--line)}
+
+/* ---- airspace card and alerts ---- */
+#left{position:absolute;top:calc(74px + var(--st));left:calc(6px + var(--sl));width:min(430px,calc(100% - var(--mm) - 18px - var(--sl) - var(--sr)));display:flex;flex-direction:column;gap:4px;pointer-events:none}
+#left>*{pointer-events:auto}
+#asp{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;padding:6px 8px;align-items:start}
+.chip{width:34px;height:34px;display:grid;place-items:center;font-weight:700;font-size:20px;border:2px solid var(--blue);border-radius:3px;background:#fff;color:var(--blue)}
+.chip[data-c=B]{background:var(--blue);color:#fff}
+.chip[data-c=C]{background:var(--mag);border-color:var(--mag);color:#fff}
+.chip[data-c=D]{border-style:dashed}
+.chip[data-c=E]{border-color:var(--mag);border-style:dashed;color:var(--mag)}
+.chip[data-c=G]{border-color:#6b7280;color:#4b5563}
+.chip[data-c=A]{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip[data-c=SB]{background:#12357f;border-color:#12357f;color:#fff}
+.chip[data-c=SM]{background:var(--mag);border-color:var(--mag);color:#fff}
+#clsTitle{display:block;font-weight:700;font-size:13px;line-height:1.2}
+#clsSub,#clsReq{display:block;font-size:11px;line-height:1.3;color:#2b3a55}
+#clsReq{grid-column:1/-1;border-top:1px solid var(--rule);padding-top:4px;margin-top:2px}
+#clsAct{grid-column:1/-1;justify-self:start;margin-top:3px;border:1px solid var(--blue);background:var(--blue);color:#fff;border-radius:3px;padding:5px 9px;font-weight:700;font-size:11.5px}
+#cas{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+#cas li{padding:4px 8px;border-radius:3px;font-size:11px;line-height:1.25;border:1px solid transparent}
+#cas li b{display:block;font-size:11.5px;letter-spacing:.02em}
+#cas li[data-l="3"]{background:var(--red);color:#fff}
+#cas li[data-l="2"]{background:var(--amber);color:#1b1300}
+#cas li[data-l="1"]{background:rgba(9,15,27,.95);color:#fff;border-color:var(--line)}
+#cas li[data-l="0"]{background:rgba(9,15,27,.95);color:#bfeaff;border-color:var(--line)}
+
+/* ---- moving map, profile ---- */
+#mini{position:absolute;top:calc(74px + var(--st));right:calc(6px + var(--sr));width:var(--mm);height:var(--mm);overflow:hidden;padding:0}
+#side{position:absolute;top:calc(80px + var(--mm) + var(--st));right:calc(6px + var(--sr));display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+#side button{height:32px;padding:0 10px;font-size:11.5px;white-space:nowrap;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#side b{font-weight:700;color:var(--cyan)}
+#side button.on{background:#f7f4ea;color:var(--ink);border-color:var(--ink)}#side button.on b{color:var(--blue)}
+body.overview #bZs{display:none}
+#sunPop{position:absolute;z-index:4;top:min(calc(192px + var(--mm) + var(--st)),calc(100vh - 480px));right:calc(6px + var(--sr));width:min(300px,calc(100vw - 12px));padding:10px 12px 12px}
+#sunPop[hidden]{display:none}
+#sunPop h2{margin:0 0 6px;font-size:13px}#sunPop p{margin:6px 0 0;font-size:11.5px;color:#44536e}
+#sunPop input{width:100%;height:28px;margin:0 0 6px;accent-color:var(--blue)}
+#mm{width:100%;height:100%;display:block}
+#mmOpen{position:absolute;right:3px;bottom:3px;border:1px solid var(--ink);background:rgba(247,244,234,.92);border-radius:3px;font-size:10px;padding:3px 6px}
+#prof{position:absolute;left:calc(6px + var(--sl));right:calc(6px + var(--sr));bottom:calc(152px + var(--sb));height:88px;padding:0;overflow:hidden}
+#prof .ptitle{position:absolute;top:3px;right:8px;font-size:9px;letter-spacing:.08em;color:#44536e;text-transform:uppercase;pointer-events:none;background:rgba(248,251,255,.86);padding:0 4px;border-radius:2px}
+#pf{width:100%;height:100%;display:block}
+
+/* ---- controls ---- */
+#ctl{position:absolute;left:calc(6px + var(--sl));right:calc(6px + var(--sr));bottom:calc(6px + var(--sb));height:140px;display:grid;grid-template-columns:140px 1fr 60px;gap:8px;pointer-events:none}
+#ctl>*{pointer-events:auto}
+#stick{position:relative;border-radius:50%;width:140px;height:140px;touch-action:none}
+#stick::before{content:"";position:absolute;inset:4px;border-radius:50%;border:1px solid var(--line);background:rgba(9,15,27,.50)}
+#knob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:#f7f4ea;border:2px solid var(--ink);box-shadow:0 3px 8px rgba(0,0,0,.4)}
+#knob::after{content:"";position:absolute;inset:16px;border-radius:50%;border:2px solid var(--ink);opacity:.35}
+#stick .hint{position:absolute;left:0;right:0;text-align:center;font-size:9px;font-weight:700;letter-spacing:.14em;color:#e6eefb;pointer-events:none}
+#stick .hint.t{top:14px}#stick .hint.b{bottom:14px}
+#mid{display:flex;flex-direction:column;gap:6px;justify-content:flex-end;min-width:0}
+#acSeg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--glass)}
+#acSeg button{border:0;background:transparent;color:#c7d3e4;padding:7px 2px;font-weight:700;font-size:12px;letter-spacing:.04em}
+#acSeg button.on{background:#f7f4ea;color:var(--ink)}
+#btns{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#btns button{height:38px;border-radius:6px;border:1px solid var(--line);background:var(--glass);color:#fff;font-size:11.5px;padding:0 2px;white-space:nowrap}
+#btns button:active{background:rgba(40,60,100,.9)}
+#btns button.on{background:#f7f4ea;color:var(--ink);border-color:var(--ink)}
+#btns #bJump{background:var(--blue);border-color:#7fa3f0;font-weight:700}
+#btns #bSkip{font-weight:700;color:#bfeaff}#btns #bSkip.on{color:var(--ink)}
+#thr{position:relative;touch-action:none;border-radius:6px;background:rgba(9,15,27,.50);border:1px solid var(--line);color:#fff}
+#thrTrack{position:absolute;left:50%;top:32px;bottom:34px;width:10px;margin-left:-5px;border-radius:5px;background:rgba(255,255,255,.16);overflow:hidden}
+#thrFill{position:absolute;left:0;right:0;bottom:0;background:var(--cyan)}
+#thrKnob{position:absolute;left:8px;right:8px;height:22px;margin-top:-11px;border-radius:4px;background:#f7f4ea;border:2px solid var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.4)}
+#thr .hint{position:absolute;left:0;right:0;top:4px;text-align:center;font-size:9px;font-weight:700;letter-spacing:.14em;color:#e6eefb}
+#thrTxt{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-family:var(--mono);font-size:11px;font-weight:700}
+
+#tip{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(250px + var(--sb));max-width:min(86vw,420px);padding:8px 12px;font-size:12px;line-height:1.35;text-align:center;pointer-events:none;transition:opacity .4s}
+#tip.off{opacity:0}
+#ovBar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(152px + var(--sb));display:none;gap:6px;align-items:center;padding:6px 8px;white-space:nowrap}
+#ovBar button{border:1px solid var(--ink);background:#f7f4ea;color:var(--ink);border-radius:4px;padding:6px 10px;font-weight:700;font-size:12px}
+#ovBar label{font-size:11px;display:flex;align-items:center;gap:6px}
+#ovBar input{width:90px}
+body.overview #ovBar{display:flex}
+/* in the cockpit the panel's own displays take the place of the profile strip */
+body.cockpit #prof{visibility:hidden}
+/* ---- clean view: only the instruments and the controls ---- */
+body.clean #left,body.clean #mini,body.clean #side,body.clean #prof,body.clean #tip{visibility:hidden}
+/* ---- touring: one stop card, the rest of the screen is the view ---- */
+#stop{position:absolute;left:calc(6px + var(--sl));right:calc(6px + var(--sr));bottom:calc(6px + var(--sb));padding:0 0 10px;overflow:hidden}
+#stop[hidden],#route[hidden]{display:none}
+#stTrack,#rtTrack{height:3px;background:var(--rule)}#stBar,#rtBar{height:100%;width:0;background:var(--blue);transition:width .3s}
+#stHead{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:4px;padding:6px 6px 0}
+#stHead button{height:44px;border:1px solid var(--ink);background:#fff;border-radius:4px;font-size:18px;line-height:1}
+#stHead div{text-align:center;min-width:0}#stTitle{display:block;font-size:16px;line-height:1.2;text-wrap:balance}#stSub{display:block;font-size:12px;color:#2b3a55;font-family:var(--mono)}
+#stText{margin:6px 12px 8px;font-size:13px;line-height:1.4;max-width:70ch}
+#stBtns{display:flex;gap:6px;padding:0 10px;flex-wrap:wrap;align-items:center}#stBtns button{border:1px solid var(--ink);background:#fff;border-radius:4px;padding:8px 12px;font-weight:700;font-size:12.5px}
+#stBtns .pri{background:var(--blue);border-color:var(--blue);color:#fff}#stNum{margin-left:auto;font-size:11.5px;color:#44536e}
+body.browse #left,body.browse #xh,body.browse #ovBar,body.browse #ctl,body.gliding #left,body.gliding #xh,body.gliding #ovBar{visibility:hidden!important}
+body.browse #xh,body.browse #ovBar{display:none!important}
+#route{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(252px + var(--sb));width:min(360px,calc(100vw - 24px));padding:0 0 8px;overflow:hidden}
+#route div.r{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:7px 10px 0;align-items:center}#rtTo{font-size:11.5px;color:#44536e}#rtNow{font-size:14px;font-weight:700;grid-column:1}#rtStop{grid-row:1/3;grid-column:2;border:1px solid var(--ink);background:#fff;border-radius:4px;padding:8px 12px;font-weight:700}
+body.overview #prof,body.overview #stick,body.overview #thr,body.overview #tip,body.overview #pfd,body.overview #cas{visibility:hidden}
+#xh{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;display:none;pointer-events:none}
+#xh::before,#xh::after{content:"";position:absolute;background:var(--ink);box-shadow:0 0 0 1px rgba(255,255,255,.85)}
+#xh::before{left:14px;top:0;width:2px;height:30px}#xh::after{top:14px;left:0;height:2px;width:30px}
+body.overview #xh{display:block}
+body.overview #left,body.overview #mini{top:calc(6px + var(--st))}
+
+/* ---- travel panel ---- */
+.tmap{border:1px solid var(--ink);border-radius:4px;overflow:hidden;background:#1b3442}.tmap canvas{display:block;margin:0 auto;cursor:pointer}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px}
+.card{position:relative;border:1px solid var(--ink);border-radius:4px;overflow:hidden;padding:0;background:#222;text-align:left;aspect-ratio:232/132;color:#fff}
+.card canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.card .ct{position:absolute;left:0;right:0;bottom:0;padding:22px 8px 6px;background:linear-gradient(transparent,rgba(8,12,22,.86))}.card b{display:block;font-size:13px;line-height:1.15}.card small{display:block;font-size:10.5px;line-height:1.25;opacity:.92}
+.card:active{filter:brightness(1.15)}
+.grp{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule)}.grp b{display:block;font-size:14px}.grp small{color:#44536e;font-size:11.5px}
+.pri{border:1px solid var(--blue);background:var(--blue);color:#fff;border-radius:4px;padding:8px 12px;font-weight:700}
+.chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px}.chips button{border:1px solid var(--ink);background:#fff;border-radius:4px;padding:7px 9px;font-size:12px;min-width:34px}.chips button.on{background:var(--ink);color:#fff}
+.find{width:100%;font:inherit;font-size:16px;padding:9px 11px;border:1px solid var(--ink);border-radius:4px;background:#fff;color:var(--ink);margin:10px 0 0}
+
+/* ---- sheets ---- */
+#sheet{position:absolute;left:0;right:0;bottom:0;max-height:78%;background:var(--paper);display:flex;flex-direction:column;border-radius:10px 10px 0 0;border-width:1px 0 0;padding-bottom:var(--sb);z-index:5;-webkit-user-select:text;user-select:text}
+#sheet[hidden],#chart[hidden]{display:none}
+#sheet header{display:flex;align-items:center;gap:8px;padding:10px 12px 8px;border-bottom:1px solid var(--rule)}
+#sheet h2{margin:0;font-size:15px;flex:1;text-wrap:balance}
+#sheet .x,#chart .x{border:1px solid var(--ink);background:#fff;border-radius:4px;padding:5px 10px;font-weight:700}
+#sheetBody{overflow-y:auto;padding:10px 12px 16px;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#sheetBody h3{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#44536e;margin:14px 0 6px;border-bottom:1px solid var(--rule);padding-bottom:3px}
+#sheetBody h3:first-child{margin-top:0}
+#sheetBody>.tabs:first-child{position:sticky;top:-10px;z-index:2;background:var(--paper);padding:8px 0;margin:-8px 0 6px}
+#sheetBody p{margin:6px 0;line-height:1.45;max-width:65ch}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--ink);background:#fff;border-radius:4px;padding:8px 11px;font-size:12.5px}
+.tabs button.on{background:var(--ink);color:#fff}
+.tabs.sub{margin-bottom:7px}.tabs.sub button{padding:6px 9px;font-size:12px;border-color:#8b94a6}
+.rows{display:flex;flex-direction:column;gap:5px}
+.row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;border:1px solid var(--rule);background:#fff;border-radius:4px;padding:8px 10px;text-align:left;width:100%}
+.row b{display:block;font-size:13px}.row span{display:block;font-size:11.5px;color:#44536e;line-height:1.3}
+.fresh{margin:0 0 10px;border-color:var(--blue)}
+.row em{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--blue);white-space:nowrap}
+.apt .three{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.apt{display:grid;grid-template-columns:auto 1fr;gap:6px 8px;align-items:center;border-bottom:1px solid var(--rule);padding:6px 0}
+.apt .id{font-family:var(--mono);font-weight:700;min-width:44px}.apt .id.t{color:var(--blue)}.apt .id.n{color:var(--mag)}
+.apt small{display:block;color:#44536e;font-size:11px}
+.apt button{border:1px solid var(--ink);background:#fff;border-radius:4px;padding:5px 8px;font-size:11.5px}
+.tog{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--rule)}
+.tog input{width:20px;height:20px;accent-color:var(--blue)}
+.sw{width:34px;height:18px;border-radius:2px;position:relative;background:#fff}
+.key{display:grid;grid-template-columns:54px 1fr;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--rule);line-height:1.35}
+.key b{display:block}
+table.rules{border-collapse:collapse;width:100%;font-size:12px}
+table.rules th,table.rules td{border:1px solid var(--rule);padding:5px 7px;text-align:left;vertical-align:top;line-height:1.35}
+table.rules th{background:#ece7d6;font-size:11px;letter-spacing:.04em}
+.scroll{overflow-x:auto}
+.spec{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.spec div{border:1px solid var(--rule);background:#fff;border-radius:4px;padding:8px 10px}
+.spec dl{margin:4px 0 0;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:11.5px}.spec dt{color:#44536e}.spec dd{margin:0;font-family:var(--mono)}
+kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--ink);border-bottom-width:2px;border-radius:3px;padding:1px 5px;background:#fff}
+.note{font-size:11.5px;color:#44536e}
+
+/* ---- full chart ---- */
+#chart{position:absolute;inset:0;z-index:6;background:var(--paper);display:flex;flex-direction:column}
+#chart header{display:flex;gap:8px;align-items:center;padding:calc(8px + var(--st)) 10px 8px;border-bottom:1px solid var(--ink)}
+#chart h2{margin:0;font-size:15px;flex:1}
+#cmWrap{position:relative;flex:1;min-height:0;touch-action:none}
+#cm{position:absolute;inset:0;width:100%;height:100%}
+#cmInfo{position:absolute;left:8px;right:8px;bottom:calc(8px + var(--sb));max-height:46%;overflow:auto;padding:8px 10px;font-size:12px;line-height:1.4;touch-action:pan-y}
+#cmInfo[hidden]{display:none}
+#cmInfo .st{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:baseline;margin:4px 0}
+#cmInfo .st i{font-style:normal;font-weight:700}
+#cmInfo button{border:1px solid var(--blue);background:var(--blue);color:#fff;border-radius:4px;padding:6px 10px;font-weight:700;margin-top:6px}
+
+#boot{position:absolute;inset:0;z-index:9;background:var(--paper);display:grid;place-items:center;text-align:center;padding:24px}
+#boot h1{font-size:20px;margin:0 0 6px;text-wrap:balance}
+#boot p{margin:4px 0;color:#44536e;max-width:44ch}
+#again{margin-top:14px;padding:11px 20px;border-radius:4px;border:1px solid var(--ink);background:#1c4fb8;color:#fff;font-size:14px;font-weight:700}
+
+/* ---- start screen: a chart table. The map is the picture; everything under it says what "Fly" will do ---- */
+#start{position:absolute;inset:0;z-index:9;background:var(--paper);display:grid;gap:9px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(110px,1fr) auto auto auto;padding:calc(10px + var(--st)) 0 calc(10px + var(--sb));transition:opacity .45s;font-size:14px;line-height:1.35}
+#start[hidden]{display:none}#start.off{opacity:0;pointer-events:none}
+#sSide{display:contents}
+#sHead{order:1}#sFind{order:2}#sMap{order:3}#sPlaces{order:4}#sPick{order:5}#sGo{order:6}
+#sHead,#sFind,#sPick,#sGo{margin:0 calc(12px + var(--sr)) 0 calc(12px + var(--sl));min-width:0}
+#sHead{display:flex;align-items:center;gap:10px}#sHead div{flex:1;min-width:0}
+#sHead h1{margin:0;font-size:22px;line-height:1.12;letter-spacing:-.01em}#sHead p{margin:2px 0 0;font-size:13px;color:#44536e}
+#sBack{border:1px solid var(--ink);background:#fff;border-radius:4px;padding:9px 12px;font-weight:700;font-size:12.5px;white-space:nowrap}#sBack[hidden]{display:none}
+#sFind{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;z-index:3}
+.seg{display:flex;border:1px solid var(--ink);border-radius:5px;overflow:hidden;background:#fff}
+.seg button{flex:1 0 auto;border:0;background:none;padding:0 12px;min-height:42px;font-size:13.5px;font-weight:700;white-space:nowrap}.seg button+button{border-left:1px solid var(--ink)}
+.seg button.on{background:var(--ink);color:#fff}
+#sQ{margin:0;min-width:0;font:inherit;font-size:16px;padding:0 11px;border:1px solid var(--ink);border-radius:5px;background:#fff;color:var(--ink);height:44px;-webkit-appearance:none;appearance:none}
+#sQ::placeholder{color:#5b6780}#sQ:focus{outline:2px solid var(--blue);outline-offset:0}
+#sHits{position:absolute;left:0;right:0;top:50px;max-height:min(330px,46vh);overflow-y:auto;background:#fff;border:1px solid var(--ink);border-radius:5px;box-shadow:0 8px 24px rgba(10,20,40,.28);touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#sHits[hidden]{display:none}#sHits .note{margin:12px;font-size:13px}
+.hit{display:grid;grid-template-columns:minmax(0,1fr) auto;width:100%;gap:0 10px;padding:9px 12px;border:0;border-bottom:1px solid var(--rule);background:none;text-align:left}.hit:last-child{border-bottom:0}
+.hit b{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hit span{grid-row:2;font-size:12.5px;color:#44536e}.hit em{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-size:12px;color:var(--blue)}
+.hit:hover,.hit:focus-visible{background:#eef2fb}
+#sMap{position:relative;min-height:0;overflow:hidden;touch-action:none;cursor:grab;background:#1b3442;border-block:1px solid var(--ink)}
+#sCv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#sCred{position:absolute;right:8px;bottom:6px;margin:0;font-size:10.5px;color:rgba(255,255,255,.82);text-shadow:0 0 3px #000,0 1px 2px #000;pointer-events:none}
+#sReg{position:absolute;left:calc(8px + var(--sl));bottom:8px;display:flex;gap:6px}#sReg button{border:1px solid var(--ink);background:rgba(247,244,234,.94);border-radius:4px;padding:8px 11px;font-size:12.5px;font-weight:700}
+#sPlaces{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;touch-action:pan-x;padding:0 calc(12px + var(--sr)) 0 calc(12px + var(--sl))}#sPlaces::-webkit-scrollbar{display:none}
+.pc{position:relative;flex:none;width:124px;height:71px;scroll-snap-align:center;padding:0;border:1px solid var(--ink);border-radius:5px;overflow:hidden;background:#31485a;color:#fff;text-align:left}
+.pc span{position:absolute;left:0;right:0;bottom:0;padding:16px 7px 5px;font-size:12px;font-weight:700;line-height:1.15;background:linear-gradient(transparent,rgba(8,12,22,.88))}
+.pc.on{outline:3px solid var(--blue);outline-offset:-1px}
+#sPick{display:grid;gap:8px}#sName{display:block;font-size:17px;line-height:1.2}#sInfo{display:block;font-size:13px;color:#2b3a55}
+#sRw{overflow-x:auto;scrollbar-width:none;touch-action:pan-x}#sRw::-webkit-scrollbar{display:none}#sRw[hidden],#sHow[hidden]{display:none}#sRw button{font-family:var(--mono);font-size:15px;min-width:52px}
+#sHow button{flex:1 1 0;padding:0 6px;font-size:13px}
+#sFly{position:relative;display:grid;align-content:center;width:100%;min-height:58px;border:1px solid var(--blue);border-radius:6px;background:var(--blue);color:#fff;overflow:hidden;padding:6px 14px;text-align:center}
+#sFly>*{position:relative}#sFlyT{font-size:18px;font-weight:700;line-height:1.2}#sGoing{font-size:12.5px;line-height:1.25;opacity:.95}#sFill{position:absolute;left:0;top:0;bottom:0;width:0;background:#4577df;transition:width .25s}
+#sFly:active{filter:brightness(1.12)}#sNote{margin:6px 0 0;font-size:12px;color:#44536e;text-align:center}
+#start.busy #sFind,#start.busy #sPlaces,#start.busy #sPick,#start.busy #sReg{opacity:.45;pointer-events:none}#start.busy #sFly{cursor:default}#start.err #sNote{color:var(--red);font-size:13px}
+@media (max-aspect-ratio:1/1) and (max-height:770px){#tip{bottom:calc(158px + var(--sb));background:rgba(9,15,27,.93)}}
+@media (max-aspect-ratio:1/1) and (max-height:620px){#sHead p{display:none}.pc{height:58px}#start{gap:7px}}
+
+/* ---- wide layout: landscape phones, tablets, desktop ---- */
+@media (min-aspect-ratio:1/1){
+  #pfd{left:50%;right:auto;transform:translateX(-50%);width:min(500px,44vw);grid-template-columns:1fr 1.4fr 1.3fr}
+  #pfd .s .wide{display:inline}
+  #left{top:calc(6px + var(--st));width:min(300px,26vw)}
+  :root{--mm:min(190px,24vh,22vw)}
+  #mini{top:calc(6px + var(--st))}
+  #side{top:calc(12px + var(--mm) + var(--st))}
+  #sunPop{top:calc(12px + var(--mm) + var(--st));right:calc(96px + var(--sr))}
+  #stop{left:calc(6px + var(--sl));right:auto;width:min(430px,46vw)}
+  #route{bottom:auto;top:calc(76px + var(--st))}
+  #ctl{grid-template-columns:140px 1fr 190px 60px}
+  #mid{grid-column:3}
+  #thr{grid-column:4}
+  #prof{left:calc(160px + var(--sl));right:calc(272px + var(--sr));bottom:calc(6px + var(--sb));height:min(112px,26vh)}
+  #tip{top:calc(76px + var(--st));bottom:auto;max-width:min(470px,42vw)}
+  #ovBar{left:calc(6px + var(--sl));transform:none;bottom:calc(6px + var(--sb))}
+  #sheet{left:auto;top:0;width:min(430px,48vw);max-height:none;border-radius:0;border-width:0 0 0 1px}
+}
+@media (min-aspect-ratio:1/1){
+  #start{padding:0;gap:0;grid-template-columns:minmax(0,1fr) min(440px,48vw);grid-template-rows:minmax(0,1fr)}
+  #sMap{order:1;border:0;border-right:1px solid var(--ink)}#sReg{bottom:calc(10px + var(--sb))}#sCred{bottom:calc(8px + var(--sb))}
+  #sSide{order:2;display:flex;flex-direction:column;gap:12px;overflow-y:auto;padding:calc(16px + var(--st)) 0 calc(14px + var(--sb));touch-action:pan-y}
+  #sHead,#sFind,#sPick,#sGo{order:0;margin:0 calc(18px + var(--sr)) 0 18px}#sHead h1{font-size:26px}
+  #sPlaces{order:9;flex-wrap:wrap;overflow:visible;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0 calc(18px + var(--sr)) 0 18px}.pc{width:auto;height:auto;aspect-ratio:320/182}
+}
+@media (max-height:430px){
+  #sSide{gap:8px;padding-top:calc(8px + var(--st))}#sHead h1{font-size:19px}#sHead p{display:none}#sFly{min-height:50px}
+  :root{--mm:104px}
+  #cas li span{display:none}
+  #sunPop{top:calc(6px + var(--st));right:calc(120px + var(--sr));max-height:calc(100vh - 12px);overflow:auto}
+  #side button{height:28px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gl" aria-label="3D view of the terrain and airspace"></canvas>
+  <canvas id="ov" aria-hidden="true"></canvas>
+  <div id="xh" aria-hidden="true"></div>
+
+  <header id="pfd" class="glass" aria-label="Flight instruments">
+    <div class="cell">
+      <span class="k">IAS</span>
+      <span class="v"><b id="vIas">---</b><i>KT</i></span>
+      <span class="s" id="vTas">TAS --- &middot; GS ---</span>
+    </div>
+    <div class="cell hdg">
+      <button class="nudge" id="hdgL" aria-label="Turn left 10 degrees and hold">&#9666;</button>
+      <canvas id="hdgTape"></canvas>
+      <span class="v"><b id="vHdg">---</b><i>&deg;M</i></span>
+      <span class="s" id="vSel">TRK --- &middot; VAR --&deg;W</span>
+      <button class="nudge" id="hdgR" aria-label="Turn right 10 degrees and hold">&#9656;</button>
+    </div>
+    <div class="cell alt">
+      <span class="k">ALT MSL</span>
+      <span class="v"><b id="vAlt">-----</b><i>FT</i></span>
+      <span class="s" id="vAgl">AGL ---- &middot; VS +0</span>
+      <button class="nudge" id="altU" aria-label="Climb 500 feet and hold">&#9652;</button>
+      <button class="nudge" id="altD" aria-label="Descend 500 feet and hold">&#9662;</button>
+    </div>
+  </header>
+
+  <div id="left">
+    <section id="asp" class="paper" aria-live="polite" aria-label="Airspace at your position">
+      <div class="chip" id="clsChip" data-c="E">E</div>
+      <div><b id="clsTitle">Loading airspace</b><span id="clsSub"></span></div>
+      <span id="clsReq"></span>
+      <button id="clsAct" hidden></button>
+    </section>
+    <ul id="cas" aria-live="assertive" aria-label="Alerts"></ul>
+  </div>
+
+  <aside id="mini" class="paper" aria-label="Moving map"><canvas id="mm"></canvas><button id="mmOpen">Chart</button></aside>
+  <div id="side">
+    <button id="bZs" class="glass" aria-label="Vertical scale of the 3D view">Height <b id="bZsTxt">&times;1</b></button>
+    <button id="bSun" class="glass" aria-label="Time of day and clouds">Sun <b id="sunTxt">9:30 am</b></button>
+    <button id="bLook" class="glass" aria-label="Switch between satellite imagery and chart tints"><b id="lookTxt">Satellite</b></button>
+  </div>
+  <section id="sunPop" class="paper" aria-label="Time of day and clouds" hidden><h2>Time of day</h2><input id="sunS" type="range" min="0" max="23.9" step="0.1" value="9.5" aria-label="Local time"><div id="sunChips" class="chips"></div><h2 style="margin-top:10px">Date</h2><div id="dateChips" class="chips"></div><p id="sunNote"></p><h2 style="margin-top:10px">Clouds</h2><div id="cloudChips" class="chips"></div></section>
+  <section id="prof" class="paper" aria-label="Terrain and airspace ahead"><canvas id="pf"></canvas><div class="ptitle">Ahead on this track</div></section>
+  <div id="tip" class="glass">Drag the stick to fly. Let go and the airplane holds its heading and altitude.</div>
+  <div id="ovBar" class="paper">
+    <button id="ovFly">Fly from here</button>
+    <label>Height &times;<span id="zsTxt">3</span><input id="zs" type="range" min="1" max="8" step="1" value="3"></label>
+    <button id="ovBack">Back</button>
+  </div>
+
+  <section id="route" class="paper" aria-live="polite" hidden><div id="rtTrack"><div id="rtBar"></div></div><div class="r"><span id="rtTo"></span><span id="rtNow"></span><button id="rtStop">Stop</button></div></section>
+  <section id="stop" class="paper" aria-live="polite" aria-label="Tour stop" hidden>
+    <div id="stTrack"><div id="stBar"></div></div>
+    <div id="stHead"><button id="stPrev" aria-label="Previous">&#9666;</button><div><b id="stTitle"></b><span id="stSub"></span></div><button id="stNext" aria-label="Next">&#9656;</button></div>
+    <p id="stText"></p>
+    <div id="stBtns"><button id="stFly" class="pri">Fly here</button><button id="stPlay">Play</button><button id="stList">Travel</button><button id="stClose">Close</button><span id="stNum"></span></div>
+  </section>
+
+  <div id="ctl">
+    <div id="stick" role="application" aria-label="Control stick"><span class="hint t">DESCEND</span><div id="knob"></div><span class="hint b">CLIMB</span></div>
+    <div id="mid">
+      <div id="acSeg" role="radiogroup" aria-label="Aircraft"><button data-ac="SR22T" class="on" role="radio">SR22T</button><button data-ac="SR20" role="radio">SR20</button></div>
+      <div id="btns">
+        <button id="bJump">Travel</button><button id="bView">View</button><button id="bLayers">Layers</button>
+        <button id="bGuide">Guide</button><button id="bSkip" aria-label="Skip ahead to the next airspace boundary">Skip &#9656;&#9656;</button><button id="bPause">Pause</button>
+      </div>
+    </div>
+    <div id="thr" role="slider" aria-label="Power" aria-valuemin="0" aria-valuemax="100" aria-valuenow="70"><span class="hint">PWR</span><div id="thrTrack"><div id="thrFill"></div></div><div id="thrKnob"></div><span id="thrTxt">70%</span></div>
+  </div>
+
+  <div id="sheet" class="paper" hidden><header><h2 id="sheetTitle"></h2><button class="x" id="sheetX">Close</button></header><div id="sheetBody"></div></div>
+  <div id="chart" hidden>
+    <header><h2>Chart</h2><span class="note">Tap anywhere to read the airspace stack</span><button class="x" id="chartX">Close</button></header>
+    <div id="cmWrap"><canvas id="cm"></canvas><div id="cmInfo" class="paper" hidden></div></div>
+  </div>
+
+  <section id="start" role="dialog" aria-label="Choose where to start">
+    <div id="sMap"><canvas id="sCv" role="img" aria-label="Satellite map of the airports. Tap one to start there."></canvas><p id="sCred"></p><div id="sReg"></div></div>
+    <div id="sSide">
+      <header id="sHead"><div><h1>USA Airspace Trainer</h1><p>Choose where to start, then fly the airspace in 3D.</p></div><button id="sBack" hidden>Back to the flight</button></header>
+      <div id="sFind"><div id="sState" class="seg" role="radiogroup" aria-label="State"></div><input id="sQ" type="search" placeholder="Airport, city or place" aria-label="Find an airport, city or place" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"><div id="sHits" hidden></div></div>
+      <div id="sPick" aria-live="polite"><div><b id="sName"></b><span id="sInfo"></span></div><div id="sRw" class="seg" role="radiogroup" aria-label="Runway"></div><div id="sHow" class="seg" role="radiogroup" aria-label="How to begin"></div></div>
+      <div id="sGo"><button id="sFly" type="button"><i id="sFill"></i><b id="sFlyT">Fly</b><span id="sGoing"></span></button><p id="sNote">A study aid, not for navigation.</p></div>
+      <div id="sPlaces" role="group" aria-label="Places to start from"></div>
+    </div>
+  </section>
+</div>
+<!--__SCRIPTS__-->
+</body>
+</html>
