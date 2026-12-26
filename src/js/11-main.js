@@ -220,7 +220,7 @@ SIM.sim = (() => {
   L.near = (x, y) => { L.at = [x, y]; L.until = performance.now() + 9e3; const need = names().filter((n) => away(n, x, y) < 25e3 && !L.have.has(n)); if (need.length) L.tick(x, y); return !need.length; };
   L.around = (x, y) => names().filter((n) => away(n, x, y) < 12e3).sort((a, b) => away(a, x, y) - away(b, x, y));
   /* Fetch the other close-ups in the background, so that later trips do not wait for them. Skipped when the device asks to save data. */
-  L.idle = async () => { const D = SIM.data; if (navigator.connection && navigator.connection.saveData) return; for (const n of names()) for (const f of ['h_' + n + '.bin', 'h_' + n + '.webp', 'w_' + n + '.webp', 'c_' + n + '.webp']) { if (L.have.has(n) || !D.has(f)) continue; try { await D.file(f, true); } catch (e) { return; } await new Promise((r) => setTimeout(r, 250)); } };
+  L.idle = async () => { const D = SIM.data; if (navigator.connection && navigator.connection.saveData) return; for (const n of names()) for (const f of ['h_' + n + '.txt', 'h_' + n + '.webp', 'w_' + n + '.webp', 'c_' + n + '.webp']) { if (L.have.has(n) || !D.has(f)) continue; try { await D.file(f, true); } catch (e) { return; } await new Promise((r) => setTimeout(r, 250)); } };
   L.tick = (x, y) => {
     if (!L.ready || L.busy) return; const now = performance.now(); if (L.at && now < L.until) [x, y] = L.at;
     const far = names().map((n) => [away(n, x, y), n]).sort((a, b) => a[0] - b[0]), next = far.find(([d, n]) => d < REACH && !L.have.has(n));

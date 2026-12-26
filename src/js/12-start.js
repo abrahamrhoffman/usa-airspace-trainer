@@ -40,7 +40,7 @@ SIM.start = (() => {
   /* What the first picture needs: the state-wide layers, the home city's heights, and the close-ups around the start. */
   St.files = (p) => {
     const q = spot(p), R = X[p.st].reg, near = Object.keys(R).filter((n) => { const b = R[n]; return q.x / 1e3 > b[0] - 12 && q.x / 1e3 < b[2] + 12 && q.y / 1e3 > b[1] - 12 && q.y / 1e3 < b[3] + 12; });
-    return ['world.json', 'h_base.bin', 'h_base.webp', 'k_st.webp', 'w_st.webp', 'c_st.webp', 'h_home.bin', 'h_home.webp', 'w_home.webp', 'k_home.webp', ...near.flatMap((n) => ['h_' + n + '.bin', 'h_' + n + '.webp', 'w_' + n + '.webp', 'c_' + n + '.webp'])].filter((f, i, l) => l.indexOf(f) === i && SIM.files[SIM.states[p.st].dir + f]);
+    return ['world.json', 'h_base.txt', 'h_base.webp', 'k_st.webp', 'w_st.webp', 'c_st.webp', 'h_home.txt', 'h_home.webp', 'w_home.webp', 'k_home.webp', ...near.flatMap((n) => ['h_' + n + '.txt', 'h_' + n + '.webp', 'w_' + n + '.webp', 'c_' + n + '.webp'])].filter((f, i, l) => l.indexOf(f) === i && SIM.files[SIM.states[p.st].dir + f]);
   };
   function ahead() {   // a moment after the choice settles
     clearTimeout(timer); if (SIM.ready || busy) return; const p = pick;

@@ -35,6 +35,9 @@ SIM.data = (() => {
   /* Begin with a state, or change to another before anything has been built: whatever was on its way is dropped. */
   D.open = (st) => { if (stopper) stopper.abort(); stopper = new AbortController(); kept.clear(); coming.clear(); D.got = 0; SIM.here = st; };
 
+  /* The heights are zlib data written as base64 text, because some hosts will not serve bare binary files. */
+  const unpack64 = (u) => { const s = atob(new TextDecoder().decode(u)), b = new Uint8Array(s.length); for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i); return b; };
+
   /* zlib inflate. Uses the browser's DecompressionStream when present, else a small built-in decoder. */
   async function inflate(bytes, outLen) {
     if (typeof DecompressionStream === 'function') {
@@ -162,7 +165,7 @@ SIM.data = (() => {
   }
   async function heights(n) {
     const g = D.world.terrain[n], T = D.world.terrain;
-    const far = n !== 'base' && n !== 'home', [z, wb] = await Promise.all([D.file('h_' + n + '.bin', far), D.file('h_' + n + '.webp', far)]);
+    const far = n !== 'base' && n !== 'home', [z, wb] = await Promise.all([D.file('h_' + n + '.txt', far).then(unpack64), D.file('h_' + n + '.webp', far)]);
     const [raw, det] = await Promise.all([inflate(z, g.w * g.h / 8), grey(wb, g.w, g.h)]);
     return summits(Object.assign({}, g, { H: buildHeights(unpackCoarse(raw, g.w / 4, g.h / 4), g.w / 4, g.h / 4, det, T.K, T.M) }));
   }
