@@ -68,7 +68,7 @@ void main(){
   // ---- surface: slope, openness, land type
   vec4 na = slopeAO(q); vec3 n; n.xy = (na.xy * 2.0 - 1.0) * sg; n.z = sqrt(max(1.0 - dot(n.xy, n.xy), 0.03)); float ao = na.z;
   vec3 nT = n; n = normalize(vec3(n.xy * uZS, n.z));
-  vec4 k = land(q); float urb = smoothstep(0.12, 0.65, k.r), tree = smoothstep(0.15, 0.8, k.g), crop = smoothstep(0.25, 0.8, k.b), wat = shore(k.a), core = smoothstep(0.55, 0.85, k.b) * smoothstep(0.55, 0.85, k.r);
+  vec4 k = land(q); float urb = smoothstep(0.12, 0.65, k.r), tree = smoothstep(0.15, 0.8, k.g), crop = smoothstep(${K.glsl.fields || '0.25, 0.8'}, k.b), wat = shore(k.a), core = smoothstep(0.55, 0.85, k.b) * smoothstep(0.55, 0.85, k.r);
   float steep = smoothstep(0.93, 0.72, nT.z);
 
   // ---- where this point sits on the square-mile survey grid (set to the real mile roads), turned and mirrored from mile to mile
@@ -94,6 +94,7 @@ void main(){
   c *= 1.0 + tint * 0.34;
   if (wk > 0.0) c = mix(c, texture(uCK, (q - uCKg.xy) * uCKg.zw).rgb, wk);
   float fine = max(w1, w2);
+  ${K.glsl.canopy || ''}
 
   // ---- close-up patterns, all averaging to one so they vanish smoothly with distance
   vec4 dC = textureGrad(uPat3, vec3(f, 0.0), gx, gy);

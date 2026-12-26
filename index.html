@@ -507,7 +507,7 @@ SIM.states.mi = {
 
   /* How the ground, sky and water look. The glsl entries are pieces of the terrain shader. */
   look: {
-    contour: [50, 250, 1000], relief: 5, bright: 1.14, outside: [130, 620], bounce: [0.150, 0.175, 0.115], clouds: [11400, 15200], eye: [0.56, 0.72],
+    contour: [50, 250, 1000], relief: 5, bright: 1.14, farm: [0.30, 0.46], outside: [130, 620], bounce: [0.150, 0.175, 0.115], clouds: [11400, 15200], eye: [0.56, 0.72],
     map: { tint: [[0, 168, 204, 153], [1000, 204, 224, 173], [2000, 237, 235, 184]], relief: 14, ground: ['#b9b37c', '#5d6b34'] },
     glsl: {
       tint: 'c = mix(c, vec3(0.80, 0.88, 0.68), smoothstep(950.0, 1050.0, ft)); c = mix(c, vec3(0.93, 0.92, 0.72), smoothstep(1950.0, 2050.0, ft));',
@@ -515,6 +515,10 @@ SIM.states.mi = {
       water: 'alb',   // the picture's water already holds the lake's own colour, silt and shallows included
       lamp: 'mix(vec3(1.0, 0.60, 0.27), vec3(1.0, 0.90, 0.76), smoothstep(0.25, 0.7, lr))', yard: '0.05 + 0.16 * crop',
       verge: '0.125, 0.155, 0.070', strip: '0.075, 0.115, 0.040', grow: '1.0',
+      fields: '0.15, 0.55',
+      // the close-up pictures show woods as their darkest green, at a finer grain than the land types: trees stand there too
+      canopy: '{ vec3 s = mix(p1, p2, w2 / max(w1 + w2, 1e-4)); tree = max(tree, smoothstep(0.345, 0.300, dot(s, vec3(0.30, 0.59, 0.11))) * fine * (1.0 - urb)); }',
+      grove: `if (uFade.w > 0.5 && uFade.w < 1.5 && share < uNeed.y) { float a = boxW(q, uC1b, 2600.0) * uCs.x, b = boxW(q, uC2b, 2600.0) * uCs.y; vec3 s = mix(textureLod(uC1, (q - uC1g.xy) * uC1g.zw, 0.0).rgb, textureLod(uC2, (q - uC2g.xy) * uC2g.zw, 0.0).rgb, b / max(a + b, 1e-4)); share = max(share, smoothstep(0.345, 0.300, dot(s, vec3(0.30, 0.59, 0.11))) * max(a, b) * (1.0 - smoothstep(0.30, 0.55, k.r)) * 0.75); }`,
       rock: `
   // ---- the sandstone cliffs of Pictured Rocks: a bare wall between the forest and the lake
   vec2 pa = q - vec2(-23185.0, 221457.0); float al = dot(pa, vec2(0.829, 0.559)), pe = dot(pa, vec2(0.559, -0.829)), pr = smoothstep(-2500.0, -2100.0, al) * smoothstep(15400.0, 15000.0, al) * smoothstep(-2600.0, -2300.0, pe) * smoothstep(900.0, 700.0, pe);
@@ -642,7 +646,7 @@ SIM.states.mi = {
   about: {
     cycle: (c) => 'Class B, C and D are from the FAA cycle that took effect on ' + c + '.',
     height: 'Ground height is sampled every 62.5 m around Detroit, 80 to 100 m at Traverse City, the Straits, Pictured Rocks, the Keweenaw, the Porcupines and Isle Royale, and 360 m elsewhere.',
-    real: 'The ground is satellite imagery, not one photograph: Landsat pictures from 2000 coloured by a clear August day in 2010 for the state as a whole, and Sentinel-2 pictures from 2016 at 35 m per pixel around Detroit and 42 to 60 m in seven other areas. Newer building is missing. Closer than that, streets, houses, barns, field rows and trees are a generated pattern lined up with the mile roads of Detroit, Grand Rapids, Lansing and Flint. They look right but are not a map. Building shapes are generic, and small blocks fill in around the listed towers. The bridges stand at their surveyed tower positions and heights with simplified steelwork. Lighthouses are right to within a few hundred metres, and the cliff face at Pictured Rocks was sharpened by hand. Ships and sails are scenery: the freighters follow the usual courses between the lakes, but none of them is a real ship\u2019s position. Clouds are scenery, not weather. Land beyond the model edge is a mirror image fading into haze.',
+    real: 'The ground is satellite imagery, not one photograph: Landsat pictures from 2000 coloured by a clear August day in 2010 for the state as a whole, and Sentinel-2 pictures from 2016 at 35 m per pixel around Detroit and 42 to 60 m in seven other areas. Newer building is missing. Closer than that, streets, houses, barns, field rows and trees are a generated pattern lined up with the mile roads of Detroit, Grand Rapids, Lansing and Flint. They look right but are not a map. Woods stand where the land types or the darkest green in the pictures suggest them. Building shapes are generic, and small blocks fill in around the listed towers. The bridges stand at their surveyed tower positions and heights with simplified steelwork. Lighthouses are right to within a few hundred metres, and the cliff face at Pictured Rocks was sharpened by hand. Ships and sails are scenery: the freighters follow the usual courses between the lakes, but none of them is a real ship\u2019s position. Clouds are scenery, not weather. Land beyond the model edge is a mirror image fading into haze.',
     limits: 'Ground height was rebuilt from contours, hill shading and published spot heights rather than read from a survey grid. Compared with the ground height under 19,460 charted structures in Lower Michigan, which played no part in building it, half the points are within 3 ft and 95 percent within 21 ft; around Detroit 95 percent are within 9 ft. The western Upper Peninsula is rougher (95 percent within 51 ft), and the eastern Upper Peninsula and Ontario are smoother than the real ground. VFR flyways, parachute areas and airspace on the Canadian side beyond Detroit, Sarnia and the Soo are not drawn. Tower hours and the activity of MOAs, restricted areas and part-time Class C are shown as published, not live. Wind is calm and the altimeter reads true altitude. The clock is Eastern time everywhere.',
   },
 };
@@ -1501,7 +1505,7 @@ void main(){
   // ---- surface: slope, openness, land type
   vec4 na = slopeAO(q); vec3 n; n.xy = (na.xy * 2.0 - 1.0) * sg; n.z = sqrt(max(1.0 - dot(n.xy, n.xy), 0.03)); float ao = na.z;
   vec3 nT = n; n = normalize(vec3(n.xy * uZS, n.z));
-  vec4 k = land(q); float urb = smoothstep(0.12, 0.65, k.r), tree = smoothstep(0.15, 0.8, k.g), crop = smoothstep(0.25, 0.8, k.b), wat = shore(k.a), core = smoothstep(0.55, 0.85, k.b) * smoothstep(0.55, 0.85, k.r);
+  vec4 k = land(q); float urb = smoothstep(0.12, 0.65, k.r), tree = smoothstep(0.15, 0.8, k.g), crop = smoothstep(${K.glsl.fields || '0.25, 0.8'}, k.b), wat = shore(k.a), core = smoothstep(0.55, 0.85, k.b) * smoothstep(0.55, 0.85, k.r);
   float steep = smoothstep(0.93, 0.72, nT.z);
 
   // ---- where this point sits on the square-mile survey grid (set to the real mile roads), turned and mirrored from mile to mile
@@ -1527,6 +1531,7 @@ void main(){
   c *= 1.0 + tint * 0.34;
   if (wk > 0.0) c = mix(c, texture(uCK, (q - uCKg.xy) * uCKg.zw).rgb, wk);
   float fine = max(w1, w2);
+  ${K.glsl.canopy || ''}
 
   // ---- close-up patterns, all averaging to one so they vanish smoothly with distance
   vec4 dC = textureGrad(uPat3, vec3(f, 0.0), gx, gy);
@@ -3378,6 +3383,7 @@ void main(){
   vec4 k = textureLod(uKA, (q - uKAg.xy) * uKAg.zw, 0.0); k.rgb = mix(k.rgb, textureLod(uKP, (q - uKPg.xy) * uKPg.zw, 0.0).rgb, boxW(q, uKPb, 2500.0) * uKs);
   k.a = mix(k.a, textureLod(uWI, (q - uWIg.xy) * uWIg.zw, 0.0).r, insetW(q) * uWs);
   float share = uFade.w < 0.5 ? k.r * (1.0 - smoothstep(0.45, 0.6, k.b)) : uFade.w < 1.5 ? k.g * (1.0 - smoothstep(0.30, 0.55, k.r)) : k.b * (1.0 - smoothstep(0.35, 0.7, k.g)) * (1.0 - smoothstep(0.15, 0.40, k.r));
+  ${K.glsl.grove || ''}
   float up = smoothstep(uNeed.x, uNeed.y, share + (aQ.w - 0.5) * 0.10) * (1.0 - smoothstep(uFade.x, uFade.y, d)) * step(k.a, 0.494) * (1.0 - step(0.01, boxW(q, uCKb, 420.0) * uCs.z));   // none where an aerial photograph shows the real thing
   if (up < 0.02) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vWP = vec3(0.0); vN = vec3(0.0, 0.0, 1.0); vC = vec3(0.0); vE = vec4(0.0); return; }
   vec3 c = textureLod(uCA, (q - uCAg.xy) * uCAg.zw, 0.0).rgb; c = mix(c, textureLod(uC1, (q - uC1g.xy) * uC1g.zw, 0.0).rgb, boxW(q, uC1b, 2600.0) * uCs.x); c = mix(c, textureLod(uC2, (q - uC2g.xy) * uC2g.zw, 0.0).rgb, boxW(q, uC2b, 2600.0) * uCs.y);
@@ -3426,7 +3432,7 @@ void main(){
     };
     const H = house(), T = crown(); const mk = (L, shape, o) => Object.assign(pack(L, shape), o);
     // kind of thing, which land it needs, from what share of it, and how far out it is drawn
-    sets = [mk(houses, H, { tree: 0, land: 0, need: [0.34, 0.52], far: 1 }), mk(trees, T, { tree: 1, land: 0, need: [0.34, 0.52], far: 0.72 }), mk(woods, T, { tree: 1, land: 1, need: [0.42, 0.62], far: 0.85, woods: true }), mk(barns, H, { tree: 0, land: 2, need: [0.40, 0.60], far: 1 }), mk(rows, T, { tree: 1, land: 2, need: [0.36, 0.56], far: 0.72 })];
+    const farm = SIM.here.look.farm || [0.40, 0.60]; sets = [mk(houses, H, { tree: 0, land: 0, need: [0.34, 0.52], far: 1 }), mk(trees, T, { tree: 1, land: 0, need: [0.34, 0.52], far: 0.72 }), mk(woods, T, { tree: 1, land: 1, need: [0.42, 0.62], far: 0.85, woods: true }), mk(barns, H, { tree: 0, land: 2, need: farm, far: 1 }), mk(rows, T, { tree: 1, land: 2, need: [farm[0] - 0.04, farm[1] - 0.04], far: 0.72 })];
   };
 
   const none = [1e9, 1e9, 1e9 + 1, 1e9 + 1], noneG = [0, 0, 1e-9, 1e-9];
@@ -3441,13 +3447,14 @@ void main(){
     const planes = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([sx, sy]) => { const p = [0, 1, 2, 3].map((c) => m[c * 4 + 3] + sx * m[c * 4] + sy * m[c * 4 + 1]), L = Math.hypot(p[0], p[1], p[2]); return p.map((v) => v / L); });
     const seen = (x, y) => { for (const p of planes) if (p[0] * x + p[1] * y + p[2] * gz + p[3] < -rad - 30) return false; return true; };
     const dx = ex - S.survey[0], dy = ey - S.survey[1], eu = dx * cr + dy * sr, ev = -dx * sr + dy * cr, i0 = Math.floor((eu - R) / M), i1 = Math.floor((eu + R) / M), j0 = Math.floor((ev - R) / M), j1 = Math.floor((ev + R) / M);
+    const grove = a && SIM.here.look.glsl.grove;   // trees are also placed by the picture itself, so the land map alone cannot rule a square out
     for (const set of sets) {
       if (set.woods && !S.q.woods) continue; const t = set.tree, far = R * set.far * (set.woods ? S.q.woods : 1), land = SIM.data.landAt; gl.uniform2f(u.uNeed, set.need[0], set.need[1]); gl.uniform1f(u.uNight, SIM.sky.night * (set.land === 2 ? 0.25 : 1)); gl.uniform1f(u.uLeaf, t); gl.uniform1f(u.uStreet, set.land ? 0 : SIM.sky.night); gl.bindVertexArray(set.vao); gl.bindBuffer(gl.ARRAY_BUFFER, set.buf); gl.uniform4f(u.uFade, far * 0.62, far, t, set.land);
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const bits = G.mileBits(i, j); let run = -1, end = 0; const flush = () => { if (run < 0) return; const n = end - run; if (n > 0) { const o = run * 44; gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 44, o); gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 44, o + 16); gl.vertexAttribPointer(4, 3, gl.FLOAT, false, 44, o + 32); gl.uniform2f(u.uId, i, j); gl.drawArraysInstanced(gl.TRIANGLES, 0, set.n, n); W.n += n; } run = -1; };
         for (let c = 0; c < C * C; c++) {
           let x = (c % C + 0.5) * side, y = ((c / C | 0) + 0.5) * side; if (bits & 4) [x, y] = [y, x]; if (bits & 2) y = M - y; if (bits & 1) x = M - x; x += i * M; y += j * M; [x, y] = [S.survey[0] + x * cr - y * sr, S.survey[1] + x * sr + y * cr];
-          const ok = Math.hypot(x - ex, y - ey) < far + rad && land(x, y, set.land) > 0.08 && seen(x, y); if (ok) { if (run < 0) run = set.off[c]; end = set.off[c + 1]; } else flush();
+          const ok = Math.hypot(x - ex, y - ey) < far + rad && (land(x, y, set.land) > 0.08 || (grove && set.woods && land(x, y, 0) < 0.93)) && seen(x, y); if (ok) { if (run < 0) run = set.off[c]; end = set.off[c + 1]; } else flush();
         }
         flush();
       }

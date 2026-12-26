@@ -12,7 +12,7 @@ SIM.states.mi = {
 
   /* How the ground, sky and water look. The glsl entries are pieces of the terrain shader. */
   look: {
-    contour: [50, 250, 1000], relief: 5, bright: 1.14, outside: [130, 620], bounce: [0.150, 0.175, 0.115], clouds: [11400, 15200], eye: [0.56, 0.72],
+    contour: [50, 250, 1000], relief: 5, bright: 1.14, farm: [0.30, 0.46], outside: [130, 620], bounce: [0.150, 0.175, 0.115], clouds: [11400, 15200], eye: [0.56, 0.72],
     map: { tint: [[0, 168, 204, 153], [1000, 204, 224, 173], [2000, 237, 235, 184]], relief: 14, ground: ['#b9b37c', '#5d6b34'] },
     glsl: {
       tint: 'c = mix(c, vec3(0.80, 0.88, 0.68), smoothstep(950.0, 1050.0, ft)); c = mix(c, vec3(0.93, 0.92, 0.72), smoothstep(1950.0, 2050.0, ft));',
@@ -20,6 +20,10 @@ SIM.states.mi = {
       water: 'alb',   // the picture's water already holds the lake's own colour, silt and shallows included
       lamp: 'mix(vec3(1.0, 0.60, 0.27), vec3(1.0, 0.90, 0.76), smoothstep(0.25, 0.7, lr))', yard: '0.05 + 0.16 * crop',
       verge: '0.125, 0.155, 0.070', strip: '0.075, 0.115, 0.040', grow: '1.0',
+      fields: '0.15, 0.55',
+      // the close-up pictures show woods as their darkest green, at a finer grain than the land types: trees stand there too
+      canopy: '{ vec3 s = mix(p1, p2, w2 / max(w1 + w2, 1e-4)); tree = max(tree, smoothstep(0.345, 0.300, dot(s, vec3(0.30, 0.59, 0.11))) * fine * (1.0 - urb)); }',
+      grove: `if (uFade.w > 0.5 && uFade.w < 1.5 && share < uNeed.y) { float a = boxW(q, uC1b, 2600.0) * uCs.x, b = boxW(q, uC2b, 2600.0) * uCs.y; vec3 s = mix(textureLod(uC1, (q - uC1g.xy) * uC1g.zw, 0.0).rgb, textureLod(uC2, (q - uC2g.xy) * uC2g.zw, 0.0).rgb, b / max(a + b, 1e-4)); share = max(share, smoothstep(0.345, 0.300, dot(s, vec3(0.30, 0.59, 0.11))) * max(a, b) * (1.0 - smoothstep(0.30, 0.55, k.r)) * 0.75); }`,
       rock: `
   // ---- the sandstone cliffs of Pictured Rocks: a bare wall between the forest and the lake
   vec2 pa = q - vec2(-23185.0, 221457.0); float al = dot(pa, vec2(0.829, 0.559)), pe = dot(pa, vec2(0.559, -0.829)), pr = smoothstep(-2500.0, -2100.0, al) * smoothstep(15400.0, 15000.0, al) * smoothstep(-2600.0, -2300.0, pe) * smoothstep(900.0, 700.0, pe);
@@ -147,7 +151,7 @@ SIM.states.mi = {
   about: {
     cycle: (c) => 'Class B, C and D are from the FAA cycle that took effect on ' + c + '.',
     height: 'Ground height is sampled every 62.5 m around Detroit, 80 to 100 m at Traverse City, the Straits, Pictured Rocks, the Keweenaw, the Porcupines and Isle Royale, and 360 m elsewhere.',
-    real: 'The ground is satellite imagery, not one photograph: Landsat pictures from 2000 coloured by a clear August day in 2010 for the state as a whole, and Sentinel-2 pictures from 2016 at 35 m per pixel around Detroit and 42 to 60 m in seven other areas. Newer building is missing. Closer than that, streets, houses, barns, field rows and trees are a generated pattern lined up with the mile roads of Detroit, Grand Rapids, Lansing and Flint. They look right but are not a map. Building shapes are generic, and small blocks fill in around the listed towers. The bridges stand at their surveyed tower positions and heights with simplified steelwork. Lighthouses are right to within a few hundred metres, and the cliff face at Pictured Rocks was sharpened by hand. Ships and sails are scenery: the freighters follow the usual courses between the lakes, but none of them is a real ship\u2019s position. Clouds are scenery, not weather. Land beyond the model edge is a mirror image fading into haze.',
+    real: 'The ground is satellite imagery, not one photograph: Landsat pictures from 2000 coloured by a clear August day in 2010 for the state as a whole, and Sentinel-2 pictures from 2016 at 35 m per pixel around Detroit and 42 to 60 m in seven other areas. Newer building is missing. Closer than that, streets, houses, barns, field rows and trees are a generated pattern lined up with the mile roads of Detroit, Grand Rapids, Lansing and Flint. They look right but are not a map. Woods stand where the land types or the darkest green in the pictures suggest them. Building shapes are generic, and small blocks fill in around the listed towers. The bridges stand at their surveyed tower positions and heights with simplified steelwork. Lighthouses are right to within a few hundred metres, and the cliff face at Pictured Rocks was sharpened by hand. Ships and sails are scenery: the freighters follow the usual courses between the lakes, but none of them is a real ship\u2019s position. Clouds are scenery, not weather. Land beyond the model edge is a mirror image fading into haze.',
     limits: 'Ground height was rebuilt from contours, hill shading and published spot heights rather than read from a survey grid. Compared with the ground height under 19,460 charted structures in Lower Michigan, which played no part in building it, half the points are within 3 ft and 95 percent within 21 ft; around Detroit 95 percent are within 9 ft. The western Upper Peninsula is rougher (95 percent within 51 ft), and the eastern Upper Peninsula and Ontario are smoother than the real ground. VFR flyways, parachute areas and airspace on the Canadian side beyond Detroit, Sarnia and the Soo are not drawn. Tower hours and the activity of MOAs, restricted areas and part-time Class C are shown as published, not live. Wind is calm and the altimeter reads true altitude. The clock is Eastern time everywhere.',
   },
 };

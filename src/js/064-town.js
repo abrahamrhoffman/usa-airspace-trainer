@@ -27,6 +27,7 @@ void main(){
   vec4 k = textureLod(uKA, (q - uKAg.xy) * uKAg.zw, 0.0); k.rgb = mix(k.rgb, textureLod(uKP, (q - uKPg.xy) * uKPg.zw, 0.0).rgb, boxW(q, uKPb, 2500.0) * uKs);
   k.a = mix(k.a, textureLod(uWI, (q - uWIg.xy) * uWIg.zw, 0.0).r, insetW(q) * uWs);
   float share = uFade.w < 0.5 ? k.r * (1.0 - smoothstep(0.45, 0.6, k.b)) : uFade.w < 1.5 ? k.g * (1.0 - smoothstep(0.30, 0.55, k.r)) : k.b * (1.0 - smoothstep(0.35, 0.7, k.g)) * (1.0 - smoothstep(0.15, 0.40, k.r));
+  ${K.glsl.grove || ''}
   float up = smoothstep(uNeed.x, uNeed.y, share + (aQ.w - 0.5) * 0.10) * (1.0 - smoothstep(uFade.x, uFade.y, d)) * step(k.a, 0.494) * (1.0 - step(0.01, boxW(q, uCKb, 420.0) * uCs.z));   // none where an aerial photograph shows the real thing
   if (up < 0.02) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vWP = vec3(0.0); vN = vec3(0.0, 0.0, 1.0); vC = vec3(0.0); vE = vec4(0.0); return; }
   vec3 c = textureLod(uCA, (q - uCAg.xy) * uCAg.zw, 0.0).rgb; c = mix(c, textureLod(uC1, (q - uC1g.xy) * uC1g.zw, 0.0).rgb, boxW(q, uC1b, 2600.0) * uCs.x); c = mix(c, textureLod(uC2, (q - uC2g.xy) * uC2g.zw, 0.0).rgb, boxW(q, uC2b, 2600.0) * uCs.y);
@@ -75,7 +76,7 @@ void main(){
     };
     const H = house(), T = crown(); const mk = (L, shape, o) => Object.assign(pack(L, shape), o);
     // kind of thing, which land it needs, from what share of it, and how far out it is drawn
-    sets = [mk(houses, H, { tree: 0, land: 0, need: [0.34, 0.52], far: 1 }), mk(trees, T, { tree: 1, land: 0, need: [0.34, 0.52], far: 0.72 }), mk(woods, T, { tree: 1, land: 1, need: [0.42, 0.62], far: 0.85, woods: true }), mk(barns, H, { tree: 0, land: 2, need: [0.40, 0.60], far: 1 }), mk(rows, T, { tree: 1, land: 2, need: [0.36, 0.56], far: 0.72 })];
+    const farm = SIM.here.look.farm || [0.40, 0.60]; sets = [mk(houses, H, { tree: 0, land: 0, need: [0.34, 0.52], far: 1 }), mk(trees, T, { tree: 1, land: 0, need: [0.34, 0.52], far: 0.72 }), mk(woods, T, { tree: 1, land: 1, need: [0.42, 0.62], far: 0.85, woods: true }), mk(barns, H, { tree: 0, land: 2, need: farm, far: 1 }), mk(rows, T, { tree: 1, land: 2, need: [farm[0] - 0.04, farm[1] - 0.04], far: 0.72 })];
   };
 
   const none = [1e9, 1e9, 1e9 + 1, 1e9 + 1], noneG = [0, 0, 1e-9, 1e-9];
@@ -90,13 +91,14 @@ void main(){
     const planes = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([sx, sy]) => { const p = [0, 1, 2, 3].map((c) => m[c * 4 + 3] + sx * m[c * 4] + sy * m[c * 4 + 1]), L = Math.hypot(p[0], p[1], p[2]); return p.map((v) => v / L); });
     const seen = (x, y) => { for (const p of planes) if (p[0] * x + p[1] * y + p[2] * gz + p[3] < -rad - 30) return false; return true; };
     const dx = ex - S.survey[0], dy = ey - S.survey[1], eu = dx * cr + dy * sr, ev = -dx * sr + dy * cr, i0 = Math.floor((eu - R) / M), i1 = Math.floor((eu + R) / M), j0 = Math.floor((ev - R) / M), j1 = Math.floor((ev + R) / M);
+    const grove = a && SIM.here.look.glsl.grove;   // trees are also placed by the picture itself, so the land map alone cannot rule a square out
     for (const set of sets) {
       if (set.woods && !S.q.woods) continue; const t = set.tree, far = R * set.far * (set.woods ? S.q.woods : 1), land = SIM.data.landAt; gl.uniform2f(u.uNeed, set.need[0], set.need[1]); gl.uniform1f(u.uNight, SIM.sky.night * (set.land === 2 ? 0.25 : 1)); gl.uniform1f(u.uLeaf, t); gl.uniform1f(u.uStreet, set.land ? 0 : SIM.sky.night); gl.bindVertexArray(set.vao); gl.bindBuffer(gl.ARRAY_BUFFER, set.buf); gl.uniform4f(u.uFade, far * 0.62, far, t, set.land);
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const bits = G.mileBits(i, j); let run = -1, end = 0; const flush = () => { if (run < 0) return; const n = end - run; if (n > 0) { const o = run * 44; gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 44, o); gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 44, o + 16); gl.vertexAttribPointer(4, 3, gl.FLOAT, false, 44, o + 32); gl.uniform2f(u.uId, i, j); gl.drawArraysInstanced(gl.TRIANGLES, 0, set.n, n); W.n += n; } run = -1; };
         for (let c = 0; c < C * C; c++) {
           let x = (c % C + 0.5) * side, y = ((c / C | 0) + 0.5) * side; if (bits & 4) [x, y] = [y, x]; if (bits & 2) y = M - y; if (bits & 1) x = M - x; x += i * M; y += j * M; [x, y] = [S.survey[0] + x * cr - y * sr, S.survey[1] + x * sr + y * cr];
-          const ok = Math.hypot(x - ex, y - ey) < far + rad && land(x, y, set.land) > 0.08 && seen(x, y); if (ok) { if (run < 0) run = set.off[c]; end = set.off[c + 1]; } else flush();
+          const ok = Math.hypot(x - ex, y - ey) < far + rad && (land(x, y, set.land) > 0.08 || (grove && set.woods && land(x, y, 0) < 0.93)) && seen(x, y); if (ok) { if (run < 0) run = set.off[c]; end = set.off[c + 1]; } else flush();
         }
         flush();
       }
