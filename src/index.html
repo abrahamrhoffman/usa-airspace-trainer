@@ -6,7 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>USA Airspace Trainer</title>
-<meta name="claude:search" content="A flight simulator for learning VFR airspace in 3D, covering Michigan and Arizona. Pick a starting runway or landmark on a satellite map, then fly a Cirrus through Class B, C and D airspace drawn in sectional chart colours over real terrain. Also an airspace map, a chart, tours and a pilot study game.">
+<meta name="claude:search" content="A flight simulator for learning VFR airspace in 3D, covering Michigan and Arizona. Pick a state by its outline and a starting runway or landmark on a satellite map, then fly a Cirrus through Class B, C and D airspace drawn in sectional chart colours over real terrain. Also an airspace map, a chart, tours and a pilot study game.">
 <meta name="description" content="A flyable 3D model of real VFR airspace over satellite imagery and real terrain. Pick any airport or landmark in Michigan or Arizona and fly a Cirrus SR22T or SR20 through it. Study aid, not for navigation.">
 <meta name="author" content="Abe Hoffman">
 <meta name="theme-color" content="#14213a">
@@ -114,12 +114,12 @@ body.overview #bZs{display:none}
 #acSeg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--glass)}
 #acSeg button{border:0;background:transparent;color:#c7d3e4;padding:7px 2px;font-weight:700;font-size:12px;letter-spacing:.04em}
 #acSeg button.on{background:#f7f4ea;color:var(--ink)}
-#btns{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 #btns button{height:38px;border-radius:6px;border:1px solid var(--line);background:var(--glass);color:#fff;font-size:11.5px;padding:0 2px;white-space:nowrap}
 #btns button:active{background:rgba(40,60,100,.9)}
 #btns button.on{background:#f7f4ea;color:var(--ink);border-color:var(--ink)}
 #btns #bJump{background:var(--blue);border-color:#7fa3f0;font-weight:700}
-#btns #bSkip{font-weight:700;color:#bfeaff}#btns #bSkip.on{color:var(--ink)}
+#btns #bRate{font-weight:700;color:#bfeaff;font-size:12.5px;font-variant-numeric:tabular-nums}#btns #bRate.on{color:var(--ink)}
 #thr{position:relative;touch-action:none;border-radius:6px;background:rgba(9,15,27,.50);border:1px solid var(--line);color:#fff}
 #thrTrack{position:absolute;left:50%;top:32px;bottom:34px;width:10px;margin-left:-5px;border-radius:5px;background:rgba(255,255,255,.16);overflow:hidden}
 #thrFill{position:absolute;left:0;right:0;bottom:0;background:var(--cyan)}
@@ -228,7 +228,8 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--ink);border-bo
 #boot p{margin:4px 0;color:#44536e;max-width:44ch}
 #again{margin-top:14px;padding:11px 20px;border-radius:4px;border:1px solid var(--ink);background:#1c4fb8;color:#fff;font-size:14px;font-weight:700}
 
-/* ---- start screen: a chart table. The map is the picture; everything under it says what "Fly" will do ---- */
+/* ---- start screen: first the states, cut out of the satellite picture; then a chart table for the one that was picked.
+   The Fly bar is the same in both and always says what it will do ---- */
 #start{position:absolute;inset:0;z-index:9;background:var(--paper);display:grid;gap:9px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(110px,1fr) auto auto auto;padding:calc(10px + var(--st)) 0 calc(10px + var(--sb));transition:opacity .45s;font-size:14px;line-height:1.35}
 #start[hidden]{display:none}#start.off{opacity:0;pointer-events:none}
 #sSide{display:contents}
@@ -237,7 +238,16 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--ink);border-bo
 #sHead{display:flex;align-items:center;gap:10px}#sHead div{flex:1;min-width:0}
 #sHead h1{margin:0;font-size:22px;line-height:1.12;letter-spacing:-.01em}#sHead p{margin:2px 0 0;font-size:13px;color:#44536e}
 #sBack{border:1px solid var(--ink);background:#fff;border-radius:4px;padding:9px 12px;font-weight:700;font-size:12.5px;white-space:nowrap}#sBack[hidden]{display:none}
-#sFind{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;z-index:3}
+#sFind{position:relative;display:grid;z-index:3}
+#sUp{flex:none;width:44px;height:44px;border:1px solid var(--ink);background:#fff;border-radius:5px;font-size:18px;line-height:1;padding:0}
+#start.first{grid-template-rows:auto minmax(0,1fr) auto}
+#start.first #sMap,#start.first #sFind,#start.first #sPick,#start.first #sPlaces,#start.first #sUp,#start:not(.first) #sStates{display:none}
+#sStates{order:3;display:grid;grid-template-rows:repeat(2,minmax(0,1fr));gap:10px;min-height:0;padding:0 calc(12px + var(--sr)) 0 calc(12px + var(--sl))}
+.st{display:grid;grid-template-columns:minmax(104px,.62fr) minmax(0,1fr);align-items:center;gap:10px;min-width:0;min-height:0;padding:0;border:0;border-radius:8px;background:none;text-align:left}
+.st div b{display:block;font-size:clamp(24px,5vw,42px);line-height:1.1;letter-spacing:-.01em}.st div span{display:block;margin-top:5px;font-size:clamp(12.5px,2.1vw,17px);line-height:1.35;color:#44536e}
+.st svg{display:block;width:100%;height:100%;min-height:0;overflow:visible;filter:drop-shadow(0 2px 4px rgba(10,20,40,.34));transition:transform .16s,filter .16s}
+.st path{stroke-linejoin:round;vector-effect:non-scaling-stroke}.st .land{fill:#5d7a5a}.st .edge{fill:none;stroke:var(--ink);stroke-width:2.2}.st .b,.st .c{fill:none;stroke:#dbe7ff;stroke-width:1.1}.st .c{stroke:#ffa6e0}
+.st:hover .edge,.st:focus-visible .edge{stroke:var(--blue);stroke-width:3.4}.st:hover b,.st:focus-visible b{color:var(--blue)}.st:active svg{transform:scale(.97);filter:drop-shadow(0 1px 1px rgba(10,20,40,.4))}
 .seg{display:flex;border:1px solid var(--ink);border-radius:5px;overflow:hidden;background:#fff}
 .seg button{flex:1 0 auto;border:0;background:none;padding:0 12px;min-height:42px;font-size:13.5px;font-weight:700;white-space:nowrap}.seg button+button{border-left:1px solid var(--ink)}
 .seg button.on{background:var(--ink);color:#fff}
@@ -262,7 +272,8 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--ink);border-bo
 #sFly{position:relative;display:grid;align-content:center;width:100%;min-height:58px;border:1px solid var(--blue);border-radius:6px;background:var(--blue);color:#fff;overflow:hidden;padding:6px 14px;text-align:center}
 #sFly>*{position:relative}#sFlyT{font-size:18px;font-weight:700;line-height:1.2}#sGoing{font-size:12.5px;line-height:1.25;opacity:.95}#sFill{position:absolute;left:0;top:0;bottom:0;width:0;background:#4577df;transition:width .25s}
 #sFly:active{filter:brightness(1.12)}#sNote{margin:6px 0 0;font-size:12px;color:#44536e;text-align:center}
-#start.busy #sFind,#start.busy #sPlaces,#start.busy #sPick,#start.busy #sReg{opacity:.45;pointer-events:none}#start.busy #sFly{cursor:default}#start.err #sNote{color:var(--red);font-size:13px}
+#start.busy #sStates,#start.busy #sUp,#start.busy #sFind,#start.busy #sPlaces,#start.busy #sPick,#start.busy #sReg{opacity:.45;pointer-events:none}#start.busy #sFly{cursor:default}#start.err #sNote{color:var(--red);font-size:13px}
+@media (max-width:350px){#ctl{grid-template-columns:112px minmax(0,1fr) 50px;gap:6px}#stick{width:112px;height:112px;align-self:end}}   /* the narrowest phones: a smaller stick leaves room for the buttons */
 @media (max-aspect-ratio:1/1) and (max-height:770px){#tip{bottom:calc(158px + var(--sb));background:rgba(9,15,27,.93)}}
 @media (max-aspect-ratio:1/1) and (max-height:620px){#sHead p{display:none}.pc{height:58px}#start{gap:7px}}
 
@@ -290,6 +301,9 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--ink);border-bo
   #sMap{order:1;border:0;border-right:1px solid var(--ink)}#sReg{bottom:calc(10px + var(--sb))}#sCred{bottom:calc(8px + var(--sb))}
   #sSide{order:2;display:flex;flex-direction:column;gap:12px;overflow-y:auto;padding:calc(16px + var(--st)) 0 calc(14px + var(--sb));touch-action:pan-y}
   #sHead,#sFind,#sPick,#sGo{order:0;margin:0 calc(18px + var(--sr)) 0 18px}#sHead h1{font-size:26px}
+  #start.first{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:10px;padding:calc(16px + var(--st)) 0 calc(14px + var(--sb))}#start.first #sSide{display:contents}
+  #start.first #sHead{order:1}#start.first #sGo{order:4;justify-self:center;width:min(440px,calc(100% - 36px - var(--sl) - var(--sr)));margin:0}
+  #sStates{grid-template:minmax(0,1fr)/repeat(2,minmax(0,1fr));gap:18px}.st{grid-template:minmax(0,1fr) auto/minmax(0,1fr);justify-items:center;text-align:center;gap:8px}.st svg{order:-1}.st div b{font-size:clamp(20px,2.4vw,32px)}.st div span{margin-top:2px;font-size:clamp(12.5px,1.1vw,15px)}
   #sPlaces{order:9;flex-wrap:wrap;overflow:visible;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0 calc(18px + var(--sr)) 0 18px}.pc{width:auto;height:auto;aspect-ratio:320/182}
 }
 @media (max-height:430px){
@@ -368,7 +382,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--ink);border-bo
       <div id="acSeg" role="radiogroup" aria-label="Aircraft"><button data-ac="SR22T" class="on" role="radio">SR22T</button><button data-ac="SR20" role="radio">SR20</button></div>
       <div id="btns">
         <button id="bJump">Travel</button><button id="bView">View</button><button id="bLayers">Layers</button>
-        <button id="bGuide">Guide</button><button id="bSkip" aria-label="Skip ahead to the next airspace boundary">Skip &#9656;&#9656;</button><button id="bPause">Pause</button>
+        <button id="bGuide">Guide</button><button id="bRate">1&times; &#9656;&#9656;</button><button id="bPause">Pause</button>
       </div>
     </div>
     <div id="thr" role="slider" aria-label="Power" aria-valuemin="0" aria-valuemax="100" aria-valuenow="70"><span class="hint">PWR</span><div id="thrTrack"><div id="thrFill"></div></div><div id="thrKnob"></div><span id="thrTxt">70%</span></div>
@@ -380,13 +394,14 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--ink);border-bo
     <div id="cmWrap"><canvas id="cm"></canvas><div id="cmInfo" class="paper" hidden></div></div>
   </div>
 
-  <section id="start" role="dialog" aria-label="Choose where to start">
+  <section id="start" class="first" role="dialog" aria-label="Choose where to start">
+    <div id="sStates" role="group" aria-label="States"></div>
     <div id="sMap"><canvas id="sCv" role="img" aria-label="Satellite map of the airports. Tap one to start there."></canvas><p id="sCred"></p><div id="sReg"></div></div>
     <div id="sSide">
-      <header id="sHead"><div><h1>USA Airspace Trainer</h1><p>Choose where to start, then fly the airspace in 3D.</p></div><button id="sBack" hidden>Back to the flight</button></header>
-      <div id="sFind"><div id="sState" class="seg" role="radiogroup" aria-label="State"></div><input id="sQ" type="search" placeholder="Airport, city or place" aria-label="Find an airport, city or place" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"><div id="sHits" hidden></div></div>
+      <header id="sHead"><button id="sUp" aria-label="Back to the states">&#9666;</button><div><h1 id="sTitle">USA Airspace Trainer</h1><p id="sSub">Pick a state, or just press Fly.</p></div><button id="sBack" hidden>Back to the flight</button></header>
+      <div id="sFind"><input id="sQ" type="search" placeholder="Airport, city or place" aria-label="Find an airport, city or place" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"><div id="sHits" hidden></div></div>
       <div id="sPick" aria-live="polite"><div><b id="sName"></b><span id="sInfo"></span></div><div id="sRw" class="seg" role="radiogroup" aria-label="Runway"></div><div id="sHow" class="seg" role="radiogroup" aria-label="How to begin"></div></div>
-      <div id="sGo"><button id="sFly" type="button"><i id="sFill"></i><b id="sFlyT">Fly</b><span id="sGoing"></span></button><p id="sNote">A study aid, not for navigation.</p></div>
+      <div id="sGo"><button id="sFly" type="button"><i id="sFill"></i><b id="sFlyT">Fly</b><span id="sGoing"></span></button><p id="sNote">A study aid, not for navigation. Imagery: EOX, NASA.</p></div>
       <div id="sPlaces" role="group" aria-label="Places to start from"></div>
     </div>
   </section>

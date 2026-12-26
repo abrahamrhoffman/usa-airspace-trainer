@@ -17,7 +17,7 @@ SIM.sim = (() => {
     if (o.clear) SIM.aware.clear(o.clear);
     sim.ctl.thr = Fl.place(sim.ac, { x: o.x, y: o.y, altFt: o.altFt, hdg: psi, kias: o.kias, ground: o.ground, descend: o.descend, climbTo: o.climbTo }); sim.ac._ph = 0; sim.rush = 0;
     sim.camPsi = sim.ac.psi; sim.camZ = 0; sim.look.az = 0; sim.look.el = 0; sim.paused = false; sim.last = Object.assign({}, o);
-    SIM.ui.drawThrottle(); SIM.ui.syncAircraft(); $('bPause').textContent = 'Pause'; $('bPause').classList.remove('on');
+    SIM.ui.drawThrottle(); SIM.ui.syncAircraft(); SIM.ui.setRate(1); $('bPause').textContent = 'Pause'; $('bPause').classList.remove('on');
     SIM.aware.update(sim.ac, sim.varAt(sim.ac.x, sim.ac.y));
   };
   sim.jump = (o) => { SIM.travel.stop(true); SIM.travel.cut(); sim.put(o); sim.setView(o.view || 'chase', true); };
@@ -134,7 +134,7 @@ SIM.sim = (() => {
     return best;
   }
   function events() {
-    const ac = sim.ac, ev = ac.event; if (!ev) return; ac.event = null;
+    const ac = sim.ac, ev = ac.event; if (!ev) return; ac.event = null; if (ev.k !== 'liftoff') SIM.ui.setRate(1);
     if (ev.k === 'terrain') {
       const g = SIM.data.ground(ac.x, ac.y);
       ac.z = g + 1500 * FT; ac.gamma = 0; ac.phi = 0; ac.holdAlt = ac.z; ac.selAlt = null; ac.selHdg = null;
@@ -147,6 +147,13 @@ SIM.sim = (() => {
       ac.psi = (ac.psi + Math.PI) % (2 * Math.PI); ac.selHdg = null; ac.x += Math.sin(ac.psi) * 1500; ac.y += Math.cos(ac.psi) * 1500; sim.camPsi = ac.psi;
       SIM.ui.tip('Edge of the model. Turned you around.');
     }
+  }
+
+  /* Time runs at 1x again when the ground or a runway comes close. Once: after that the choice is the pilot's. */
+  let close = '';
+  function slow() {
+    const A = SIM.aware.now, w = SIM.aware.msgs.some((m) => m.key === 'terr' || m.key === 'low') ? 'Ground close ahead' : A.land && A.agl < 500 && sim.ac.vs < -0.5 ? 'Runway ahead' : '';
+    if (w && !close && sim.warp > 1) { SIM.ui.setRate(1); SIM.ui.tip(w + ': time is back at 1\u00d7.', 4000); } close = w;
   }
 
   /* ---------------- frame ---------------- */
@@ -167,7 +174,7 @@ SIM.sim = (() => {
     SIM.scene.draw(ac, Tv.g || sim.view === 'overview' ? 'overview' : sim.view, dtReal);
     const ov = $('ov').getContext('2d'); ov.setTransform(U.odpr, 0, 0, U.odpr, 0, 0);
     SIM.hud.gliding = !!Tv.g; SIM.hud.drawLabels(ov, U.w, U.h, U.odpr, ac, rangeK);
-    if (now - tAware > 240) { tAware = now; SIM.aware.update(ac, sim.magVar); if (sim.view !== 'overview') { const [px, pw, ph] = U.ctx2('pf'); SIM.hud.drawProfile(px, pw, ph, ac, SIM.aware.now); } }
+    if (now - tAware > 240) { tAware = now; SIM.aware.update(ac, sim.magVar); slow(); if (sim.view !== 'overview') { const [px, pw, ph] = U.ctx2('pf'); SIM.hud.drawProfile(px, pw, ph, ac, SIM.aware.now); } }
     if (now - tText > 95) { tText = now; U.updateText(); }
     if (now - tLoad > 500) { tLoad = now; const S = SIM.scene.S; L.tick(S.far ? S.target[0] : ac.x, S.far ? S.target[1] : ac.y); }
     if (now - tMap > 160) {

@@ -1,7 +1,7 @@
 'use strict';
 /* Arizona: what the shared engine needs to know about this state. The data itself is in data/arizona. */
 SIM.states.az = {
-  key: 'az', imagery: 'EOX', name: 'Arizona', code: 'AZ', dir: 'arizona/', example: 'KSEZ',
+  key: 'az', lead: 'Phoenix Class B and the Grand Canyon', imagery: 'EOX', name: 'Arizona', code: 'AZ', dir: 'arizona/', example: 'KSEZ',
   home: 'Phoenix', homeB: 'PHXB',
   aerial: 'kphx',   // Sky Harbor from an aerial photograph, 6 m per pixel: no generated streets or houses there
   first: { at: 'KDVT', rw: '07R' },   // Phoenix Deer Valley, eastbound across the north valley

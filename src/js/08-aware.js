@@ -59,11 +59,25 @@ SIM.aware = (() => {
   const isCleared = (f) => Aw.cleared.has(f.g);
   Aw.clear = (f) => { Aw.cleared.set(f.g, SIM.sim ? SIM.sim.time : 0); };
 
+  /* The runway this path leads down to, if any: lined up, within three miles, and not far below a normal slope. The ground ahead is
+     then where it should be, and no reason for a warning. */
+  function landing(ac, alt) {
+    for (const a of SIM.data.world.airports) {
+      if (Math.abs(a.x - ac.x) > 9e3 || Math.abs(a.y - ac.y) > 9e3) continue;
+      for (const r of a.rw) for (const k of [0, 2]) {   // from either end
+        const x = r.p[k], y = r.p[k + 1], dx = r.p[2 - k] - x, dy = r.p[3 - k] - y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, u = (ac.x - x) * ux + (ac.y - y) * uy, off = Math.abs((ac.x - x) * uy - (ac.y - y) * ux), out = Math.max(0, -u);
+        if (u < L + 600 && out < 3 * NM && Math.sin(ac.psi) * ux + Math.cos(ac.psi) * uy > 0.94 && off < 60 + out * 0.12 && (!out || alt - SIM.data.ground(x, y) / FT > out / FT * 0.022 - 40)) return { a, rw: k ? r.he : r.le };
+      }
+    }
+    return null;
+  }
+
   /* Evaluate the present position and the next 90 seconds of flight path. Called a few times a second. */
   Aw.update = (ac, magVar) => {
     const D = SIM.data, A = SIM.airspace;
     const gFt = D.ground(ac.x, ac.y) / FT, altFt = ac.z / FT, agl = altFt - gFt;
     const cur = A.classify(ac.x, ac.y, altFt, gFt);
+    const land = !ac.onGround && agl < 1500 ? landing(ac, altFt) : null;
     const msgs = [], add = (lvl, key, text, sub) => { if (!msgs.some((m) => m.key === key)) msgs.push({ lvl, key, text, sub }); };
     const hdgTrue = ac.psi * R2D + SIM.proj.conv(ac.x, ac.y), magCourse = wrap360(hdgTrue - magVar);
 
@@ -125,7 +139,7 @@ SIM.aware = (() => {
       const vx = ac.V * Math.cos(ac.gamma) * Math.sin(ac.psi), vy = ac.V * Math.cos(ac.gamma) * Math.cos(ac.psi);
       for (let t = 6; t <= 90 && !ahead; t += 6) {
         const x = ac.x + vx * t, y = ac.y + vy * t, z = (ac.z + ac.vs * t) / FT, g = D.ground(x, y) / FT;
-        if (z < g + 100 && t <= 36) { ahead = { terrain: true, t }; break; }
+        if (z < g + 100 && t <= 36) { if (!land) ahead = { terrain: true, t }; break; }
         const c = A.classify(x, y, z, g); if (!cross && c.ca !== cur.ca) cross = ac.V * t / NM;
         if (c.feat && (!cur.feat || c.feat.f.g !== cur.feat.f.g) && !isCleared(c.feat.f)) ahead = { s: c.feat, t, nm: ac.V * t / NM };
         for (const s of ahead ? [] : c.over) if (/^(P|R|FFZ)$/.test(s.f.c) && s.clearAbove === undefined && !cur.over.some((o) => o.f === s.f)) { ahead = { s, t, nm: ac.V * t / NM }; break; }
@@ -145,7 +159,7 @@ SIM.aware = (() => {
 
     // ---- general operating rules
     if (!ac.onGround) {
-      if (agl < 450 && ac.vs < -1.5) add(3, 'low', 'TERRAIN \u00b7 ' + fmtInt(agl) + ' FT AGL', 'Pull up');
+      if (agl < 450 && ac.vs < -1.5 && !land) add(3, 'low', 'TERRAIN \u00b7 ' + fmtInt(agl) + ' FT AGL', 'Pull up');
       const urban = D.landAt(ac.x, ac.y, 0);
       if (urban > 0.5 && agl < 1000 && agl > 60 && ac.ias > ac.type.vr + 25) add(2, 'msa', 'BELOW 1,000 FT OVER A CONGESTED AREA', 'Minimum safe altitude, 91.119(b), except for takeoff and landing');
       if (altFt > 12500) add(1, 'o2', altFt > 14000 ? 'OXYGEN REQUIRED FOR THE PILOT' : 'OXYGEN AFTER 30 MIN ABOVE 12,500', 'Above 14,000 at all times; above 15,000 for every occupant (91.211)');
@@ -159,7 +173,7 @@ SIM.aware = (() => {
       const near = cur.stack.some((s) => s.f.g === grp) || (ahead && ahead.s && ahead.s.f.g === grp);
       if (near) Aw.cleared.set(grp, SIM.sim.time); else if (SIM.sim.time - t > 120) Aw.cleared.delete(grp);
     }
-    Aw.now = { cur, gFt, altFt, agl, magCourse, hdgTrue, ahead };
+    Aw.now = { cur, gFt, altFt, agl, magCourse, hdgTrue, ahead, land };
     Aw.msgs = msgs;
     return Aw.now;
   };

@@ -65,7 +65,7 @@ SIM.ui = (() => {
       else if (k === 'v' || k === 'V') U.cycleView();
       else if (k === 'm' || k === 'M') U.openChart();
       else if (k === 'p' || k === 'P' || k === ' ') { U.togglePause(); e.preventDefault(); }
-      else if (k === 't' || k === 'T') U.cycleWarp();
+      else if (k === 't' || k === 'T') U.nextRate();
       else if (k === 'l' || k === 'L') { SIM.hud.showLabels = !SIM.hud.showLabels; }
       else if (k === 'h' || k === 'H') U.cycleZs();
       else if (k === 'j' || k === 'J') U.openSheet('travel'); else if (k === 'f' || k === 'F' || k === 'Enter') SIM.travel.skip(); else if (k === 'o' || k === 'O') U.toggleLook(); else if (k === 'c' || k === 'C') document.body.classList.toggle('clean'); else if (k === 'g' || k === 'G') U.openSheet('guide');
@@ -146,7 +146,16 @@ SIM.ui = (() => {
 
   /* ---------------- buttons ---------------- */
   U.cycleView = () => { const s = SIM.sim, n = { chase: 'cockpit', cockpit: 'overview', overview: 'chase' }[s.view]; s.setView(n); };
-  U.cycleWarp = () => { const s = SIM.sim; s.warp = { 1: 2, 2: 4, 4: 8, 8: 1 }[s.warp] || 1; U.tip(s.warp > 1 ? 'Time runs ' + s.warp + ' times faster.' : 'Time runs at normal speed.'); };
+  /* The clock: each press goes 1x, 2x, 4x, 8x, then skips to the next airspace, and it is 1x again. */
+  U.syncRate = () => {
+    const s = SIM.sim, Tv = SIM.travel, b = $('bRate'), t = Tv.exp ? 'Stop' : Tv.dash ? 'Skip' : s.warp + '\u00d7 \u25b8\u25b8'; b.textContent = t; b.classList.toggle('on', !!Tv.exp || !!Tv.dash || s.warp > 1);
+    b.setAttribute('aria-label', Tv.exp ? 'Stop here' : Tv.dash ? 'Skipping to the next airspace' : 'Time runs at ' + s.warp + '\u00d7. Press for ' + (s.warp < 8 ? s.warp * 2 + '\u00d7' : 'a skip to the next airspace'));
+  };
+  U.setRate = (n) => { SIM.sim.warp = n; U.syncRate(); };
+  U.nextRate = () => {
+    const s = SIM.sim; if (SIM.travel.dash || SIM.travel.exp) { SIM.travel.skip(); return; }
+    if (s.warp < 8) { U.setRate(s.warp * 2); U.tip(s.warp < 8 ? s.warp + '\u00d7 time' : '8\u00d7 time. Press again to skip to the next airspace.', s.warp < 8 ? 1600 : 4500); } else { U.setRate(1); SIM.travel.skip(); }
+  };
   U.togglePause = () => { const s = SIM.sim; s.paused = !s.paused; $('bPause').textContent = s.paused ? 'Resume' : 'Pause'; $('bPause').classList.toggle('on', s.paused); };
   U.cycleZs = () => { const s = SIM.sim; s.zsFlight = s.zsFlight % 3 + 1; U.syncZs(); s.saveOpts(); U.tip(s.zsFlight === 1 ? 'True vertical scale.' : 'Heights stretched \u00d7' + s.zsFlight + ' so the shelves are easier to read. Distances are unchanged.'); };
   U.syncZs = () => { const z = SIM.sim.zsFlight; $('bZsTxt').textContent = '\u00d7' + z; $('bZs').classList.toggle('on', z > 1); };
@@ -343,8 +352,8 @@ SIM.ui = (() => {
   function guideControls(p) {
     p.innerHTML = '<h3>Getting around fast</h3>' +
       '<p><b>Travel</b> (<kbd>J</kbd>). Places, airspace, tours and airports. Tap the map or a card and the camera glides there, so you keep your bearings. <b>Step through</b> lights up one airspace at a time: use the arrows beside the title, <kbd>\u2190</kbd> <kbd>\u2192</kbd>, or Play. <b>Fly here</b> puts you three miles outside it, headed in.</p>' +
-      '<p><b>New start</b> (at the top of Travel) brings back the first screen: any runway or landmark, in either state. A link can go straight to one: add <kbd>#karb-24</kbd>, <kbd>#kphx-25l-final</kbd> or <kbd>#mackinac-bridge</kbd> to the address.</p>' +
-      '<p><b>Skip \u25b8\u25b8</b> (<kbd>F</kbd>). Runs ahead on your present heading and altitude to half a mile before the next airspace change.</p>' +
+      '<p><b>New start</b> (at the top of Travel) brings back the start screen: any runway or landmark, and the arrow at its top leads to the other state. A link can go straight to one: add <kbd>#karb-24</kbd>, <kbd>#kphx-25l-final</kbd> or <kbd>#mackinac-bridge</kbd> to the address.</p>' +
+      '<p><b>1\u00d7 \u25b8\u25b8</b> (<kbd>T</kbd>) sets how fast time runs. Each press goes to 2\u00d7, 4\u00d7, 8\u00d7, then <b>Skip</b>: the airplane runs ahead on its present heading and altitude to half a mile before the next airspace change, and time is back at 1\u00d7. <kbd>F</kbd> skips at once. Close to the ground it drops back to 1\u00d7 by itself.</p>' +
       '<p><b>Express</b> (Travel, Airports). Flies the whole leg in 7 to 24 seconds at the VFR cruising altitude for your direction, slows at each boundary, and sums up what you crossed and what it takes.</p>' +
       '<h3>Flying</h3>' +
       '<p><b>Stick.</b> Left and right bank the airplane. Pull down to climb, push up to descend. Let go and it rolls level and holds the altitude you reached. Keys: <kbd>\u2190</kbd> <kbd>\u2192</kbd> <kbd>\u2193</kbd> <kbd>\u2191</kbd> or <kbd>A</kbd> <kbd>D</kbd> <kbd>S</kbd> <kbd>W</kbd>.</p>' +
@@ -357,7 +366,7 @@ SIM.ui = (() => {
       '<p><b>Sun</b> sets the time of day, the season of the sun and the clouds. After dark the runway, approach, street and wind-farm lights come on.</p>' +
       '<p><b>Satellite / Chart</b> (<kbd>O</kbd>) swaps the ground between imagery and sectional tints with contours. Tap the scene in flight to hide the panels, and again to bring them back.</p>' +
       '<p><b>Chart</b> (<kbd>M</kbd>) opens the full map. Tap any point for the stack of airspace above it, then fly from there.</p>' +
-      '<h3>Other keys</h3><p><kbd>C</kbd> hide panels \u00b7 <kbd>G</kbd> guide \u00b7 <kbd>H</kbd> height \u00b7 <kbd>L</kbd> labels \u00b7 <kbd>T</kbd> time \u00d72, \u00d74, \u00d78 \u00b7 <kbd>P</kbd> pause \u00b7 <kbd>1</kbd> SR22T \u00b7 <kbd>2</kbd> SR20 \u00b7 <kbd>R</kbd> restart from the last place</p>' +
+      '<h3>Other keys</h3><p><kbd>C</kbd> hide panels \u00b7 <kbd>G</kbd> guide \u00b7 <kbd>H</kbd> height \u00b7 <kbd>L</kbd> labels \u00b7 <kbd>P</kbd> pause \u00b7 <kbd>1</kbd> SR22T \u00b7 <kbd>2</kbd> SR20 \u00b7 <kbd>R</kbd> restart from the last place</p>' +
       '<h3>Radio calls</h3><p>There is no ATC here. When the airspace card offers \u201cRequest Class B clearance\u201d or \u201cCall tower\u201d, tapping it stands in for the call so the warning clears. It expires two minutes after you leave.</p>';
   }
   function guideAbout(p) {
@@ -428,7 +437,7 @@ SIM.ui = (() => {
     bindStick(); bindThrottle(); bindKeys(); bindView(); bindChart();
     hold($('hdgL'), () => U.selHdg(-10)); hold($('hdgR'), () => U.selHdg(10)); hold($('altU'), () => U.selAlt(500)); hold($('altD'), () => U.selAlt(-500));
     $('bJump').addEventListener('click', () => U.openSheet('travel')); $('bLayers').addEventListener('click', () => U.openSheet('layers')); $('bGuide').addEventListener('click', () => U.openSheet('guide'));
-    $('bView').addEventListener('click', U.cycleView); $('bSkip').addEventListener('click', SIM.travel.skip); $('bPause').addEventListener('click', U.togglePause);
+    $('bView').addEventListener('click', U.cycleView); $('bRate').addEventListener('click', U.nextRate); U.syncRate(); $('bPause').addEventListener('click', U.togglePause);
     $('sheetX').addEventListener('click', U.closeSheet); $('chartX').addEventListener('click', U.closeChart);
     $('bZs').addEventListener('click', U.cycleZs); U.syncZs();
     $('mmOpen').addEventListener('click', U.openChart); $('mm').addEventListener('click', U.openChart);

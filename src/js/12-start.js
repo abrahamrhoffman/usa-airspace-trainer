@@ -1,6 +1,7 @@
 'use strict';
 /* The start screen: choose where to begin. It works from a small index of both states (SIM.index), so it is there at once, while the
    data of the state on show is fetched behind it. It can be opened again in flight; another state then starts the page afresh.
+   It has two steps: the states as outlines, then the map of the one that was picked. Fly works from either.
    A start is { st, at, rw, how } at an airport, { st, place } or { st, flight }. The same thing in a link: #karb-24, #kdtw-21l-final. */
 SIM.start = (() => {
   const St = { on: false }, X = SIM.index, KEYS = Object.keys(SIM.states), HOW = { air: 'After takeoff', rwy: 'On the runway', final: 'On final' };
@@ -16,7 +17,7 @@ SIM.start = (() => {
     const flights = S.flights.map((f) => { const a = at(f.at || (f.overview && f.overview.at) || (f.final && f.final.at)), g = places.find((p) => p.n.startsWith('Grand Canyon')), b = a && f.nm ? (f.brg - P.conv(a.x, a.y)) * D2R : 0, o = a ? { x: a.x + Math.sin(b) * (f.nm || 0) * NM, y: a.y + Math.cos(b) * (f.nm || 0) * NM } : { x: g.x, y: g.y }; const r = a && (f.final || f.rwy) && (a.rw.find((k) => f.final && (k[0] === f.final.rw || k[1] === f.final.rw)) || a.rw[0]), turn = r ? (r[4] + (f.final && r[1] === f.final.rw ? 180 : 0)) * D2R : 0; if (f.final) { o.x -= Math.sin(turn) * f.final.nm * NM; o.y -= Math.cos(turn) * f.final.nm * NM; } return { t: f.t, d: f.d, x: o.x, y: o.y, psi: r ? turn : f.hdg !== undefined ? (f.hdg - P.conv(o.x, o.y)) * D2R : f.corridor ? (f.dir === 'N' ? 0 : Math.PI) : null }; });
     DATA[k] = { S, I, apt, at, places, flights };
   }
-  const D = () => DATA[pick.st];
+  const D = () => DATA[pick.st], one = () => $('start').classList.contains('first'), last = {};   // last: what was picked in each state
   /* Position and heading of a start, near enough for the map and for choosing what to fetch first. */
   function spot(p) {
     const d = DATA[p.st]; if (p.place) { const q = d.places.find((k) => k.n === p.place); return { x: q.fx, y: q.fy, psi: q.psi }; } if (p.flight) return d.flights.find((k) => k.t === p.flight);
@@ -43,7 +44,7 @@ SIM.start = (() => {
     return ['world.json', 'h_base.txt', 'h_base.webp', 'k_st.webp', 'w_st.webp', 'c_st.webp', 'h_home.txt', 'h_home.webp', 'w_home.webp', 'k_home.webp', ...near.flatMap((n) => ['h_' + n + '.txt', 'h_' + n + '.webp', 'w_' + n + '.webp', 'c_' + n + '.webp'])].filter((f, i, l) => l.indexOf(f) === i && SIM.files[SIM.states[p.st].dir + f]);
   };
   function ahead() {   // a moment after the choice settles
-    clearTimeout(timer); if (SIM.ready || busy) return; const p = pick;
+    clearTimeout(timer); if (SIM.ready || busy || one()) return; const p = pick;
     timer = setTimeout(() => { if (SIM.ready || busy) return; const F = SIM.data; if (SIM.here !== SIM.states[p.st]) F.open(SIM.states[p.st]); F.fetchAhead(St.files(p)); }, SIM.here ? 450 : 0);
   }
 
@@ -62,14 +63,14 @@ SIM.start = (() => {
   const whole = (f) => { const b = D().I.box, q = spot(pick), sw = V.w / ((b[2] - b[0]) * 1e3), sh = V.h / ((b[3] - b[1]) * 1e3); return f === 'wide' ? { x: q.x, y: q.y, s: Math.max(sw, sh) } : { x: (b[0] + b[2]) * 500, y: (b[1] + b[3]) * 500, s: Math.min(sw, sh) }; };   // all of it, or as much as fills the space around the start
   const local = () => { const q = spot(pick), low = V.h < 260, s = Math.min(V.w, V.h * 1.5) / (low ? 150e3 : 230e3); return { x: q.x, y: q.y - (low ? 16 / s : 0), s }; };   // on a short map, closer in and clear of the buttons below
   const keep = () => { const b = D().I.box.map((v) => v * 1e3); V.s = clamp(V.s, Math.min(V.w / (b[2] - b[0]), V.h / (b[3] - b[1])) * 0.98, 4e-3); const hw = V.w / 2 / V.s, hh = V.h / 2 / V.s, mid = (a, z, v, half) => (z - a < 2 * half ? (a + z) / 2 : clamp(v, a + half, z - half)); V.x = mid(b[0], b[2], V.x, hw); V.y = mid(b[1], b[3], V.y, hh); };
-  const open = () => Object.assign(V, V.w > 520 && V.h > 480 ? whole('wide') : local()); let move = 0, fresh = true;   // fresh: nobody has moved the map yet, so it follows a change of size
-  function glide(to) {   // ease to a view
-    fresh = false; cancelAnimationFrame(move); const a = { x: V.x, y: V.y, s: V.s }, t0 = performance.now(), T = matchMedia('(prefers-reduced-motion:reduce)').matches || !St.on ? 1 : 420;
+  const home = () => (V.w > 520 && V.h > 480 ? whole('wide') : local()), open = () => Object.assign(V, home()); let move = 0, fresh = true;   // fresh: nobody has moved the map yet, so it follows a change of size
+  function glide(to, ms) {   // ease to a view
+    fresh = false; cancelAnimationFrame(move); const a = { x: V.x, y: V.y, s: V.s }, t0 = performance.now(), T = matchMedia('(prefers-reduced-motion:reduce)').matches || !St.on ? 1 : ms || 420;
     const step = (now) => { const t = clamp((now - t0) / T, 0, 1), e = t * t * (3 - 2 * t); V.x = lerp(a.x, to.x, e); V.y = lerp(a.y, to.y, e); V.s = a.s * Math.pow(to.s / a.s, e); keep(); draw(); if (t < 1) move = requestAnimationFrame(step); }; move = requestAnimationFrame(step);
   }
   const PX = (x) => V.w / 2 + (x - V.x) * V.s, PY = (y) => V.h / 2 - (y - V.y) * V.s;
   function draw() {
-    if (!St.on) return; const x = $('sCv').getContext('2d'), k = $('sCv').width / V.w, d = D(), S = d.S, mpp = 1 / V.s; x.setTransform(k, 0, 0, k, 0, 0); x.fillStyle = S.travelMap.back; x.fillRect(0, 0, V.w, V.h); x.imageSmoothingQuality = 'high'; { const p = picture(pick.st, 'map', d.I.box); if (p.tiny) { x.drawImage(p.tiny, 0, 0, V.w, V.h); x.fillStyle = 'rgba(14,22,40,.42)'; x.fillRect(0, 0, V.w, V.h); } }
+    if (!St.on || one()) return; const x = $('sCv').getContext('2d'), k = $('sCv').width / V.w, d = D(), S = d.S, mpp = 1 / V.s; x.setTransform(k, 0, 0, k, 0, 0); x.fillStyle = S.travelMap.back; x.fillRect(0, 0, V.w, V.h); x.imageSmoothingQuality = 'high'; { const p = picture(pick.st, 'map', d.I.box); if (p.tiny) { x.drawImage(p.tiny, 0, 0, V.w, V.h); x.fillStyle = 'rgba(14,22,40,.42)'; x.fillRect(0, 0, V.w, V.h); } }
     for (const [n, b] of [['map', d.I.box], ['map_home', d.I.home]]) { const p = picture(pick.st, n, b); if (p.c) x.drawImage(p.c, PX(p.r[0]), PY(p.r[3]), (p.r[2] - p.r[0]) * V.s, (p.r[3] - p.r[1]) * V.s); }
     x.lineJoin = 'round'; x.strokeStyle = 'rgba(255,255,255,.62)'; x.lineWidth = 1.1; for (const p of d.I.line) { x.beginPath(); for (let i = 0; i < p.length; i += 2) x[i ? 'lineTo' : 'moveTo'](PX(p[i] * 1e3), PY(p[i + 1] * 1e3)); x.stroke(); }
     for (const [c, col, fill, w] of [['D', '#a9c6ff', null, 1], ['C', '#ff9add', 'rgba(230,60,170,.16)', 1.4], ['B', '#cfe0ff', 'rgba(50,100,240,.10)', 1.5]]) {
@@ -102,11 +103,25 @@ SIM.start = (() => {
     m.addEventListener('pointerup', up); m.addEventListener('pointercancel', up); m.addEventListener('wheel', (e) => { if (busy) return; fresh = false; const p = at(e); zoom(Math.exp(-e.deltaY * 0.0016), p[0], p[1]); draw(); e.preventDefault(); }, { passive: false });
   }
 
+  /* ---------------- the states ---------------- */
+  /* Each state's outline, filled with its own satellite picture and airspace. */
+  function states() {
+    const box = $('sStates'), path = (l) => l.map((p) => 'M' + p.map((v, i) => (i % 2 ? -v : v) + (i % 2 ? ' ' : ',')).join('') + 'Z').join('');
+    for (const k of KEYS) {
+      const { S, I } = DATA[k], e = [1e9, 1e9, -1e9, -1e9], b = el('button', 'st'), own = (p) => { let u = 0, v = 0, n = false; const m = p.length / 2; for (let i = 0; i < p.length; i += 2) { u += p[i] / m; v += p[i + 1] / m; } for (const s of I.shape) for (let i = 0, j = s.length - 2; i < s.length; j = i, i += 2) if ((s[i + 1] > v) !== (s[j + 1] > v) && u < (s[j] - s[i]) * (v - s[i + 1]) / (s[j + 1] - s[i + 1]) + s[i]) n = !n; return n; }, of = (c) => path(I.air.filter((a) => a[0] === c && own(a[1])).map((a) => a[1])), d = path(I.shape); for (const p of I.shape) p.forEach((v, i) => { const y = i % 2, q = y ? -v : v; e[y] = Math.min(e[y], q); e[y + 2] = Math.max(e[y + 2], q); });
+      b.innerHTML = '<div><b>' + esc(S.name) + '</b><span>' + esc(S.lead) + '</span></div><svg viewBox="' + [e[0] - 6, e[1] - 6, e[2] - e[0] + 12, e[3] - e[1] + 12].map(Math.round).join(' ') + '" aria-hidden="true"><clipPath id="cut-' + k + '"><path d="' + d + '"/></clipPath><path class="land" d="' + d + '"/><g clip-path="url(#cut-' + k + ')"><image href="data/' + S.dir + 'map.webp" x="' + I.box[0] + '" y="' + -I.box[3] + '" width="' + (I.box[2] - I.box[0]) + '" height="' + (I.box[3] - I.box[1]) + '" preserveAspectRatio="none"/><path class="c" d="' + of('C') + '"/><path class="b" d="' + of('B') + '"/></g><path class="edge" d="' + d + '"/></svg>';
+      b.type = 'button'; b.addEventListener('click', () => St.pick(k)); box.appendChild(b);
+    }
+  }
+  const step = (first) => { $('start').classList.toggle('first', first); $('sTitle').textContent = first ? (SIM.ready ? 'Pick a state' : 'USA Airspace Trainer') : D().S.name; $('sSub').textContent = first ? (SIM.ready ? '' : 'Pick a state, or just press Fly.') : 'Choose where to start.'; $('sNote').textContent = 'A study aid, not for navigation.' + (first ? ' Imagery: EOX, NASA.' : ''); };
+  St.states = () => { if (busy) return; hits(false); pick = first('mi'); step(true); fill(); };
+  St.pick = (st) => { if (busy) return; pick = last[st] || first(st); step(false); size(); places(); fill(); Object.assign(V, whole()); keep(); draw(); glide(home(), 700); ahead(); if (matchMedia('(hover:hover)').matches) $('sFly').focus({ preventScroll: true }); };
+
   /* ---------------- choosing ---------------- */
-  St.choose = (p, still) => { const other = p.st !== pick.st; pick = p; if (other) places(); fill(); hits(false); if (!still || other) glide(V.w > 520 && V.h > 480 && !p.place ? Object.assign(spot(p), { s: Math.max(V.s, whole('wide').s) }) : local()); else draw(); ahead(); };
+  St.choose = (p, still) => { const other = p.st !== pick.st; pick = last[p.st] = p; if (other) places(); fill(); hits(false); if (!still || other) glide(V.w > 520 && V.h > 480 && !p.place ? Object.assign(spot(p), { s: Math.max(V.s, whole('wide').s) }) : local()); else draw(); ahead(); };
   const seg = (box, items, on, fn) => { box.textContent = ''; for (const [k, t, tip] of items) { const b = el('button', k === on ? 'on' : '', esc(t)); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', k === on); if (tip) b.setAttribute('aria-label', tip); b.addEventListener('click', () => { if (!busy) fn(k); }); box.appendChild(b); } };
   function fill() {
-    const d = D(), S = d.S; seg($('sState'), KEYS.map((k) => [k, SIM.states[k].name]), pick.st, (k) => { if (k !== pick.st) St.choose(first(k)); });
+    const d = D(), S = d.S; if (!one()) $('sTitle').textContent = S.name;
     $('sCred').textContent = 'Imagery: ' + S.imagery; seg($('sReg'), [['all', 'All of ' + S.name], ['home', S.home]], '', (k) => { if (k === 'all') glide(whole()); else { const b = d.I.home; glide({ x: (b[0] + b[2]) * 500, y: (b[1] + b[3]) * 500, s: Math.min(V.w / ((b[2] - b[0]) * 1e3), V.h / ((b[3] - b[1]) * 1e3)) * 1.05 }); } });
     for (const c of $('sPlaces').children) { const on = c._n === pick.place; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on); }
     const rw = $('sRw'), how = $('sHow'); rw.hidden = how.hidden = !pick.at; let go;
@@ -147,14 +162,14 @@ SIM.start = (() => {
   };
   St.wait = (t) => { busy = true; clearTimeout(timer); $('start').classList.add('busy'); $('sFly').disabled = true; $('sGoing').textContent = t; };
   St.show = (p) => {
-    if (p) pick = p; else if (SIM.ready && SIM.here !== SIM.states[pick.st]) pick = first(SIM.here.key); St.on = true; const s = $('start'); s.hidden = false; s.classList.remove('off', 'busy', 'err'); busy = false; $('sFly').disabled = false; $('sBack').hidden = !SIM.ready; $('sFlyT').textContent = 'Fly'; $('sFill').style.width = '0';
-    if (SIM.ready) { was = SIM.sim.paused; SIM.sim.paused = true; } size(); places(); fill(); fresh = true; open(); keep(); draw(); ahead(); if (matchMedia('(hover:hover)').matches) $('sFly').focus({ preventScroll: true });
+    if (p) pick = p; else if (SIM.ready && SIM.here !== SIM.states[pick.st]) pick = first(SIM.here.key); St.on = true; const s = $('start'); s.hidden = false; step(!p && !SIM.ready); s.classList.remove('off', 'busy', 'err'); busy = false; $('sFly').disabled = false; $('sBack').hidden = !SIM.ready; $('sFlyT').textContent = 'Fly'; $('sFill').style.width = '0';
+    if (SIM.ready) { was = SIM.sim.paused; SIM.sim.paused = true; } size(); places(); fill(); fresh = true; open(); keep(); draw(); ahead(); if (!one() && matchMedia('(hover:hover)').matches) $('sFly').focus({ preventScroll: true });
   };
   St.close = () => { if (!St.on) return; St.on = false; busy = false; if (SIM.ready) SIM.sim.paused = was; const s = $('start'); s.classList.add('off'); setTimeout(() => { if (!St.on) s.hidden = true; }, 480); };
   St.init = () => {
-    bindMap(); $('sFly').onclick = St.go; $('sBack').addEventListener('click', St.close); $('sQ').addEventListener('input', () => hits(true)); $('sQ').addEventListener('focus', () => hits(true)); $('sQ').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const b = $('sHits').querySelector('button'); if (b) b.click(); } else if (e.key === 'Escape') { hits(false); $('sQ').blur(); } e.stopPropagation(); });
-    $('start').addEventListener('pointerdown', (e) => { if (!e.target.closest('#sFind')) hits(false); }); $('start').addEventListener('keydown', (e) => { if (e.key === 'Escape' && SIM.ready && St.on) St.close(); });
-    const fit = () => { if (St.on) { size(); if (fresh) open(); keep(); draw(); } }; window.addEventListener('resize', fit); if (typeof ResizeObserver === 'function') new ResizeObserver(fit).observe($('sMap')); if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+    states(); bindMap(); $('sUp').addEventListener('click', St.states); $('sFly').onclick = St.go; $('sBack').addEventListener('click', St.close); $('sQ').addEventListener('input', () => hits(true)); $('sQ').addEventListener('focus', () => hits(true)); $('sQ').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const b = $('sHits').querySelector('button'); if (b) b.click(); } else if (e.key === 'Escape') { hits(false); $('sQ').blur(); } e.stopPropagation(); });
+    $('start').addEventListener('pointerdown', (e) => { if (!e.target.closest('#sFind')) hits(false); }); $('start').addEventListener('keydown', (e) => { if (e.key === 'Escape' && St.on) { if (SIM.ready) St.close(); else if (!one()) St.states(); } });
+    const fit = () => { if (St.on && !one()) { size(); if (fresh) open(); keep(); draw(); } }; window.addEventListener('resize', fit); if (typeof ResizeObserver === 'function') new ResizeObserver(fit).observe($('sMap')); if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
   };
   return St;
 })();

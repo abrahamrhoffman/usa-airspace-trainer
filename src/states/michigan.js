@@ -1,7 +1,7 @@
 'use strict';
 /* Michigan: what the shared engine needs to know about this state. The data itself is in data/michigan. */
 SIM.states.mi = {
-  key: 'mi', imagery: 'EOX, NASA', name: 'Michigan', code: 'MI', dir: 'michigan/', example: 'KTVC',
+  key: 'mi', lead: 'Detroit Class B and the Great Lakes', imagery: 'EOX, NASA', name: 'Michigan', code: 'MI', dir: 'michigan/', example: 'KTVC',
   /* Home: the main city, whose fine terrain and pictures are loaded before the first flight. */
   home: 'Detroit', homeB: 'DTWB',
   first: { at: 'KARB', rw: '24' },   // Ann Arbor, runway 24: where the page starts unless you choose otherwise

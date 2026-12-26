@@ -12,7 +12,7 @@ These items are not covered by [LICENSE](LICENSE). Each keeps its own terms.
 | AgX tone curve | `tone()` in `src/js/02-gl.js`, `K.tone` in `src/js/021-sky.js` | AgX by Troy Sobotka; polynomial fit © 2024 Missing Deadlines (Benjamin Wrensch), [MIT](licenses/minimal-agx-MIT.txt) |
 | Magnetic declination | `world.json` | World Magnetic Model 2025, NOAA/NCEI and British Geological Survey, public domain |
 
-`data/start.json` is a short extract of the two `world.json` files. The pictures in `places.webp` were taken in the simulator.
+`data/start.json` is a short extract of the two `world.json` files, with the state outlines from [Natural Earth](https://www.naturalearthdata.com) (public domain). The pictures in `places.webp` were taken in the simulator.
 
 ## Michigan (`data/michigan/`)
 

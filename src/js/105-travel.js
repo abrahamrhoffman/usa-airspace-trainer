@@ -129,7 +129,7 @@ SIM.travel = (() => {
   Tv.cut = () => { Tv.g = null; document.body.classList.remove('gliding'); };
   /* Leave whatever is running and return to the airplane. keepView: the caller is about to move the camera itself. */
   Tv.stop = (keepView, view) => {
-    const was = !!Tv.stops || !!view; Tv.stops = null; Tv.play = false; Tv.dash = null; Tv.exp = null; SIM.airspace.focus = null; sim().orbit.lift = null; document.body.classList.remove('browse'); $('stop').hidden = true; $('route').hidden = true; $('bSkip').classList.remove('on');
+    const was = !!Tv.stops || !!view; Tv.stops = null; Tv.play = false; Tv.dash = null; Tv.exp = null; SIM.airspace.focus = null; sim().orbit.lift = null; document.body.classList.remove('browse'); $('stop').hidden = true; $('route').hidden = true; SIM.ui.syncRate();
     if (was && !keepView) { const ac = sim().ac; Tv.glide(chasePose(ac.x, ac.y, ac.z, ac.psi), { then: () => sim().setView(view || 'chase', true) }); }
   };
   /* A flying start three miles outside a volume, headed for its middle: from the side that is clear of restricted areas and
@@ -163,19 +163,21 @@ SIM.travel = (() => {
   Tv.skip = () => {
     const s = sim(), ac = s.ac; if (Tv.dash) { Tv.dash.to = Math.min(Tv.dash.to, Tv.dash.d + 400); return; } if (Tv.exp) { Tv.stop(true); s.setView('chase'); return; }
     if (Tv.stops) { Tv.next(1); return; } if (s.view === 'overview') { back(Tv.skip); return; } if (Tv.g) return; if (ac.onGround) { SIM.ui.tip('Skip works in the air. Take off first, or open Travel.'); return; }
-    const sx = Math.sin(ac.psi), sy = Math.cos(ac.psi), alt = ac.z / FT, step = 250; let p = sense(ac.x, ac.y, alt), end = 60 * NM, msg = 'Nothing new for 60 miles on this track.';
+    const sx = Math.sin(ac.psi), sy = Math.cos(ac.psi), alt = ac.z / FT, step = 250, rate = clamp(Math.abs(ac.vs) / Math.max(ac.V, 30), 0.04, 0.12) / FT, at = (d) => (ac.selAlt === null ? alt : alt + clamp(ac.selAlt - alt, -d * rate, d * rate));   // a climb or descent to a selected altitude goes on during the skip
+    let p = sense(ac.x, ac.y, alt), end = 60 * NM, msg = 'Nothing new for 60 miles on this track.'; const room = Math.min(SIM.here.ridge, (alt - p.g) * 0.6);
     for (let d = step; d < 60 * NM; d += step) {
       const x = ac.x + sx * d, y = ac.y + sy * d;
       if (!SIM.data.inBounds(x + sx * 6e3, y + sy * 6e3)) { end = d - 3 * NM; msg = 'Edge of the model ahead. Turn around, or open Travel.'; break; }
-      const q = sense(x, y, alt); if (q.g > alt - SIM.here.ridge) { end = d - 2.4 * NM; msg = 'High ground ahead: ' + fmtInt(Math.ceil(q.g / 100) * 100) + ' ft. Climb or turn.'; break; }
+      const q = sense(x, y, at(d)); if (q.g > at(d) - room) { end = d - 2.4 * NM; msg = 'High ground ahead: ' + fmtInt(Math.ceil(q.g / 100) * 100) + ' ft. Climb or turn.'; break; }
       if (q.key !== p.key && d > 0.9 * NM) {
         const inn = q.l.filter((f) => !p.l.includes(f)), out = p.l.filter((f) => !q.l.includes(f)); end = d - 0.55 * NM;
-        msg = q.ca && !p.ca ? 'Half a mile to the Canadian boundary' + (inn.length ? ' and ' + inn.map(short).join(' and ') : '') + '.' : inn.length ? 'Half a mile to ' + inn.map(short).join(' and ') + '.' : out.length ? 'Half a mile to the edge of ' + short(out[0]) + '.' : q.up ? 'Half a mile to a new shelf above: Class ' + q.up.f.c + ' floor ' + fmtInt(q.up.lo) + '.' : 'Half a mile to open airspace.'; break;
+        msg = q.ca && !p.ca ? 'Half a mile to the Canadian boundary' + (inn.length ? ' and ' + inn.map(short).join(' and ') : '') + '.' : inn.length ? 'Half a mile to ' + inn.map(short).join(' and ') + '.' : out.length ? 'Half a mile to the edge of ' + short(out[0]) + '.' : q.up ? 'Half a mile to a new shelf above: Class ' + q.up.f.c + ' floor ' + fmtInt(q.up.lo) + '.' : p.up ? 'Half a mile to the edge of the Class ' + p.up.f.c + ' shelf above.' : 'Half a mile to open airspace.'; break;
       }
       p = q;
     }
     if (end < 0.3 * NM) { SIM.ui.tip(msg); return; }
-    Tv.dash = { x: ac.x, y: ac.y, sx, sy, d: 0, to: end, t: 0, T: clamp(0.9 + end / NM * 0.075, 1.1, 3.6), msg }; ac.phi = 0; ac.gamma = 0; if (s.view === 'overview') s.setView('chase'); $('bSkip').classList.add('on'); SIM.ui.hideTip();
+    Tv.dash = { x: ac.x, y: ac.y, z: alt, goal: ac.selAlt, rate, sx, sy, d: 0, to: end, t: 0, T: clamp(0.9 + end / NM * 0.075, 1.1, 3.6), msg }; ac.phi = 0; ac.gamma = 0; if (ac.path) { ac.path = null; s.ctl.thr = ac.thr = SIM.flight.levelThrottle(ac, ac.V); SIM.ui.drawThrottle(); }   /* off the glidepath: level flight needs its power back */
+    if (s.view === 'overview') s.setView('chase'); SIM.ui.setRate(1); SIM.ui.hideTip();
   };
 
   /* ---------------- express: a whole leg, with every crossing called out ---------------- */
@@ -197,7 +199,7 @@ SIM.travel = (() => {
     const at = (d) => { const i = Math.min(n - 1, Math.floor(d / 300)); return lerp(Q[i], Q[i + 1], d / 300 - i); }, ev = []; let p = sense(ac.x, ac.y, z0);
     for (let d = 300; d < L; d += 300) { const q = sense(ac.x + ux * d, ac.y + uy * d, at(d)); for (const f of q.l) if (!p.l.includes(f)) ev.push({ d, f, inn: true }); p = q; }
     const T = clamp(L / NM * 0.13, 7, 24); if (ac.onGround) { ac.onGround = false; ac.z = z0 * FT; } ac.V = Math.max(ac.V, 75); ac.selAlt = null; ac.selHdg = null; ac.thr = s.ctl.thr = Math.max(s.ctl.thr, 0.75); SIM.ui.drawThrottle(); s.setView('chase'); s.camPsi = ac.psi;
-    Tv.exp = { x: ac.x, y: ac.y, ux, uy, psi, L, at, ev, k: 0, d: 0, v: L / T, o, alt, seen: [], turn: 0, from: ac.psi }; $('rtTo').textContent = 'To ' + o.n + ' \u00b7 ' + Math.round(L0 / NM) + ' NM \u00b7 ' + fmtInt(alt) + ' ft'; $('rtNow').textContent = ev.length ? 'First: ' + short(ev[0].f) : 'Open airspace all the way'; $('rtBar').style.width = '0'; $('route').hidden = false; $('bSkip').classList.add('on'); SIM.ui.hideTip();
+    Tv.exp = { x: ac.x, y: ac.y, ux, uy, psi, L, at, ev, k: 0, d: 0, v: L / T, o, alt, seen: [], turn: 0, from: ac.psi }; $('rtTo').textContent = 'To ' + o.n + ' \u00b7 ' + Math.round(L0 / NM) + ' NM \u00b7 ' + fmtInt(alt) + ' ft'; $('rtNow').textContent = ev.length ? 'First: ' + short(ev[0].f) : 'Open airspace all the way'; $('rtBar').style.width = '0'; $('route').hidden = false; SIM.ui.setRate(1); SIM.ui.hideTip();
   };
 
   /* Per-frame work for skip, express and tours. Returns true while the airplane is being moved here. */
@@ -205,8 +207,8 @@ SIM.travel = (() => {
     const s = sim(), ac = s.ac;
     if (Tv.stops && !Tv.g && Tv.play) { Tv.dwell += dt; if (Tv.dwell > 3.2 + $('stText').textContent.length * 0.030) { if (Tv.i === Tv.stops.length - 1) { Tv.play = false; $('stPlay').textContent = 'Play'; } else show(Tv.i + 1); } }
     if (Tv.dash) {
-      const q = Tv.dash; q.t = Math.min(1, q.t + dt / q.T); const e = q.t * q.t * (3 - 2 * q.t), d = q.to * e, was = q.d; q.d = d; ac.x = q.x + q.sx * d; ac.y = q.y + q.sy * d; s.time += (d - was) / ac.V; ac.dist += d - was; s.rush = 4 * q.t * (1 - q.t) * clamp(q.to / (12 * NM), 0.35, 1);
-      if (q.t >= 1) { Tv.dash = null; s.rush = 0; ac.holdAlt = ac.selAlt !== null ? null : ac.z; $('bSkip').classList.remove('on'); SIM.ui.tip(q.msg); }
+      const q = Tv.dash; q.t = Math.min(1, q.t + dt / q.T); const e = q.t * q.t * (3 - 2 * q.t), d = q.to * e, was = q.d; q.d = d; ac.x = q.x + q.sx * d; ac.y = q.y + q.sy * d; if (q.goal !== null) ac.z = (q.z + clamp(q.goal - q.z, -d * q.rate, d * q.rate)) * FT; s.time += (d - was) / ac.V; ac.dist += d - was; s.rush = 4 * q.t * (1 - q.t) * clamp(q.to / (12 * NM), 0.35, 1);
+      if (q.t >= 1) { Tv.dash = null; s.rush = 0; ac.holdAlt = ac.selAlt !== null ? null : ac.z; SIM.ui.syncRate(); SIM.ui.tip(q.msg); }
       return true;
     }
     if (Tv.exp) {
@@ -215,7 +217,7 @@ SIM.travel = (() => {
       while (q.k < q.ev.length && q.ev[q.k].d <= q.d + 900) { const f = q.ev[q.k++].f; if (!q.seen.includes(f)) q.seen.push(f); if (/^[BCD]$/.test(f.c)) SIM.aware.clear(f); $('rtNow').textContent = short(f) + ' \u00b7 ' + limitText(f.lo) + ' to ' + limitText(f.hi); }
       $('rtBar').style.width = (100 * q.d / q.L) + '%';
       if (q.d >= q.L) {
-        Tv.exp = null; s.rush = 0; ac.vs = 0; ac.theta = 0.03; ac.phi = 0; ac.selAlt = null; $('route').hidden = true; $('bSkip').classList.remove('on'); SIM.ui.tip(q.o.n + ' is 6 miles ahead. ' + recap(q.seen), 14000);
+        Tv.exp = null; s.rush = 0; ac.vs = 0; ac.theta = 0.03; ac.phi = 0; ac.selAlt = null; $('route').hidden = true; SIM.ui.syncRate(); SIM.ui.tip(q.o.n + ' is 6 miles ahead. ' + recap(q.seen), 14000);
       }
       return true;
     }

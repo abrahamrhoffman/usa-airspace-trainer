@@ -15,9 +15,9 @@ Made for phones and laptops; needs WebGL2.
 
 ## Choosing a start
 
-The page opens on a map. Press **Fly** to start just after takeoff from Ann Arbor (KARB) runway 24, or first pick a state and any airport, city or landmark, by map, picture or search. At an airport, choose the runway and whether to start after takeoff, on the runway, or three miles out on final. While flying, **Travel → New start** brings the map back.
+The page opens on two outlines, Michigan and Arizona. Press **Fly** to start just after takeoff from Ann Arbor (KARB) runway 24, or pick a state and then any airport, city or landmark in it, by map, picture or search. At an airport, choose the runway and whether to start after takeoff, on the runway, or three miles out on final. While flying, **Travel → New start** brings the map back.
 
-A link can skip the map:
+A link can go straight to a start:
 
 | Link ends in | Starts |
 |---|---|
@@ -30,7 +30,7 @@ A link can skip the map:
 
 - **Stick**: drag to fly, let go to hold heading and altitude.
 - **Travel**: glide to a place, step through airspace one volume at a time, take a tour, or fly a whole leg in seconds.
-- **Skip**: jump ahead to half a mile before the next airspace change.
+- **1× ▸▸**: how fast time runs. Each press goes to 2×, 4×, 8×, then skips ahead to half a mile before the next airspace change and returns to 1×.
 - **Sun**, **Satellite / Chart** and **Layers** change the light, the ground and what is drawn.
 
 The Guide inside the page has the chart key, VFR rules, keyboard shortcuts, and a list of what is real and what is filled in for each state.
@@ -54,7 +54,7 @@ python3 build.py
 | `src/js/` | the engine, shared by all states |
 | `src/states/` | one profile per state: places, tours, rules, colours |
 | `data/<state>/` | terrain, satellite ground, airspace and airports |
-| `data/start.json` | the airports and airspace outlines on the opening map |
+| `data/start.json` | the state outlines, airports and airspace on the start screen |
 
 ## License
 
