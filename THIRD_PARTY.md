@@ -20,6 +20,11 @@ Asked for by the visitor's own browser while flying, never stored here:
 |---|---|---|
 | [National Weather Service](https://www.weather.gov/documentation/services-web-api) | airport weather reports | U.S. government work, public domain |
 | [Open-Meteo](https://open-meteo.com) | winds and temperatures aloft, cloud tops, snow depth | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); free for non-commercial use |
+| [USA Structures](https://gis-fema.hub.arcgis.com/pages/usa-structures) | outlines, uses, heights and addresses of buildings | Oak Ridge National Laboratory (ORNL) and Federal Emergency Management Agency (FEMA) Geospatial Response Office, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), served by Esri. Changed: cut into blocks, with roofs, walls and windows added |
+| [OpenFreeMap](https://openfreemap.org) | streets, signs, shop names, house numbers, ramps, tall buildings | © [OpenMapTiles](https://openmaptiles.org) © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), Open Database License |
+| [USGS National Map](https://www.usgs.gov/programs/national-geospatial-program/national-map) | aerial photographs | U.S. Geological Survey, public domain |
+| [Microsoft Planetary Computer](https://planetarycomputer.microsoft.com) | sharper aerial photographs close to the ground | Pictures: USDA National Agriculture Imagery Program (NAIP), public domain. The service is a preview |
+| [Nominatim](https://nominatim.org) | finding a street address, only when asked to | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), Open Database License |
 
 `data/start.json` is a short extract of the two `world.json` files, with the state outlines from [Natural Earth](https://www.naturalearthdata.com) (public domain). The pictures in `places.webp` were taken in the simulator.
 

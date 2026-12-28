@@ -675,7 +675,7 @@ SIM.states.mi = {
   about: {
     cycle: (c) => 'Class B, C and D are from the FAA cycle that took effect on ' + c + '.',
     height: 'Ground height is sampled every 62.5 m around Detroit, 80 to 100 m at Traverse City, the Straits, Pictured Rocks, the Keweenaw, the Porcupines and Isle Royale, and 360 m elsewhere.',
-    real: 'The ground is satellite imagery, not one photograph: Landsat pictures from 2000 coloured by a clear August day in 2010 for the state as a whole, and Sentinel-2 pictures from 2016 at 35 m per pixel around Detroit and 42 to 60 m in seven other areas. Newer building is missing. Closer than that, streets, houses, barns, field rows and trees are a generated pattern lined up with the mile roads of Detroit, Grand Rapids, Lansing and Flint. They look right but are not a map. Woods stand where the land types or the darkest green in the pictures suggest them. Building shapes are generic, and small blocks fill in around the listed towers. The bridges stand at their surveyed tower positions and heights with simplified steelwork. Lighthouses are right to within a few hundred metres, and the cliff face at Pictured Rocks was sharpened by hand. Ships and sails are scenery: the freighters follow the usual courses between the lakes, but none of them is a real ship\u2019s position. Clouds are scenery, not weather. Land beyond the model edge is a mirror image fading into haze.',
+    real: 'The ground is satellite imagery, not one photograph: Landsat pictures from 2000 coloured by a clear August day in 2010 for the state as a whole, and Sentinel-2 pictures from 2016 at 35 m per pixel around Detroit and 42 to 60 m in seven other areas. Newer building is missing. Lower down the live photographs, buildings and streets described above take over. Where those are switched off or out of reach, streets, houses, barns, field rows and trees are a generated pattern lined up with the mile roads of Detroit, Grand Rapids, Lansing and Flint: they look right but are not a map, building shapes are generic, and small blocks fill in around the listed towers. Farther off, woods stand where the land types or the darkest green in the pictures suggest them. The bridges stand at their surveyed tower positions and heights with simplified steelwork. Lighthouses are right to within a few hundred metres, and the cliff face at Pictured Rocks was sharpened by hand. Ships and sails are scenery: the freighters follow the usual courses between the lakes, but none of them is a real ship\u2019s position. Cloud layers stand where the reports put them, but their shapes are scenery. Land beyond the model edge is a mirror image fading into haze.',
     limits: 'Ground height was rebuilt from contours, hill shading and published spot heights rather than read from a survey grid. Compared with the ground height under 19,460 charted structures in Lower Michigan, which played no part in building it, half the points are within 3 ft and 95 percent within 21 ft; around Detroit 95 percent are within 9 ft. The western Upper Peninsula is rougher (95 percent within 51 ft), and the eastern Upper Peninsula and Ontario are smoother than the real ground. VFR flyways, parachute areas and airspace on the Canadian side beyond Detroit, Sarnia and the Soo are not drawn. Tower hours and the activity of MOAs, restricted areas and part-time Class C are shown as published, not live. Wind is calm and the altimeter reads true altitude. The clock is Eastern time everywhere.',
   },
 };
@@ -809,7 +809,7 @@ SIM.states.az = {
   about: {
     cycle: (c) => 'Airspace is from the FAA\u2019s open data as it stood on ' + c + '.',
     height: 'Ground height is sampled every 62.5 m around Phoenix and the Grand Canyon and 300 m elsewhere. The named peaks stand at their published heights; other sharp ridges, mostly in the 300 m areas, can read a few hundred feet low.',
-    real: 'The ground is satellite imagery from 2016 and 2017, 35 to 40 m per pixel around Phoenix, the canyon, Flagstaff to Sedona and north Tucson, and coarser elsewhere, so newer building is missing. Closer than that, streets, houses, field rows, trees and brush are a generated pattern lined up with the survey grid. They look right but are not a map. Building shapes are generic, and small blocks fill in around the listed towers. Clouds are scenery, not weather. The sun and stars are placed for the date and the time you pick. Land beyond the model edge is a mirror image fading into haze.',
+    real: 'The ground is satellite imagery from 2016 and 2017, 35 to 40 m per pixel around Phoenix, the canyon, Flagstaff to Sedona and north Tucson, and coarser elsewhere, so newer building is missing. Lower down the live photographs, buildings and streets described above take over. Where those are switched off or out of reach, streets, houses, field rows, trees and brush are a generated pattern lined up with the survey grid: they look right but are not a map, building shapes are generic, and small blocks fill in around the listed towers. Cloud layers stand where the reports put them, but their shapes are scenery. The sun and stars are placed for the date and the time you pick. Land beyond the model edge is a mirror image fading into haze.',
     limits: 'VFR flyways, parachute areas and wilderness boundaries are not drawn. Class E is taken to start no higher than 1,200 ft AGL anywhere. Approach frequencies follow the FAA\u2019s published sectors; it lists none for some bearings west of Sky Harbor, so the nearest sector is shown there, and Tucson\u2019s are the ones for runway 12. Tower hours, MOA and restricted-area activity are shown as published times, not live status. Lakes near Phoenix are approximate. Wind is calm and the altimeter reads true altitude.',
   },
 };
@@ -3834,9 +3834,9 @@ SIM.outline = function () {
       let R = b.holes.length ? null : b.ring.length === 4 && fill > 0.9 ? one : sq > 0.90 ? blocks(q) : null; if (!R && !b.holes.length && fill > 0.74 && b.a < 400) { const s = Math.sqrt(fill), mx = (x0 + x1) / 2, my = (y0 + y1) / 2; R = [[mx - w / 2 * s, my - d / 2 * s, mx + w / 2 * s, my + d / 2 * s, b.a]]; }
       if (!R && !b.holes.length && b.a < 900 && (home || many || farm)) R = blocks(q, 1.1);
       // storeys and walls
-      let kind, wall, roof, H, pitch = 0, hip = 0, flat; const st2 = b.h > 4.9;
+      let kind, wall, roof, H, pitch = 0, hip = 0, flat, level = 0; const st2 = b.h > 4.9;
       if (home || (many && slim < 21 && b.h < 13) || (farm && slim < 26)) {
-        const old = az ? 0 : block < 0.30 ? 1 : block < 0.66 ? 0 : 2; flat = farm ? false : az ? r2 < (o.y < -210e3 ? 0.42 : 0.14) + (block > 0.8 ? 0.45 : 0) : many && r2 < 0.3 && slim > 14;
+        const old = az ? 0 : block < 0.30 ? 1 : block < 0.66 ? 0 : 2; flat = farm ? false : az ? r2 < (o.y < -210e3 ? 0.42 : 0.14) + (block > 0.8 ? 0.45 : 0) : many && r2 < 0.3 && slim > 14; if (az && home && !shed && flat) { level = 1; flat = false; }   // flat or pitched? SIM.homes decides from the photograph; this is what to show until then
         const two = b.h ? st2 : many ? true : az ? r1 < 0.18 && b.a > 110 : shed ? false : b.a < 75 ? r1 < 0.35 : old === 1 ? r1 < 0.18 : r1 < 0.62 && b.a > 62;
         if (farm) { kind = K.METAL; wall = pick(look.barn, r1); H = clamp(b.h * 0.72 || 3.4 + slim * 0.11, 3, 8); pitch = 0.36; roof = shade(pick(look.metal, r2), 0.92); }
         else if (shed) { kind = az ? K.STUCCO : old === 1 && r3 < 0.4 ? K.BRICK : K.SIDING; H = 2.45; pitch = az ? 0.30 : 0.52; wall = pick(kind === K.BRICK ? look.brick : look.side, r1); kind |= K.SHED; }
@@ -3850,7 +3850,7 @@ SIM.outline = function () {
         if (b.h > 2.5) H = b.h + 0.4; if (H > 14 && (kind === K.SHOP || (kind === K.PLAIN && !/Parking/.test(u))) || H > 24) kind = K.OFFICE;
       }
       if (flat && (kind & 7) !== K.METAL) kind |= K.FLAT; const seed = Math.floor(hash(gx, gy, 9) * 256); b.kind = home ? 1 : many ? 2 : farm ? 3 : works ? 5 : 4; b.top = H;
-      if (flat && (kind & 7) === K.METAL) kind |= K.FLAT; if (R && !(flat && R.length > 1) && H < 31) { pitched(b, n, R, { ca, sa, kind, wall, roof, H, pitch, hip, flat, seed, home, az, r1 }); return; }
+      if (flat && (kind & 7) === K.METAL) kind |= K.FLAT; if (R && !(flat && R.length > 1) && H < 31) { pitched(b, n, R, { ca, sa, kind, wall, roof, H, pitch, hip, flat, level, seed, home, az, r1 }); return; }
       prism(b, n, { kind: kind | K.FLAT, wall, roof: pitch ? pick(look.roof, r2) : roof, H: pitch ? H + 1.4 : H, seed, r1 });
     }
 
@@ -3860,7 +3860,7 @@ SIM.outline = function () {
       R.forEach((k, i) => {
         let hx = (k[2] - k[0]) / 2 - i * 0.045, hy = (k[3] - k[1]) / 2 - i * 0.045, c = s.ca, d = s.sa; const u = (k[0] + k[2]) / 2, v = (k[1] + k[3]) / 2, x = b.c[0] + u * s.ca - v * s.sa, y = b.c[1] + u * s.sa + v * s.ca; if (hy > hx) { [hx, hy] = [hy, hx]; [c, d] = [-s.sa, s.ca]; } if (hx < 0.5 || hy < 0.5) return;
         const low = i > 0 && s.home && s.H > 4 && (k[4] < main * 0.34 || hy * 2 < short0 * 0.62), H = low ? 2.85 : s.H, rise = s.flat ? 0 : clamp(hy * s.pitch, 0.5, 5.4); let kind = s.kind | (i ? 0 : K.MAIN); if (i && low && hy > 2.4) kind |= K.GARAGE; if (!i && R.length === 1 && s.home && b.a > 120 && s.seed % 3 === 0) kind |= K.GARAGE;
-        I.push([x, y, b.c[0], b.c[1], hx, hy, c, d, H, rise, s.hip ? 1 : 0, s.seed, s.wall, kind, s.roof, i]); b.top = Math.max(b.top, H + rise); rects.push(x, y, c, d, hx, hy, n);
+        I.push([x, y, b.c[0], b.c[1], hx, hy, c, d, H, rise, (s.hip ? 254 : 0) + s.level, s.seed, s.wall, kind, s.roof, i]); b.top = Math.max(b.top, H + rise); rects.push(x, y, c, d, hx, hy, n);
       });
     }
 
@@ -3877,7 +3877,7 @@ SIM.outline = function () {
     }
 
     /* Pack. Lengths in sixteenths of a metre from the square's origin, sizes finer. */
-    const a = new ArrayBuffer(I.length * O.STRIDE), s16 = new Int16Array(a), u16 = new Uint16Array(a), u8 = new Uint8Array(a); I.forEach((v, i) => { const h = i * 14, k = i * 28; for (let j = 0; j < 4; j++) s16[h + j] = clamp(Math.round(v[j] * 16), -32768, 32767); u16[h + 4] = clamp(v[4] * 64, 0, 65535); u16[h + 5] = clamp(v[5] * 64, 0, 65535); s16[h + 6] = Math.round(v[6] * 32767); s16[h + 7] = Math.round(v[7] * 32767); u8[k + 16] = clamp(Math.round(v[8] * 8), 0, 255); u8[k + 17] = clamp(Math.round(v[9] * 16), 0, 255); u8[k + 18] = v[10] * 255; u8[k + 19] = v[11]; u8.set(v[12], k + 20); u8[k + 23] = v[13]; u8.set(v[14], k + 24); u8[k + 27] = v[15]; });
+    const a = new ArrayBuffer(I.length * O.STRIDE), s16 = new Int16Array(a), u16 = new Uint16Array(a), u8 = new Uint8Array(a); I.forEach((v, i) => { const h = i * 14, k = i * 28; for (let j = 0; j < 4; j++) s16[h + j] = clamp(Math.round(v[j] * 16), -32768, 32767); u16[h + 4] = clamp(v[4] * 64, 0, 65535); u16[h + 5] = clamp(v[5] * 64, 0, 65535); s16[h + 6] = Math.round(v[6] * 32767); s16[h + 7] = Math.round(v[7] * 32767); u8[k + 16] = clamp(Math.round(v[8] * 8), 0, 255); u8[k + 17] = clamp(Math.round(v[9] * 16), 0, 255); u8[k + 18] = v[10]; u8[k + 19] = v[11]; u8.set(v[12], k + 20); u8[k + 23] = v[13]; u8.set(v[14], k + 24); u8[k + 27] = v[15]; });
     const m = new ArrayBuffer(V.length * O.PSTRIDE), p16 = new Int16Array(m), q16 = new Uint16Array(m), p8 = new Uint8Array(m); V.forEach((v, i) => { const h = i * 12, k = i * 24; for (let j = 0; j < 5; j++) p16[h + j] = clamp(Math.round(v[j] * 16), -32768, 32767); p16[h + 5] = clamp(Math.round(v[5] * 16), 0, 32767); p8.set(v[6], k + 12); p8[k + 15] = v[7]; p8.set(v[8], k + 16); p8[k + 19] = v[9]; q16[h + 10] = clamp(v[10] * 16, 0, 65535); q16[h + 11] = v[11]; });
     return { inst: a, n: I.length, mesh: m, nv: V.length, info, rects: new Float32Array(rects), adr: adr.some(Boolean) ? adr : null, homes, all: all.length };
   };
@@ -4194,7 +4194,7 @@ SIM.homes = (() => {
       for (let n = 0; n < B.length; n += 3) if (near(B[n], B[n + 1])) tall.push([B[n], B[n + 1], B[n + 2] * FT]); if (SIM.streets && SIM.streets.tall) for (const t of SIM.streets.tall) if (near(t[0], t[1])) tall.push(t);
       const skip = SIM.ramps.sites.filter((s) => near(s.x, s.y)).map((s) => { const m = s.at(0, -17); return [m[0], m[1], s.e[0], s.e[1], s.L / 2 + 14, 54]; }).concat(H.kept(c, 1100));
       making++; let g; try { g = await U.work('squareText', [text, { proj: H.proj(), x: c[0], y: c[1], box, st: SIM.here.key, tall, skip }]); } finally { making--; } if (tiles.get(k) !== q || SIM.sim.lost) return;
-      Object.assign(q, { st: 'ok', n: g.n, nv: g.nv, info: g.info, rects: g.rects, adr: g.adr, count: g.all, homes: g.homes, inst: new Uint8Array(g.inst) }); H.n += g.all; upload(q, g);
+      Object.assign(q, { st: 'ok', n: g.n, nv: g.nv, info: g.info, rects: g.rects, adr: g.adr, count: g.all, homes: g.homes, inst: new Uint8Array(g.inst) }); H.n += g.all; if (SIM.here.key === 'az') roofs(q, () => null); upload(q, g);
     } catch (e) { if (e.name === 'AbortError') { tiles.delete(k); return; } q.st = 'bad'; q.again = performance.now() + 60e3; console.warn('buildings', k, e); }
   }
 
@@ -4215,16 +4215,28 @@ SIM.homes = (() => {
     model = { v: SIM.gl.buffer(new Float32Array(v)), i: gl.createBuffer() }; gl.bindVertexArray(null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, model.i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(a.concat(b)), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null); D.near = [0, a.length]; D.far = [a.length, b.length];
   }
 
+  /* Arizona has both flat roofs and tile. A white one is flat, a red or brown one is not, and a dark gray one is shingle: the photograph
+     tells. see(i): the colour of block i in it, or null, when the guess from the outline stands. */
+  function roofs(q, see) {
+    const u8 = q.inst, s16 = new Int16Array(u8.buffer), u16 = new Uint16Array(u8.buffer); if (!q.pit) { q.pit = new Uint8Array(q.n * 3); for (let i = 0; i < q.n; i++) q.pit.set([u8[i * 28 + 16], u8[i * 28 + 17], u8[i * 28 + 23]], i * 3); }
+    for (let i = 0, j; i < q.n; i = j) {
+      j = i + 1; while (j < q.n && s16[j * 14 + 2] === s16[i * 14 + 2] && s16[j * 14 + 3] === s16[i * 14 + 3]) j++; const kind = q.pit[i * 3 + 2]; if ((kind & 7) !== 2 || kind & 136) continue;   // homes of stucco only
+      let r = 0, g = 0, b = 0, w = 0, flat = u8[i * 28 + 18] & 1, tile = true; for (let n = i; n < j; n++) { const c = see(n); if (c) { const a = u16[n * 14 + 4] * u16[n * 14 + 5]; r += c[0] * a; g += c[1] * a; b += c[2] * a; w += a; } }
+      if (w) { r /= w; g /= w; b /= w; const l = r * 0.30 + g * 0.59 + b * 0.11, s = Math.max(r, g, b) - Math.min(r, g, b); if (l > 150 && s < 32) flat = 1; else if (l < 138 || s > 40) flat = 0; tile = s > 24 || l > 140; }
+      for (let n = i; n < j; n++) { const k = n * 28, o = q.pit[n * 3 + 2]; u8[k + 16] = Math.min(255, q.pit[n * 3] + (flat ? 4 + n - i : 0)); u8[k + 17] = flat ? 0 : q.pit[n * 3 + 1]; u8[k + 23] = flat ? (o | 8) & ~16 : tile ? o : o & ~16; }
+    }
+  }
+
   /* Roofs take the colour they have in the aerial photograph, once there is one. Trees that hang over a roof are not mistaken for paint. */
   function tint() {
     const S = SIM.scene.S, best = SIM.photos.L.some((L) => L.z === 17 && L.live && L.st.some((s) => s === 3)); if (!SIM.photos.n) return; const k = 0.79 * Math.pow(SIM.here.look.bright || 1, 0.45);
     for (const q of tiles.values()) {
-      if (q.st !== 'ok' || !q.n || q.tone >= (best ? 3 : 2) || performance.now() < (q.look || 0)) continue; q.look = performance.now() + 1500; const u8 = q.inst, s16 = new Int16Array(u8.buffer), u16 = new Uint16Array(u8.buffer); let hit = 0, sharp = 0;
+      if (q.st !== 'ok' || !q.n || q.tone >= (best ? 3 : 2) || performance.now() < (q.look || 0)) continue; q.look = performance.now() + 1500; const u8 = q.inst, s16 = new Int16Array(u8.buffer), u16 = new Uint16Array(u8.buffer), seen = []; let hit = 0, sharp = 0;
       for (let i = 0; i < q.n; i++) {
-        const h = i * 14, b = i * 28, c = SIM.photos.colour(q.x + s16[h] / 16, q.y + s16[h + 1] / 16, Math.min(u16[h + 4], u16[h + 5]) / 64 * 0.55); if (!c) continue; hit++; if (c[3] > 16) sharp++; const green = clamp((c[1] - Math.max(c[0], c[2])) / 9 - 0.15, 0, 1), dark = c[0] + c[1] + c[2] < 105 ? 0.6 : 0, f = (1 - Math.max(green, dark)) * 0.88; if (f <= 0) continue;
+        const h = i * 14, b = i * 28, c = SIM.photos.colour(q.x + s16[h] / 16, q.y + s16[h + 1] / 16, Math.min(u16[h + 4], u16[h + 5]) / 64 * 0.55); if (!c) continue; seen[i] = c; hit++; if (c[3] > 16) sharp++; const green = clamp((c[1] - Math.max(c[0], c[2])) / 9 - 0.15, 0, 1), dark = c[0] + c[1] + c[2] < 105 ? 0.6 : 0, f = (1 - Math.max(green, dark)) * 0.88; if (f <= 0) continue;
         for (let j = 0; j < 3; j++) { const o = q.base ? q.base[i * 3 + j] : u8[b + 24 + j]; if (!q.base) { q.base = new Uint8Array(q.n * 3); for (let n = 0; n < q.n; n++) q.base.set(u8.subarray(n * 28 + 24, n * 28 + 27), n * 3); } u8[b + 24 + j] = clamp(lerp(o, c[j] * k, f), 8, 250); }
       }
-      if (hit) { const gl = SIM.gl.gl; gl.bindBuffer(gl.ARRAY_BUFFER, q.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, u8); } q.tone = sharp > q.n * 0.9 ? 3 : hit > q.n * 0.95 ? (best && q.tone === 2 ? 2 : 2) : 1; if (hit) return;   // one square at a time
+      if (hit) { if (SIM.here.key === 'az') roofs(q, (i) => seen[i] || null); const gl = SIM.gl.gl; gl.bindBuffer(gl.ARRAY_BUFFER, q.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, u8); } q.tone = sharp > q.n * 0.9 ? 3 : hit > q.n * 0.95 ? (best && q.tone === 2 ? 2 : 2) : 1; if (hit) return;   // one square at a time
     }
   }
 

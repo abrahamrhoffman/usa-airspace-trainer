@@ -37,7 +37,7 @@ SIM.homes = (() => {
       for (let n = 0; n < B.length; n += 3) if (near(B[n], B[n + 1])) tall.push([B[n], B[n + 1], B[n + 2] * FT]); if (SIM.streets && SIM.streets.tall) for (const t of SIM.streets.tall) if (near(t[0], t[1])) tall.push(t);
       const skip = SIM.ramps.sites.filter((s) => near(s.x, s.y)).map((s) => { const m = s.at(0, -17); return [m[0], m[1], s.e[0], s.e[1], s.L / 2 + 14, 54]; }).concat(H.kept(c, 1100));
       making++; let g; try { g = await U.work('squareText', [text, { proj: H.proj(), x: c[0], y: c[1], box, st: SIM.here.key, tall, skip }]); } finally { making--; } if (tiles.get(k) !== q || SIM.sim.lost) return;
-      Object.assign(q, { st: 'ok', n: g.n, nv: g.nv, info: g.info, rects: g.rects, adr: g.adr, count: g.all, homes: g.homes, inst: new Uint8Array(g.inst) }); H.n += g.all; upload(q, g);
+      Object.assign(q, { st: 'ok', n: g.n, nv: g.nv, info: g.info, rects: g.rects, adr: g.adr, count: g.all, homes: g.homes, inst: new Uint8Array(g.inst) }); H.n += g.all; if (SIM.here.key === 'az') roofs(q, () => null); upload(q, g);
     } catch (e) { if (e.name === 'AbortError') { tiles.delete(k); return; } q.st = 'bad'; q.again = performance.now() + 60e3; console.warn('buildings', k, e); }
   }
 
@@ -58,16 +58,28 @@ SIM.homes = (() => {
     model = { v: SIM.gl.buffer(new Float32Array(v)), i: gl.createBuffer() }; gl.bindVertexArray(null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, model.i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(a.concat(b)), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null); D.near = [0, a.length]; D.far = [a.length, b.length];
   }
 
+  /* Arizona has both flat roofs and tile. A white one is flat, a red or brown one is not, and a dark gray one is shingle: the photograph
+     tells. see(i): the colour of block i in it, or null, when the guess from the outline stands. */
+  function roofs(q, see) {
+    const u8 = q.inst, s16 = new Int16Array(u8.buffer), u16 = new Uint16Array(u8.buffer); if (!q.pit) { q.pit = new Uint8Array(q.n * 3); for (let i = 0; i < q.n; i++) q.pit.set([u8[i * 28 + 16], u8[i * 28 + 17], u8[i * 28 + 23]], i * 3); }
+    for (let i = 0, j; i < q.n; i = j) {
+      j = i + 1; while (j < q.n && s16[j * 14 + 2] === s16[i * 14 + 2] && s16[j * 14 + 3] === s16[i * 14 + 3]) j++; const kind = q.pit[i * 3 + 2]; if ((kind & 7) !== 2 || kind & 136) continue;   // homes of stucco only
+      let r = 0, g = 0, b = 0, w = 0, flat = u8[i * 28 + 18] & 1, tile = true; for (let n = i; n < j; n++) { const c = see(n); if (c) { const a = u16[n * 14 + 4] * u16[n * 14 + 5]; r += c[0] * a; g += c[1] * a; b += c[2] * a; w += a; } }
+      if (w) { r /= w; g /= w; b /= w; const l = r * 0.30 + g * 0.59 + b * 0.11, s = Math.max(r, g, b) - Math.min(r, g, b); if (l > 150 && s < 32) flat = 1; else if (l < 138 || s > 40) flat = 0; tile = s > 24 || l > 140; }
+      for (let n = i; n < j; n++) { const k = n * 28, o = q.pit[n * 3 + 2]; u8[k + 16] = Math.min(255, q.pit[n * 3] + (flat ? 4 + n - i : 0)); u8[k + 17] = flat ? 0 : q.pit[n * 3 + 1]; u8[k + 23] = flat ? (o | 8) & ~16 : tile ? o : o & ~16; }
+    }
+  }
+
   /* Roofs take the colour they have in the aerial photograph, once there is one. Trees that hang over a roof are not mistaken for paint. */
   function tint() {
     const S = SIM.scene.S, best = SIM.photos.L.some((L) => L.z === 17 && L.live && L.st.some((s) => s === 3)); if (!SIM.photos.n) return; const k = 0.79 * Math.pow(SIM.here.look.bright || 1, 0.45);
     for (const q of tiles.values()) {
-      if (q.st !== 'ok' || !q.n || q.tone >= (best ? 3 : 2) || performance.now() < (q.look || 0)) continue; q.look = performance.now() + 1500; const u8 = q.inst, s16 = new Int16Array(u8.buffer), u16 = new Uint16Array(u8.buffer); let hit = 0, sharp = 0;
+      if (q.st !== 'ok' || !q.n || q.tone >= (best ? 3 : 2) || performance.now() < (q.look || 0)) continue; q.look = performance.now() + 1500; const u8 = q.inst, s16 = new Int16Array(u8.buffer), u16 = new Uint16Array(u8.buffer), seen = []; let hit = 0, sharp = 0;
       for (let i = 0; i < q.n; i++) {
-        const h = i * 14, b = i * 28, c = SIM.photos.colour(q.x + s16[h] / 16, q.y + s16[h + 1] / 16, Math.min(u16[h + 4], u16[h + 5]) / 64 * 0.55); if (!c) continue; hit++; if (c[3] > 16) sharp++; const green = clamp((c[1] - Math.max(c[0], c[2])) / 9 - 0.15, 0, 1), dark = c[0] + c[1] + c[2] < 105 ? 0.6 : 0, f = (1 - Math.max(green, dark)) * 0.88; if (f <= 0) continue;
+        const h = i * 14, b = i * 28, c = SIM.photos.colour(q.x + s16[h] / 16, q.y + s16[h + 1] / 16, Math.min(u16[h + 4], u16[h + 5]) / 64 * 0.55); if (!c) continue; seen[i] = c; hit++; if (c[3] > 16) sharp++; const green = clamp((c[1] - Math.max(c[0], c[2])) / 9 - 0.15, 0, 1), dark = c[0] + c[1] + c[2] < 105 ? 0.6 : 0, f = (1 - Math.max(green, dark)) * 0.88; if (f <= 0) continue;
         for (let j = 0; j < 3; j++) { const o = q.base ? q.base[i * 3 + j] : u8[b + 24 + j]; if (!q.base) { q.base = new Uint8Array(q.n * 3); for (let n = 0; n < q.n; n++) q.base.set(u8.subarray(n * 28 + 24, n * 28 + 27), n * 3); } u8[b + 24 + j] = clamp(lerp(o, c[j] * k, f), 8, 250); }
       }
-      if (hit) { const gl = SIM.gl.gl; gl.bindBuffer(gl.ARRAY_BUFFER, q.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, u8); } q.tone = sharp > q.n * 0.9 ? 3 : hit > q.n * 0.95 ? (best && q.tone === 2 ? 2 : 2) : 1; if (hit) return;   // one square at a time
+      if (hit) { if (SIM.here.key === 'az') roofs(q, (i) => seen[i] || null); const gl = SIM.gl.gl; gl.bindBuffer(gl.ARRAY_BUFFER, q.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, u8); } q.tone = sharp > q.n * 0.9 ? 3 : hit > q.n * 0.95 ? (best && q.tone === 2 ? 2 : 2) : 1; if (hit) return;   // one square at a time
     }
   }
 

@@ -15,7 +15,7 @@ Made for phones and laptops; needs WebGL2.
 
 ## Choosing a start
 
-The page opens on two outlines, Michigan and Arizona. Press **Fly** to start just after takeoff from Ann Arbor (KARB) runway 24, or pick a state and then any airport, city or landmark in it, by map, picture or search. At an airport, choose the runway and whether to start parked at the FBO, on the runway, after takeoff, or three miles out on final. It shows the latest weather there and the runway the wind favors. While flying, **Travel → New start** brings the map back.
+The page opens on two outlines, Michigan and Arizona. Press **Fly** to start just after takeoff from Ann Arbor (KARB) runway 24, or pick a state and then any airport, city or landmark in it, by map, picture or search. A street address works too: see [Find your house](#find-your-house). At an airport, choose the runway and whether to start parked at the FBO, on the runway, after takeoff, or three miles out on final. It shows the latest weather there and the runway the wind favors. While flying, **Travel → New start** brings the map back.
 
 A link can go straight to a start:
 
@@ -26,6 +26,11 @@ A link can go straight to a start:
 | `#ktvc-28-ramp` | parked at the FBO, engine off |
 | `#kphx-25l-final` | on final |
 | `#mackinac-bridge` | at a place |
+| `#my-house` | circling the address you looked up last in this browser |
+
+## Find your house
+
+Type a street address and city on the start screen, or in **Travel**. The airplane circles it at 1,000 feet with the house lit up in gold; **Look closer** goes down to the roofs. If the search lands a few doors off, press **Not this house** and tap the right one. The address goes only to OpenStreetMap's search and is kept only in your browser.
 
 ## Getting around
 
@@ -43,10 +48,11 @@ The Guide inside the page has the chart key, VFR rules, keyboard shortcuts, and 
 
 - **Flight**: both airplanes fly on [JSBSim](https://github.com/JSBSim-Team/jsbsim), built from the published handbook figures and checked against 36 of them. See [docs/FLIGHT_MODEL.md](docs/FLIGHT_MODEL.md).
 - **Weather**: the nearest airport's latest report, with winds aloft, cloud layers, visibility, rain, snow, and snow on the ground. It comes from the National Weather Service and Open-Meteo, asked for by your browser.
+- **Neighborhoods**: every house, shop and office over 450 square feet stands where it does, with its real outline, over aerial photographs, with its streets, lamps and trees. Wall colors, windows and roof shapes are guesses, and in most of Michigan the height is too. Loaded as you fly below about 5,000 feet.
 - **Airports**: 159 FBOs by name, each on a real ramp of its field. The buildings themselves are stock.
 - **Night**: sun, moon and stars stand where they really are.
 
-What comes next is in [docs/PLAN.md](docs/PLAN.md).
+How it was planned and what each part rests on is in [docs/PLAN.md](docs/PLAN.md).
 
 ## Run and build
 
@@ -69,6 +75,7 @@ python3 build.py
 | `data/<state>/` | terrain, satellite ground, airspace and airports |
 | `engine/` | the flight dynamics engine and the two airplanes |
 | `tools/flight/` | makes the airplanes and checks them: `node tools/flight/validate.mjs` |
+| `tools/live-check.html` | runs the neighborhood code on what the live map services send for one place, and draws it over the photograph |
 | `docs/` | the plan and the flight model |
 | `data/start.json` | the state outlines, airports and airspace on the start screen |
 
@@ -76,4 +83,4 @@ python3 build.py
 
 Copyright © 2026 Abe Hoffman. All rights reserved. You may use the page for personal, non-commercial study; anything else needs written permission. See [LICENSE](LICENSE).
 
-The flight engine, imagery, terrain, chart data, fonts and tone curve belong to others and keep their own licenses. See [THIRD_PARTY.md](THIRD_PARTY.md).
+The flight engine, imagery, terrain, chart and map data, fonts and tone curve belong to others and keep their own licenses. See [THIRD_PARTY.md](THIRD_PARTY.md).

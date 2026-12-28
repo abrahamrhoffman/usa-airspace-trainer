@@ -106,9 +106,9 @@ SIM.outline = function () {
       let R = b.holes.length ? null : b.ring.length === 4 && fill > 0.9 ? one : sq > 0.90 ? blocks(q) : null; if (!R && !b.holes.length && fill > 0.74 && b.a < 400) { const s = Math.sqrt(fill), mx = (x0 + x1) / 2, my = (y0 + y1) / 2; R = [[mx - w / 2 * s, my - d / 2 * s, mx + w / 2 * s, my + d / 2 * s, b.a]]; }
       if (!R && !b.holes.length && b.a < 900 && (home || many || farm)) R = blocks(q, 1.1);
       // storeys and walls
-      let kind, wall, roof, H, pitch = 0, hip = 0, flat; const st2 = b.h > 4.9;
+      let kind, wall, roof, H, pitch = 0, hip = 0, flat, level = 0; const st2 = b.h > 4.9;
       if (home || (many && slim < 21 && b.h < 13) || (farm && slim < 26)) {
-        const old = az ? 0 : block < 0.30 ? 1 : block < 0.66 ? 0 : 2; flat = farm ? false : az ? r2 < (o.y < -210e3 ? 0.42 : 0.14) + (block > 0.8 ? 0.45 : 0) : many && r2 < 0.3 && slim > 14;
+        const old = az ? 0 : block < 0.30 ? 1 : block < 0.66 ? 0 : 2; flat = farm ? false : az ? r2 < (o.y < -210e3 ? 0.42 : 0.14) + (block > 0.8 ? 0.45 : 0) : many && r2 < 0.3 && slim > 14; if (az && home && !shed && flat) { level = 1; flat = false; }   // flat or pitched? SIM.homes decides from the photograph; this is what to show until then
         const two = b.h ? st2 : many ? true : az ? r1 < 0.18 && b.a > 110 : shed ? false : b.a < 75 ? r1 < 0.35 : old === 1 ? r1 < 0.18 : r1 < 0.62 && b.a > 62;
         if (farm) { kind = K.METAL; wall = pick(look.barn, r1); H = clamp(b.h * 0.72 || 3.4 + slim * 0.11, 3, 8); pitch = 0.36; roof = shade(pick(look.metal, r2), 0.92); }
         else if (shed) { kind = az ? K.STUCCO : old === 1 && r3 < 0.4 ? K.BRICK : K.SIDING; H = 2.45; pitch = az ? 0.30 : 0.52; wall = pick(kind === K.BRICK ? look.brick : look.side, r1); kind |= K.SHED; }
@@ -122,7 +122,7 @@ SIM.outline = function () {
         if (b.h > 2.5) H = b.h + 0.4; if (H > 14 && (kind === K.SHOP || (kind === K.PLAIN && !/Parking/.test(u))) || H > 24) kind = K.OFFICE;
       }
       if (flat && (kind & 7) !== K.METAL) kind |= K.FLAT; const seed = Math.floor(hash(gx, gy, 9) * 256); b.kind = home ? 1 : many ? 2 : farm ? 3 : works ? 5 : 4; b.top = H;
-      if (flat && (kind & 7) === K.METAL) kind |= K.FLAT; if (R && !(flat && R.length > 1) && H < 31) { pitched(b, n, R, { ca, sa, kind, wall, roof, H, pitch, hip, flat, seed, home, az, r1 }); return; }
+      if (flat && (kind & 7) === K.METAL) kind |= K.FLAT; if (R && !(flat && R.length > 1) && H < 31) { pitched(b, n, R, { ca, sa, kind, wall, roof, H, pitch, hip, flat, level, seed, home, az, r1 }); return; }
       prism(b, n, { kind: kind | K.FLAT, wall, roof: pitch ? pick(look.roof, r2) : roof, H: pitch ? H + 1.4 : H, seed, r1 });
     }
 
@@ -132,7 +132,7 @@ SIM.outline = function () {
       R.forEach((k, i) => {
         let hx = (k[2] - k[0]) / 2 - i * 0.045, hy = (k[3] - k[1]) / 2 - i * 0.045, c = s.ca, d = s.sa; const u = (k[0] + k[2]) / 2, v = (k[1] + k[3]) / 2, x = b.c[0] + u * s.ca - v * s.sa, y = b.c[1] + u * s.sa + v * s.ca; if (hy > hx) { [hx, hy] = [hy, hx]; [c, d] = [-s.sa, s.ca]; } if (hx < 0.5 || hy < 0.5) return;
         const low = i > 0 && s.home && s.H > 4 && (k[4] < main * 0.34 || hy * 2 < short0 * 0.62), H = low ? 2.85 : s.H, rise = s.flat ? 0 : clamp(hy * s.pitch, 0.5, 5.4); let kind = s.kind | (i ? 0 : K.MAIN); if (i && low && hy > 2.4) kind |= K.GARAGE; if (!i && R.length === 1 && s.home && b.a > 120 && s.seed % 3 === 0) kind |= K.GARAGE;
-        I.push([x, y, b.c[0], b.c[1], hx, hy, c, d, H, rise, s.hip ? 1 : 0, s.seed, s.wall, kind, s.roof, i]); b.top = Math.max(b.top, H + rise); rects.push(x, y, c, d, hx, hy, n);
+        I.push([x, y, b.c[0], b.c[1], hx, hy, c, d, H, rise, (s.hip ? 254 : 0) + s.level, s.seed, s.wall, kind, s.roof, i]); b.top = Math.max(b.top, H + rise); rects.push(x, y, c, d, hx, hy, n);
       });
     }
 
@@ -149,7 +149,7 @@ SIM.outline = function () {
     }
 
     /* Pack. Lengths in sixteenths of a metre from the square's origin, sizes finer. */
-    const a = new ArrayBuffer(I.length * O.STRIDE), s16 = new Int16Array(a), u16 = new Uint16Array(a), u8 = new Uint8Array(a); I.forEach((v, i) => { const h = i * 14, k = i * 28; for (let j = 0; j < 4; j++) s16[h + j] = clamp(Math.round(v[j] * 16), -32768, 32767); u16[h + 4] = clamp(v[4] * 64, 0, 65535); u16[h + 5] = clamp(v[5] * 64, 0, 65535); s16[h + 6] = Math.round(v[6] * 32767); s16[h + 7] = Math.round(v[7] * 32767); u8[k + 16] = clamp(Math.round(v[8] * 8), 0, 255); u8[k + 17] = clamp(Math.round(v[9] * 16), 0, 255); u8[k + 18] = v[10] * 255; u8[k + 19] = v[11]; u8.set(v[12], k + 20); u8[k + 23] = v[13]; u8.set(v[14], k + 24); u8[k + 27] = v[15]; });
+    const a = new ArrayBuffer(I.length * O.STRIDE), s16 = new Int16Array(a), u16 = new Uint16Array(a), u8 = new Uint8Array(a); I.forEach((v, i) => { const h = i * 14, k = i * 28; for (let j = 0; j < 4; j++) s16[h + j] = clamp(Math.round(v[j] * 16), -32768, 32767); u16[h + 4] = clamp(v[4] * 64, 0, 65535); u16[h + 5] = clamp(v[5] * 64, 0, 65535); s16[h + 6] = Math.round(v[6] * 32767); s16[h + 7] = Math.round(v[7] * 32767); u8[k + 16] = clamp(Math.round(v[8] * 8), 0, 255); u8[k + 17] = clamp(Math.round(v[9] * 16), 0, 255); u8[k + 18] = v[10]; u8[k + 19] = v[11]; u8.set(v[12], k + 20); u8[k + 23] = v[13]; u8.set(v[14], k + 24); u8[k + 27] = v[15]; });
     const m = new ArrayBuffer(V.length * O.PSTRIDE), p16 = new Int16Array(m), q16 = new Uint16Array(m), p8 = new Uint8Array(m); V.forEach((v, i) => { const h = i * 12, k = i * 24; for (let j = 0; j < 5; j++) p16[h + j] = clamp(Math.round(v[j] * 16), -32768, 32767); p16[h + 5] = clamp(Math.round(v[5] * 16), 0, 32767); p8.set(v[6], k + 12); p8[k + 15] = v[7]; p8.set(v[8], k + 16); p8[k + 19] = v[9]; q16[h + 10] = clamp(v[10] * 16, 0, 65535); q16[h + 11] = v[11]; });
     return { inst: a, n: I.length, mesh: m, nv: V.length, info, rects: new Float32Array(rects), adr: adr.some(Boolean) ? adr : null, homes, all: all.length };
   };

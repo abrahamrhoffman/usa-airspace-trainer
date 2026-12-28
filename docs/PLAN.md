@@ -13,7 +13,7 @@ live only after its own checks and the full regression pass.
 | 2 | The real moment and the real weather by default | done |
 | 3 | Taxi, park, shut down, get out, walk around | done |
 | 4 | FBOs | done |
-| 5 | Real houses, shops, streets and aerial photos, address search | |
+| 5 | Real houses, shops, streets and aerial photos, address search | done |
 | 6 | Full test in both states, documents, release | |
 
 ## 0. What the research found
@@ -56,9 +56,10 @@ Each was requested from another web address first, to prove a browser is allowed
 |---|---|---|
 | Observed weather | `api.weather.gov` station observations | Wind, gusts, cloud layers, visibility, rain or snow, temperature, pressure |
 | Winds and temperatures aloft, snow on the ground | Open-Meteo | Pressure levels, gust and snow depth; free for non-commercial use, credit required |
-| Every building over 450 sq ft with its type | FEMA / Oak Ridge **USA Structures** | Outline, "Single Family Dwelling", "Retail Trade" and so on |
+| Every building over 450 sq ft with its type | FEMA / Oak Ridge **USA Structures** | Outline, "Single Family Dwelling", "Retail Trade" and so on. Updated September 2026. Heights and addresses for most of Arizona, hardly any in Michigan |
 | Streets, taxiways, ramps, tall buildings | OpenFreeMap vector tiles | OpenStreetMap data, credit required |
-| Aerial photos | USGS National Map | Public domain |
+| Aerial photos | USGS National Map | Public domain, down to 1.8 m a pixel |
+| Sharper photos close to the ground | USDA NAIP, 0.6 m a pixel, by way of Microsoft Planetary Computer | Public domain pictures. The service is a preview that may change or stop, so it is only an extra on top of the USGS ones |
 | Address search | Nominatim (OpenStreetMap) | One search at a time, credit required |
 | FBO names | Two public FBO directories, compiled December 2026 | About 150 airports |
 
@@ -113,11 +114,15 @@ and says so. Everything else works in both.
 ## 5. Real neighborhoods
 
 1. Real outlines of houses and commercial buildings near the airplane, coloured and roofed by type, standing on the
-   terrain. Generated houses make way.
-2. Real streets with lights at night, taxiways and ramps, aerial photos under it all.
+   terrain. Generated houses make way. Outlines are cut into rectangles that each get a hip or gable roof, as a carpenter
+   would frame them; towers and odd shapes keep their outline. In Arizona the photograph tells flat roofs from tile.
+2. Real streets with signs, and lamps at night; aerial photos under it all; trees where the photograph shows them.
 3. Address search: flies you there and marks the house. The address goes only to the map search service and is kept only
    on the visitor's own device.
-4. Limits: distance, height and time speed decide how much loads, with a cap for phones.
+4. Limits: distance, height and time speed decide how much loads, with a cap for phones. Each service has its own queue
+   and is left alone for a while when it does not answer; the generated town stays until the real one has arrived.
+5. `tools/live-check.html` runs the same code on what the live services send for one place and draws it over the
+   photograph, to see that outlines sit on roofs. Checked on 28 December 2026 in Ann Arbor, Detroit and Phoenix.
 
 ## 6. Release
 
