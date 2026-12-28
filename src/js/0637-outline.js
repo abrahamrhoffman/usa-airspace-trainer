@@ -30,21 +30,23 @@ SIM.outline = function () {
   const lines = (v) => { const s = v.slice().sort((a, b) => a - b), o = []; let g = [s[0]]; for (let i = 1; i < s.length; i++) if (s[i] - g[g.length - 1] < 0.55 && s[i] - g[0] < 1.1) g.push(s[i]); else { o.push(g.reduce((a, b) => a + b, 0) / g.length); g = [s[i]]; } o.push(g.reduce((a, b) => a + b, 0) / g.length); return o; };
 
   /* Cover a square-cornered outline with a few overlapping rectangles, the largest first. A roof of the same pitch on each of them meets
-     the others in valleys, the way a carpenter would build it. */
-  function blocks(q) {
-    const X = lines(q.map((p) => p[0])), Y = lines(q.map((p) => p[1])), nx = X.length - 1, ny = Y.length - 1; if (nx < 1 || ny < 1 || nx > 13 || ny > 13) return null;
+     the others in valleys, the way a carpenter would build it. An outline with slanted or rounded walls is covered on a grid of about
+     that many metres instead. */
+  function blocks(q, grid) {
+    const even = (v) => { const a = Math.min(...v), b = Math.max(...v), n = clamp(Math.round((b - a) / grid), 2, 26); return Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n); }, cut = grid ? even : lines;
+    const X = cut(q.map((p) => p[0])), Y = cut(q.map((p) => p[1])), nx = X.length - 1, ny = Y.length - 1, most = grid ? 26 : 13; if (nx < 1 || ny < 1 || nx > most || ny > most) return null;
     const inn = new Uint8Array(nx * ny), got = new Uint8Array(nx * ny); let total = 0, left = 0; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (inside(q, (X[i] + X[i + 1]) / 2, (Y[j] + Y[j + 1]) / 2)) { inn[j * nx + i] = 1; total += (X[i + 1] - X[i]) * (Y[j + 1] - Y[j]); } left = total;
     const R = [], W = nx + 1, out = new Int32Array(W * (ny + 1)), fresh = new Float64Array(W * (ny + 1));
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) out[(j + 1) * W + i + 1] = out[j * W + i + 1] + out[(j + 1) * W + i] - out[j * W + i] + (inn[j * nx + i] ? 0 : 1);
-    while (left > Math.max(5, total * 0.04) && R.length < 6) {
+    while (left > Math.max(5, total * (grid ? 0.10 : 0.04)) && R.length < (grid ? 5 : 6)) {
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) fresh[(j + 1) * W + i + 1] = fresh[j * W + i + 1] + fresh[(j + 1) * W + i] - fresh[j * W + i] + (inn[j * nx + i] && !got[j * nx + i] ? (X[i + 1] - X[i]) * (Y[j + 1] - Y[j]) : 0);
       let b = null; for (let j0 = 0; j0 < ny; j0++) for (let j1 = j0 + 1; j1 <= ny; j1++) for (let i0 = 0; i0 < nx; i0++) for (let i1 = i0 + 1; i1 <= nx; i1++) {
-        if (out[j1 * W + i1] - out[j0 * W + i1] - out[j1 * W + i0] + out[j0 * W + i0]) break; const w = X[i1] - X[i0], h = Y[j1] - Y[j0]; if (Math.min(w, h) < 1.5) continue;
-        const f = fresh[j1 * W + i1] - fresh[j0 * W + i1] - fresh[j1 * W + i0] + fresh[j0 * W + i0], s = f + w * h * 0.03; if (f > 2 && (!b || s > b.s)) b = { s, f, i0, i1, j0, j1 };
+        if (out[j1 * W + i1] - out[j0 * W + i1] - out[j1 * W + i0] + out[j0 * W + i0]) break; const w = X[i1] - X[i0], h = Y[j1] - Y[j0]; if (Math.min(w, h) < (grid ? 2.4 : 1.5)) continue;
+        const f = fresh[j1 * W + i1] - fresh[j0 * W + i1] - fresh[j1 * W + i0] + fresh[j0 * W + i0], s = f + w * h * 0.03; if (f > (grid && R.length ? Math.max(9, total * 0.07) : 2) && (!b || s > b.s)) b = { s, f, i0, i1, j0, j1 };
       }
       if (!b) break; left -= b.f; for (let j = b.j0; j < b.j1; j++) for (let i = b.i0; i < b.i1; i++) got[j * nx + i] = 1; R.push([X[b.i0], Y[b.j0], X[b.i1], Y[b.j1], b.f]);
     }
-    return R.length ? R : null;
+    return R.length && (!grid || left < total * 0.24) ? R : null;
   }
   O.blocks = blocks;
 
@@ -75,19 +77,26 @@ SIM.outline = function () {
   const pick = (l, s) => l[Math.min(l.length - 1, Math.floor(s * l.length))], shade = (c, k) => c.map((v) => clamp(Math.round(v * k), 0, 255));
 
   /* ---------------- one square of the map ---------------- */
-  /* fc: the features. o: { proj, x, y (origin on the ground), box: [west, south, east, north], st, tall: [[x, y, height], ...], skip: [[x, y, cos, sin, hu, hv], ...] } */
+  /* fc: the features. o: { proj, x, y (origin on the ground), box: [west, south, east, north], st, tall: [[x, y, height, outline, lon, lat], ...], skip: [[x, y, cos, sin, hu, hv], ...] } */
   O.square = (fc, o) => {
-    const fwd = O.projector(o.proj), look = LOOK[o.st] || LOOK.mi, az = o.st === 'az', F = fc.features || [], all = []; let homes = 0;
+    const fwd = O.projector(o.proj), look = LOOK[o.st] || LOOK.mi, az = o.st === 'az', F = fc.features || [], all = [], taken = (c) => (o.skip || []).some((s) => { const dx = c[0] + o.x - s[0], dy = c[1] + o.y - s[1]; return Math.abs(dx * s[2] + dy * s[3]) < s[4] && Math.abs(-dx * s[3] + dy * s[2]) < s[5]; }); let homes = 0;
     for (const f of F) {
       const g = f.geometry; if (!g) continue; const P = f.properties || {}; for (const poly of g.type === 'MultiPolygon' ? g.coordinates : g.type === 'Polygon' ? [g.coordinates] : []) {
         const loc = (r) => r.map((p) => { const q = fwd(p[0], p[1]); return [q[0] - o.x, q[1] - o.y]; }), ll = middle(poly[0].slice(0, -1)); if (ll[0] < o.box[0] || ll[0] >= o.box[2] || ll[1] < o.box[1] || ll[1] >= o.box[3]) continue;   // it belongs to the next square
         const ring = clean(loc(poly[0])); if (ring.length < 3) continue; const a = area(ring); if (a < 14) continue; const c = middle(ring);
-        if ((o.skip || []).some((s) => { const dx = c[0] + o.x - s[0], dy = c[1] + o.y - s[1]; return Math.abs(dx * s[2] + dy * s[3]) < s[4] && Math.abs(-dx * s[3] + dy * s[2]) < s[5]; })) continue;
+        if (taken(c)) continue;
         const b = { ring, holes: poly.slice(1).map((h) => clean(loc(h))).filter((h) => h.length > 2 && Math.abs(area(h)) > 6), a, c, occ: P.OCC_CLS || '', use: P.PRIM_OCC || '', h: +P.HEIGHT || 0, adr: P.PROP_ADDR || '' }; if (b.occ === 'Residential') homes++; all.push(b);
       }
     }
+        // towers: the street map has them one by one with their heights, where the national outlines run neighbors together
+    for (const t of o.tall || []) {
+      if (!t[3] || t[2] < 18) continue; const ring = clean(t[3].map((p) => [p[0] - o.x, p[1] - o.y])), a = ring.length > 2 ? area(ring) : 0; if (a < 40) continue; const c = middle(ring); if (taken(c)) continue; let from = null;
+      for (let i = all.length - 1; i >= 0; i--) { const b = all[i]; if (b.tower || Math.hypot(b.c[0] - c[0], b.c[1] - c[1]) > 400) continue; const its = inside(b.ring, c[0], c[1]); if ((its && b.a < a * 1.6) || (b.a < a * 1.5 && inside(ring, b.c[0], b.c[1]))) { if (!from || b.a > from.a) from = b; all.splice(i, 1); } else if (its) b.foot = Math.max(b.foot || 0, t[2]); }
+      if (t[4] >= o.box[0] && t[4] < o.box[2] && t[5] >= o.box[1] && t[5] < o.box[3]) all.push({ ring, holes: [], a, c, occ: from ? from.occ : 'Commercial', use: from ? from.use : '', h: t[2], adr: from ? from.adr : '', tower: true });
+    }
+    for (const b of all) if (b.foot) b.h = Math.min(b.h || 12, Math.max(12, b.foot * 0.35));                                                       // what is left of such a block is the part between the towers
+    for (const t of o.tall || []) { if (t[3] && t[2] >= 18) continue; if (all.some((b) => b.tower && b.h > t[2] * 0.5 && Math.hypot(b.c[0] + o.x - t[0], b.c[1] + o.y - t[1]) < 55)) continue; let k = null; for (const b of all) { const d = Math.hypot(b.c[0] + o.x - t[0], b.c[1] + o.y - t[1]); if (d < 30 && (!k || d < k.d) && b.a > 90) k = { d, b }; } if (k && !k.b.foot && !k.b.tower && t[2] > Math.max(k.b.h, 6)) k.b.h = t[2]; }
     const town = homes > all.length * 0.55, I = [], V = [], info = new Float32Array(all.length * 6), rects = [], adr = [];
-    for (const t of o.tall || []) { let k = null; for (const b of all) { const d = Math.hypot(b.c[0] + o.x - t[0], b.c[1] + o.y - t[1]); if (d < 30 && (!k || d < k.d) && b.a > 90) k = { d, b }; } if (k && t[2] > Math.max(k.b.h, 6)) k.b.h = t[2]; }
     all.forEach((b, n) => { shape(b, n); info.set([b.c[0], b.c[1], Math.sqrt(Math.max(...b.ring.map((p) => (p[0] - b.c[0]) ** 2 + (p[1] - b.c[1]) ** 2))), b.a, b.top, b.kind], n * 6); adr.push(b.adr); });
 
     function shape(b, n) {
@@ -95,6 +104,7 @@ SIM.outline = function () {
       const home = (res && (!many || b.a < 330)) || (town && b.a < 270 && !works && !farm && !/Parking|Emergency/.test(b.use)), shed = b.a < 46; const [ang, sq] = axis(b.ring), ca = Math.cos(ang), sa = Math.sin(ang), q = b.ring.map((p) => [(p[0] - b.c[0]) * ca + (p[1] - b.c[1]) * sa, -(p[0] - b.c[0]) * sa + (p[1] - b.c[1]) * ca]);
       let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of q) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); } const w = x1 - x0, d = y1 - y0, slim = Math.min(w, d), fill = b.a / (w * d), one = [[x0, y0, x1, y1, b.a]];
       let R = b.holes.length ? null : b.ring.length === 4 && fill > 0.9 ? one : sq > 0.90 ? blocks(q) : null; if (!R && !b.holes.length && fill > 0.74 && b.a < 400) { const s = Math.sqrt(fill), mx = (x0 + x1) / 2, my = (y0 + y1) / 2; R = [[mx - w / 2 * s, my - d / 2 * s, mx + w / 2 * s, my + d / 2 * s, b.a]]; }
+      if (!R && !b.holes.length && b.a < 900 && (home || many || farm)) R = blocks(q, 1.1);
       // storeys and walls
       let kind, wall, roof, H, pitch = 0, hip = 0, flat; const st2 = b.h > 4.9;
       if (home || (many && slim < 21 && b.h < 13) || (farm && slim < 26)) {
@@ -109,7 +119,7 @@ SIM.outline = function () {
         flat = true; roof = pick(look.flat, r2); const big = b.a > 2300; const u = b.use;
         if (works) { kind = K.METAL; wall = pick(look.metal, r1); H = b.a > 900 ? 8.2 : 5.2; } else if (/School|College|Educat|Govern|General|Emergency|Community|Relig|Church/.test(u + b.occ)) { kind = b.a > 420 ? K.OFFICE : K.BRICK; wall = pick(r1 < 0.7 && !az ? look.brick : look.shop, r2); H = b.a > 3000 ? 8 : 5.6; }
         else if (/Professional|Bank|Medical|Hospital|Technical|Lodging|Nursing|Technology/.test(u) || many) { kind = K.OFFICE; wall = pick(look.shop, r1); H = /Hospital/.test(u) ? 19 : /Lodging/.test(u) || many ? 10.5 : b.a > 1500 ? 9.6 : 5.0; } else if (/Parking/.test(u)) { kind = K.PLAIN; wall = [176, 173, 166]; H = 9; } else { kind = big ? K.PLAIN : K.SHOP; wall = pick(look.shop, r1); H = big ? 8.4 : b.a < 260 ? 4.6 : 5.6; }
-        if (b.h > 2.5) H = b.h + 0.4; if (H > 14 && kind === K.SHOP) kind = K.OFFICE; if (H > 24) kind = K.OFFICE;
+        if (b.h > 2.5) H = b.h + 0.4; if (H > 14 && (kind === K.SHOP || (kind === K.PLAIN && !/Parking/.test(u))) || H > 24) kind = K.OFFICE;
       }
       if (flat && (kind & 7) !== K.METAL) kind |= K.FLAT; const seed = Math.floor(hash(gx, gy, 9) * 256); b.kind = home ? 1 : many ? 2 : farm ? 3 : works ? 5 : 4; b.top = H;
       if (flat && (kind & 7) === K.METAL) kind |= K.FLAT; if (R && !(flat && R.length > 1) && H < 31) { pitched(b, n, R, { ca, sa, kind, wall, roof, H, pitch, hip, flat, seed, home, az, r1 }); return; }
@@ -194,7 +204,7 @@ SIM.outline = function () {
             else { const t = c < 2 && A.ref ? String(A.ref).replace(/^(I|US|M|SR|AZ)\s*/, '$1-').replace('US-', 'US ').split(';')[0] : title || A.ref; if (!t) continue; for (let d = Math.min(len / 2, 190); d < len; d += 380) { const p = at(d); if (p.in) out.names.push([String(t), c, p.x, p.y]); } }
           }
         } else if (name === 'aeroway') { if (A.class === 'taxiway' && type === 2) for (const l of G) out.taxi.push([A.ref || '', l.map((p) => P(p[0], p[1]))]); else if (A.class === 'apron' && type === 3 && G[0]) out.apron.push(G[0].map((p) => P(p[0], p[1]))); }
-        else if (name === 'building') { const h = +A.render_height || 0; if (h > 9 && G[0] && G[0].length > 2) { const m = middle(G[0]); if (inn(m)) { const p = P(m[0], m[1]); out.tall.push([p[0] + o.x, p[1] + o.y, h]); } } }
+        else if (name === 'building') { const h = +A.render_height || 0; if (h > 9 && !A.hide_3d && G[0] && G[0].length > 2 && !(h - (+A.render_min_height || 0) < 5 && +A.render_min_height > 4)) { const m = middle(G[0]); if (inn(m)) { const p = P(m[0], m[1]); out.tall.push([p[0] + o.x, p[1] + o.y, h, h < 18 ? null : G[0].map((v) => { const r = P(v[0], v[1]); return [r[0] + o.x, r[1] + o.y]; }), ((o.i + m[0] / ext) / n2 - 0.5) * 360, Math.atan(Math.sinh(Math.PI * (1 - 2 * (o.j + m[1] / ext) / n2))) / D2R]); } } }
         else if (name === 'housenumber') { if (G[0] && inn(G[0][0])) { const p = P(G[0][0][0], G[0][0][1]); out.nums.push([String(A.housenumber), p[0], p[1]]); } }
         else if (name === 'poi' && title && WORTH[A.class] && G[0] && inn(G[0][0])) { const p = P(G[0][0][0], G[0][0][1]); out.poi.push([String(title), WORTH[A.class] - Math.min(+A.rank || 0, 60) / 20, p[0], p[1], A.class]); }
       }
