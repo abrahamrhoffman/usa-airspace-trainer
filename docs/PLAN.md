@@ -120,7 +120,8 @@ and says so. Everything else works in both.
 3. Address search: flies you there and marks the house. The address goes only to the map search service and is kept only
    on the visitor's own device.
 4. Limits: distance, height and time speed decide how much loads, with a cap for phones. Each service has its own queue
-   and is left alone for a while when it does not answer; the generated town stays until the real one has arrived.
+   and is left alone for a while when it does not answer; the generated town stays until the real one has arrived. In
+   Canada, and when the national outlines do not answer, the outlines in the street map stand in for them.
 5. `tools/live-check.html` runs the same code on what the live services send for one place and draws it over the
    photograph, to see that outlines sit on roofs. Checked on 28 December 2026 in Ann Arbor, Detroit and Phoenix.
 

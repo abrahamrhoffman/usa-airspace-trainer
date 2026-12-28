@@ -18,9 +18,10 @@ SIM.homes = (() => {
     if (use) for (let j = Math.floor(t[1]) - w; j <= Math.floor(t[1]) + w; j++) for (let i = Math.floor(t[0]) - w; i <= Math.floor(t[0]) + w; i++) {
       const d = away(i, j, t); if (d > R + 120) continue; const k = i + '/' + j, q = tiles.get(k); if (q && (q.st !== 'bad' || performance.now() < q.again)) continue;
       const box = [U.lon(i, Z), U.lat(j + 1, Z), U.lon(i + 1, Z), U.lat(j, Z)], c = SIM.proj.fwd((box[0] + box[2]) / 2, (box[1] + box[3]) / 2); if (!SIM.data.inBounds(c[0], c[1])) continue;
-      want.push({ k, d, url: FEMA + box.map((v) => v.toFixed(6)).join(','), go: (r) => take(k, i, j, c, box, r), no: () => tiles.set(k, { k, i, j, st: 'bad', again: performance.now() + 25e3 }) });
+      want.push({ k, d, alone: () => { const m = SIM.streets.tiles.get((i >> 1) + '/' + (j >> 1)); if (m && m.st === 'ok' && m.built.length) take(k, i, j, c, box, null); }, url: FEMA + box.map((v) => v.toFixed(6)).join(','), go: (r) => take(k, i, j, c, box, r), no: () => take(k, i, j, c, box, null) });
     }
-    want.sort((p, q) => p.d - q.d); lane.fill(want, use ? (k) => { const [i, j] = k.split('/').map(Number); return away(i, j, t) < gone; } : () => false);
+    want.sort((p, q) => p.d - q.d); if (use && lane.down() && !lane.ok()) for (const w of want.slice(0, 3)) w.alone();   // no answer: make do with the street map
+    lane.fill(want, use ? (k) => { const [i, j] = k.split('/').map(Number); return away(i, j, t) < gone; } : () => false);
     // the largest circle around us that is all there: inside it the generated town is hidden
     let r = use ? R * 1.05 : 0; if (use) { const e = U.tile(at.x, at.y, Z); for (let j = Math.floor(e[1]) - w; j <= Math.floor(e[1]) + w; j++) for (let i = Math.floor(e[0]) - w; i <= Math.floor(e[0]) + w; i++) { const q = tiles.get(i + '/' + j); if (!q || q.st !== 'ok') r = Math.min(r, away(i, j, e)); } } ring.x = at.x; ring.y = at.y; ring.to = r;
     tint();
@@ -30,15 +31,16 @@ SIM.homes = (() => {
   const KEPT = { G: 44, U: 132, D: 108, P: 10, C: 9, Y: 62, E: 22 };
   H.kept = (c, within) => { const o = [], W = SIM.data.world.obst; for (const k in KEPT) { const L = W[k] || []; for (let n = 0; n < L.length; n += 3) if (Math.abs(L[n] - c[0]) < within && Math.abs(L[n + 1] - c[1]) < within) o.push([L[n], L[n + 1], 1, 0, KEPT[k], KEPT[k]]); } return o; };
   H.busy = () => making > 0 || !!(lane && lane.busy.size);
+  /* r: the answer for this square, or null when there was none. */
   async function take(k, i, j, c, box, r) {
     const q = { k, i, j, x: c[0], y: c[1], st: 'busy', up: 0, tone: 0 }; tiles.set(k, q);
     try {
-      const text = await r.text(), W = SIM.data.world, near = (x, y) => Math.abs(x - c[0]) < 900 && Math.abs(y - c[1]) < 900, tall = [], B = W.obst.B || []; if (SIM.streets && SIM.streets.settled) await SIM.streets.settled(c[0], c[1], 5e3);
-      for (let n = 0; n < B.length; n += 3) if (near(B[n], B[n + 1])) tall.push([B[n], B[n + 1], B[n + 2] * FT]); if (SIM.streets && SIM.streets.tall) for (const t of SIM.streets.tall) if (near(t[0], t[1])) tall.push(t);
-      const skip = SIM.ramps.sites.filter((s) => near(s.x, s.y)).map((s) => { const m = s.at(0, -17); return [m[0], m[1], s.e[0], s.e[1], s.L / 2 + 14, 54]; }).concat(H.kept(c, 1100));
-      making++; let g; try { g = await U.work('squareText', [text, { proj: H.proj(), x: c[0], y: c[1], box, st: SIM.here.key, tall, skip }]); } finally { making--; } if (tiles.get(k) !== q || SIM.sim.lost) return;
+      const text = r ? await r.text() : '{}', W = SIM.data.world, near = (x, y) => Math.abs(x - c[0]) < 900 && Math.abs(y - c[1]) < 900, tall = [], B = W.obst.B || [], S = SIM.streets; await S.settled(c[0], c[1], 5e3);
+      for (let n = 0; n < B.length; n += 3) if (near(B[n], B[n + 1])) tall.push([B[n], B[n + 1], B[n + 2] * FT]); for (const t of S.tall) if (near(t[0], t[1])) tall.push(t);
+      const skip = SIM.ramps.sites.filter((s) => near(s.x, s.y)).map((s) => { const m = s.at(0, -17); return [m[0], m[1], s.e[0], s.e[1], s.L / 2 + 14, 54]; }).concat(H.kept(c, 1100)), o = { proj: H.proj(), x: c[0], y: c[1], box, st: SIM.here.key, tall, skip }, map = S.tiles.get((i >> 1) + '/' + (j >> 1)), osm = map && map.st === 'ok' && map.built.length ? { d: map.built, x: map.x, y: map.y } : null; if (!r && !osm) throw new Error('no outlines');
+      making++; let g; try { if (r) g = await U.work('squareText', [text, o]); if ((!g || g.all < 3) && osm) g = await U.work('squareText', ['{}', Object.assign(o, { osm })]); } finally { making--; } if (tiles.get(k) !== q || SIM.sim.lost) return;
       Object.assign(q, { st: 'ok', n: g.n, nv: g.nv, info: g.info, rects: g.rects, adr: g.adr, count: g.all, homes: g.homes, inst: new Uint8Array(g.inst) }); H.n += g.all; if (SIM.here.key === 'az') roofs(q, () => null); upload(q, g);
-    } catch (e) { if (e.name === 'AbortError') { tiles.delete(k); return; } q.st = 'bad'; q.again = performance.now() + 60e3; console.warn('buildings', k, e); }
+    } catch (e) { if (e.name === 'AbortError') { tiles.delete(k); return; } q.st = 'bad'; q.again = performance.now() + (r ? 60e3 : 25e3); if (r) console.warn('buildings', k, e); }
   }
 
   /* ---------------- on the graphics card ---------------- */

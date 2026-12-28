@@ -77,7 +77,7 @@ SIM.outline = function () {
   const pick = (l, s) => l[Math.min(l.length - 1, Math.floor(s * l.length))], shade = (c, k) => c.map((v) => clamp(Math.round(v * k), 0, 255));
 
   /* ---------------- one square of the map ---------------- */
-  /* fc: the features. o: { proj, x, y (origin on the ground), box: [west, south, east, north], st, tall: [[x, y, height, outline, lon, lat], ...], skip: [[x, y, cos, sin, hu, hv], ...] } */
+  /* fc: the features. o: { proj, x, y (origin on the ground), box: [west, south, east, north], st, tall: [[x, y, height, outline, lon, lat], ...], osm: outlines from the street map, skip: [[x, y, cos, sin, hu, hv], ...] } */
   O.square = (fc, o) => {
     const fwd = O.projector(o.proj), look = LOOK[o.st] || LOOK.mi, az = o.st === 'az', F = fc.features || [], all = [], taken = (c) => (o.skip || []).some((s) => { const dx = c[0] + o.x - s[0], dy = c[1] + o.y - s[1]; return Math.abs(dx * s[2] + dy * s[3]) < s[4] && Math.abs(-dx * s[3] + dy * s[2]) < s[5]; }); let homes = 0;
     for (const f of F) {
@@ -88,7 +88,9 @@ SIM.outline = function () {
         const b = { ring, holes: poly.slice(1).map((h) => clean(loc(h))).filter((h) => h.length > 2 && Math.abs(area(h)) > 6), a, c, occ: P.OCC_CLS || '', use: P.PRIM_OCC || '', h: +P.HEIGHT || 0, adr: P.PROP_ADDR || '' }; if (b.occ === 'Residential') homes++; all.push(b);
       }
     }
-        // towers: the street map has them one by one with their heights, where the national outlines run neighbors together
+        // over the border, or while the national data does not answer: the outlines of the street map, which knows no uses
+    if (all.length < 3 && o.osm) { const d = o.osm.d, dx = o.osm.x - o.x, dy = o.osm.y - o.y; for (let i = 0; i < d.length; i += 4 + d[i] * 2) { if (d[i + 2] < o.box[0] || d[i + 2] >= o.box[2] || d[i + 3] < o.box[1] || d[i + 3] >= o.box[3]) continue; const r = []; for (let k = 0; k < d[i]; k++) r.push([d[i + 4 + k * 2] + dx, d[i + 5 + k * 2] + dy]); const ring = clean(r), a = ring.length > 2 ? area(ring) : 0; if (a < 14) continue; const c = middle(ring); if (taken(c)) continue; if (a < 330) homes++; all.push({ ring, holes: [], a, c, occ: a < 330 ? 'Residential' : 'Commercial', use: '', h: d[i + 1] > 5.01 ? d[i + 1] : 0, adr: '' }); } }
+    // towers: the street map has them one by one with their heights, where the national outlines run neighbors together
     for (const t of o.tall || []) {
       if (!t[3] || t[2] < 18) continue; const ring = clean(t[3].map((p) => [p[0] - o.x, p[1] - o.y])), a = ring.length > 2 ? area(ring) : 0; if (a < 40) continue; const c = middle(ring); if (taken(c)) continue; let from = null;
       for (let i = all.length - 1; i >= 0; i--) { const b = all[i]; if (b.tower || Math.hypot(b.c[0] - c[0], b.c[1] - c[1]) > 400) continue; const its = inside(b.ring, c[0], c[1]); if ((its && b.a < a * 1.6) || (b.a < a * 1.5 && inside(ring, b.c[0], b.c[1]))) { if (!from || b.a > from.a) from = b; all.splice(i, 1); } else if (its) b.foot = Math.max(b.foot || 0, t[2]); }
@@ -188,7 +190,7 @@ SIM.outline = function () {
   /* One OpenMapTiles vector tile: where lamps stand along the streets, street and business names, taxiways and ramps, tall buildings and
      house numbers. o: { proj, z, i, j, x, y }. Places are metres from the origin. */
   O.map = (buf, o) => {
-    const b = new Uint8Array(buf), dv = new DataView(buf), dec = new TextDecoder(), fwd = O.projector(o.proj), n2 = Math.pow(2, o.z), out = { lamps: [], names: [], taxi: [], apron: [], tall: [], nums: [], poi: [] };
+    const b = new Uint8Array(buf), dv = new DataView(buf), dec = new TextDecoder(), fwd = O.projector(o.proj), n2 = Math.pow(2, o.z), out = { lamps: [], names: [], taxi: [], apron: [], tall: [], nums: [], poi: [], built: [] };
     const V = (c) => { let r = 0, s = 1, x; do { x = b[c.p++]; r += (x & 127) * s; s *= 128; } while (x > 127); return r; }, each = (s, e, f) => { const c = { p: s }; while (c.p < e) { const t = V(c), w = t & 7, k = Math.floor(t / 8); if (w === 2) { const l = V(c); f(k, c.p, c.p + l); c.p += l; } else if (w === 0) f(k, V(c)); else { f(k, c.p, c.p, w); c.p += w === 5 ? 4 : 8; } } }, str = (s, e) => dec.decode(b.subarray(s, e));
     const NEED = { transportation: 1, transportation_name: 1, aeroway: 1, building: 1, housenumber: 1, poi: 1 };
     each(0, b.length, (f, s, e) => {
@@ -204,12 +206,16 @@ SIM.outline = function () {
             else { const t = c < 2 && A.ref ? String(A.ref).replace(/^(I|US|M|SR|AZ)\s*/, '$1-').replace('US-', 'US ').split(';')[0] : title || A.ref; if (!t) continue; for (let d = Math.min(len / 2, 190); d < len; d += 380) { const p = at(d); if (p.in) out.names.push([String(t), c, p.x, p.y]); } }
           }
         } else if (name === 'aeroway') { if (A.class === 'taxiway' && type === 2) for (const l of G) out.taxi.push([A.ref || '', l.map((p) => P(p[0], p[1]))]); else if (A.class === 'apron' && type === 3 && G[0]) out.apron.push(G[0].map((p) => P(p[0], p[1]))); }
-        else if (name === 'building') { const h = +A.render_height || 0; if (h > 9 && !A.hide_3d && G[0] && G[0].length > 2 && !(h - (+A.render_min_height || 0) < 5 && +A.render_min_height > 4)) { const m = middle(G[0]); if (inn(m)) { const p = P(m[0], m[1]); out.tall.push([p[0] + o.x, p[1] + o.y, h, h < 18 ? null : G[0].map((v) => { const r = P(v[0], v[1]); return [r[0] + o.x, r[1] + o.y]; }), ((o.i + m[0] / ext) / n2 - 0.5) * 360, Math.atan(Math.sinh(Math.PI * (1 - 2 * (o.j + m[1] / ext) / n2))) / D2R]); } } }
+        else if (name === 'building') {
+          const h = +A.render_height || 0; if (A.hide_3d || !G[0] || G[0].length < 3 || (h - (+A.render_min_height || 0) < 5 && +A.render_min_height > 4)) continue; const m = middle(G[0]); if (!inn(m)) continue;
+          const R = G[0].map((v) => P(v[0], v[1])), lon = ((o.i + m[0] / ext) / n2 - 0.5) * 360, lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * (o.j + m[1] / ext) / n2))) / D2R; out.built.push(R.length, h, lon, lat); for (const r of R) out.built.push(r[0], r[1]);
+          if (h > 9) { const p = P(m[0], m[1]); out.tall.push([p[0] + o.x, p[1] + o.y, h, h < 18 ? null : R.map((r) => [r[0] + o.x, r[1] + o.y]), lon, lat]); }
+        }
         else if (name === 'housenumber') { if (G[0] && inn(G[0][0])) { const p = P(G[0][0][0], G[0][0][1]); out.nums.push([String(A.housenumber), p[0], p[1]]); } }
         else if (name === 'poi' && title && WORTH[A.class] && G[0] && inn(G[0][0])) { const p = P(G[0][0][0], G[0][0][1]); out.poi.push([String(title), WORTH[A.class] - Math.min(+A.rank || 0, 60) / 20, p[0], p[1], A.class]); }
       }
     });
-    out.poi.sort((a, b) => b[1] - a[1]); out.poi.length = Math.min(out.poi.length, 240); out.lamps = new Float32Array(out.lamps); return out;
+    out.poi.sort((a, b) => b[1] - a[1]); out.poi.length = Math.min(out.poi.length, 240); out.lamps = new Float32Array(out.lamps); out.built = new Float32Array(out.built); return out;
   };
   return O;
 };
