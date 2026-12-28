@@ -1234,6 +1234,30 @@ void nudge(inout vec4 c, float k){ c.z -= 2.0 * uNear * k; }
 uniform vec3 uEye; uniform vec3 uHaze; uniform float uVis;
 vec3 haze(vec3 c, vec3 wp){ float d = distance(wp, uEye); return mix(c, uHaze, 1.0 - exp(-d / uVis)); }
 `;
+  /* Aerial photographs over the satellite picture: up to four squares of tiles, each sharper and smaller than the one below it (0639-photos.js). */
+  G.PHOTO = `
+uniform int uPn; uniform highp vec4 uPa[4], uPo[4], uPk[4], uPf[4], uPw[64];   // how many; tiles per metre; place and tile of the origin; window corner, tiles a side, strength; edge softness, tone matching, level of its average; each tile's own strength
+vec2 phAt(int i, vec2 q){ vec2 d = q - uPo[i].xy; return vec2(dot(uPa[i].xy, d), dot(uPa[i].zw, d)) + uPo[i].zw; }
+float phHas(int i, vec2 t){
+  vec2 a = t - uPk[i].xy, b = uPk[i].xy + uPk[i].z - t; float m = min(min(a.x, a.y), min(b.x, b.y)); if (m <= 0.0) return 0.0;
+  int K = int(uPk[i].z); ivec2 c = ivec2(floor(t)) & (K - 1); int n = i * 64 + c.y * K + c.x; return clamp(m / uPf[i].x, 0.0, 1.0) * uPw[n >> 2][n & 3] * uPk[i].w;
+}
+/* How much of the ground here is a photograph. */
+float photoW(vec2 q){ float k = 1.0; for (int i = 0; i < uPn; i++) k *= 1.0 - phHas(i, phAt(i, q)); return 1.0 - k; }
+`;
+  G.PHOTOS = `
+uniform highp sampler2DArray uPh;
+/* Lay them over colour c. sat: the satellite's own average around here; every photograph is brought to that tone, so seams and different years do not show. */
+vec3 photoLay(vec2 q, vec2 dx, vec2 dy, vec3 c, vec3 sat){
+  for (int i = 0; i < uPn; i++) {
+    vec2 t = phAt(i, q); float w = phHas(i, t); if (w <= 0.0) continue; float K = uPk[i].z; vec3 at = vec3(t / K, float(i));
+    vec3 s = textureGrad(uPh, at, vec2(dot(uPa[i].xy, dx), dot(uPa[i].zw, dx)) / K, vec2(dot(uPa[i].xy, dy), dot(uPa[i].zw, dy)) / K).rgb;
+    if (uPf[i].y > 0.0 && sat.r >= 0.0) s = clamp(s * mix(vec3(1.0), clamp((sat + 0.03) / (textureLod(uPh, at, uPf[i].z).rgb + 0.03), 0.62, 1.6), uPf[i].y), 0.0, 1.0);
+    c = mix(c, s, w);
+  }
+  return c;
+}
+`;
   /* Light and air for lit surfaces. */
   G.AIR = `
 uniform sampler2D uSky;        // sky radiance: x = azimuth from the sun (0..180), y = sqrt(elevation / 90); a = sun-glow strength
@@ -1554,10 +1578,10 @@ float shore(float s){ return clamp((s - 0.502) / max(fwidth(s), 0.004) + 0.5, 0.
 
   const PHOTO = (K) => `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DArray;
-${SIM.gl.COMMON}${SIM.gl.AIR}${SIM.gl.MILE}${SIM.gl.SEASON}${MAPS}${CONTOUR(K)}
+${SIM.gl.COMMON}${SIM.gl.AIR}${SIM.gl.MILE}${SIM.gl.SEASON}${SIM.gl.PHOTO}${SIM.gl.PHOTOS}${MAPS}${CONTOUR(K)}
 uniform vec3 uEye;
-uniform sampler2D uCA, uC1, uC2, uCK;           // satellite colour: state, two regional close-ups, one airport from an aerial photograph
-uniform vec4 uCAg, uC1g, uC2g, uCKg, uC1b, uC2b, uCKb; uniform vec3 uCs;
+uniform sampler2D uCA, uC1, uC2;                // satellite colour: state, two regional close-ups
+uniform vec4 uCAg, uC1g, uC2g, uC1b, uC2b; uniform vec2 uCs;
 uniform sampler2D uSB, uSI;                     // sun visibility: state, active inset
 uniform highp sampler2DArray uPat3;              // close-up patterns: 0 suburb + street lights, 1 meadow + rock, 2 woods + crop rows, 3 parcels, 4 farmland + kind of field
 uniform sampler2D uCov; uniform vec4 uCl;       // cloud cover map; shade depth, base height, drift x, y
@@ -1576,7 +1600,7 @@ void main(){
   float steep = smoothstep(0.93, 0.72, nT.z);
 
   // ---- where this point sits on the square-mile survey grid (set to the real mile roads), turned and mirrored from mile to mile
-  float w1 = boxW(q, uC1b, 2600.0) * uCs.x, w2 = boxW(q, uC2b, 2600.0) * uCs.y, wk = boxW(q, uCKb, 420.0) * uCs.z;
+  float w1 = boxW(q, uC1b, 2600.0) * uCs.x, w2 = boxW(q, uC2b, 2600.0) * uCs.y, wk = photoW(q); vec2 qx = dFdx(q), qy = dFdy(q);
   vec2 mi = vec2(dot(q - uMisc.xy, uRot), dot(q - uMisc.xy, vec2(-uRot.y, uRot.x))) / 1609.344, id = floor(mi), f = fract(mi), gx = dFdx(mi), gy = dFdy(mi);
   uint mb = mileBits(id); bool fx = (mb & 1u) != 0u, fy = (mb & 2u) != 0u, sw = (mb & 4u) != 0u;
   if (fx) f.x = 1.0 - f.x; if (fy) f.y = 1.0 - f.y; if (sw) { f = f.yx; gx = gx.yx; gy = gy.yx; }
@@ -1596,7 +1620,7 @@ void main(){
     c = clamp(c + (c - soft) * 0.85 * max(w1, w2) * (1.0 - wat), 0.0, 1.0); c = max(c, soft * 0.66 * snap); c = mix(c, mix(soft, vec3(dot(soft, vec3(0.30, 0.59, 0.11))), 0.55), road * 0.75 * max(w1, w2));
   }
   c *= 1.0 + tint * 0.34;
-  if (wk > 0.0) c = mix(c, texture(uCK, (q - uCKg.xy) * uCKg.zw).rgb, wk);
+  if (wk > 0.0) c = photoLay(q, qx, qy, c, w1 > 0.5 && w1 >= w2 ? textureLod(uC1, t1, 3.6).rgb : w2 > 0.5 ? textureLod(uC2, t2, 3.6).rgb : textureLod(uCA, ta, 1.6).rgb);
   float fine = max(w1, w2);
   ${K.glsl.canopy || ''}
   float sNoise = textureLod(uCov, q / 610.0, 0.0).g * 0.5 + textureLod(uCov, q / 97.0, 0.0).b * 0.5; if (uSn.x + uSn.y > 0.0) c = mix(season(c, tree, sNoise), c, wat);
@@ -1616,7 +1640,7 @@ void main(){
   if (uSn.x > 0.0) pat = mix(pat, vec3(dot(pat, vec3(0.30, 0.59, 0.11))), uSn.x * 0.8 * (1.0 - 0.6 * urb));   // the tufts and crops are not green out of season
   c *= mix(vec3(1.0), pat, uOpt.y * (1.0 - wk) * (1.0 - wat));
   float close = smoothstep(700.0, 40.0, dist) * uOpt.y * (1.0 - wat);                              // grit and grass right under the wheels
-  if (close > 0.0) { vec2 mq = q / 37.0; vec3 g1 = textureGrad(uPat3, vec3(mq, 1.0), dFdx(q) / 37.0, dFdy(q) / 37.0).rgb, g2 = textureGrad(uPat3, vec3(rq / 163.0, 1.0), dFdx(rq) / 163.0, dFdy(rq) / 163.0).rgb, gg = g1 * g2 * 4.0; gg = mix(gg, vec3(dot(gg, vec3(0.30, 0.59, 0.11))), uSn.x * 0.8); c *= mix(vec3(1.0), gg, close * 0.85); }
+  if (close > 0.0) { vec2 mq = q / 37.0; vec3 g1 = textureGrad(uPat3, vec3(mq, 1.0), dFdx(q) / 37.0, dFdy(q) / 37.0).rgb, g2 = textureGrad(uPat3, vec3(rq / 163.0, 1.0), dFdx(rq) / 163.0, dFdy(rq) / 163.0).rgb, gg = g1 * g2 * 4.0; gg = mix(gg, vec3(dot(gg, vec3(0.30, 0.59, 0.11))), uSn.x * 0.8); c *= mix(vec3(1.0), gg, close * (0.85 - 0.5 * wk)); }
   vec3 alb = toLin(clamp(c, 0.0, 1.0)) * vec3(0.450, 0.474, 0.455) * mix(${fl(K.bright)}, 1.0, wat);
 ${K.glsl.rock || ''}
   // ---- light. The photographs already hold mid-morning shading, so divide that out before applying today's sun
@@ -1805,7 +1829,7 @@ void main(){ ivec2 q = ivec2(gl_FragCoord.xy); float d = dec(texelFetch(uT, q, 0
     if (l) { del(l.tex); del(l.norm); del(l.shade); if (l.water) del(l.water.tex); delete S.lay[name]; } if (c) { del(c.tex); delete S.col[name]; }
   };
   T.inUse = (S, name) => (S.inset.h && S.inset.h.name === name) || S.pair.some((c) => c && c.name === name);
-  T.addColour = (S, name, bitmap) => { const m = SIM.data.world.terrain.col[name]; S.col[name] = { tex: SIM.gl.photoTex(bitmap), g: gridOf(m), box: boxOf(m), born: performance.now(), name }; if (bitmap.close) bitmap.close(); };
+  T.addColour = (S, name, bitmap) => { const m = SIM.data.world.terrain.col[name]; S.col[name] = { tex: name === SIM.here.aerial ? SIM.photos.pack(bitmap) : SIM.gl.photoTex(bitmap), g: gridOf(m), box: boxOf(m), born: performance.now(), name }; if (bitmap.close) bitmap.close(); };
   T.addLand = (S, name, rgba, m) => { S['k_' + name] = { tex: SIM.gl.byteTex(rgba, m.w, m.h, 4), g: gridOf(m), box: boxOf(m) }; };
   T.addWater = (S, name, bytes, m) => { S.lay[name].water = { tex: SIM.gl.byteTex(bytes, m.w, m.h, 1), g: gridOf(m) }; };
 
@@ -1868,10 +1892,10 @@ void main(){ ivec2 q = ivec2(gl_FragCoord.xy); float d = dec(texelFetch(uT, q, 0
     if (!T.snow) T.snow = G.byteTex(new Uint8Array([0]), 1, 1, 1); { const w = SIM.wx.snow; if (w.map && !w.tex) w.tex = G.byteTex(w.map, w.w, w.h, 1); G.bind(16, w.tex || T.snow, u.uSnT); }
     gl.uniform2f(u.uKs, S.k_home ? 1 : 0, I && I.water ? 1 : 0); gl.uniform2f(u.uOpt, S.opts.contours[S.look] ? 1 : 0, S.det3 ? S.q.pattern : 0);
     if (isPhoto) {
-      const [a, b] = S.pair, A = S.col.st, C = SIM.clouds, shot = S.col[SIM.here.aerial];
-      G.bind(8, A.tex, u.uCA); G.bind(9, a ? a.tex : grey1, u.uC1); G.bind(10, b ? b.tex : grey1, u.uC2); G.bind(11, shot ? shot.tex : grey1, u.uCK);
-      gl.uniform4fv(u.uCAg, A.g); gl.uniform4fv(u.uC1g, a ? a.g : noneG); gl.uniform4fv(u.uC2g, b ? b.g : noneG); gl.uniform4fv(u.uCKg, shot ? shot.g : noneG);
-      gl.uniform4fv(u.uC1b, a ? a.box : none); gl.uniform4fv(u.uC2b, b ? b.box : none); gl.uniform4fv(u.uCKb, shot ? shot.box : none); gl.uniform3f(u.uCs, S.pairW[0], S.pairW[1], shot ? shot.w || 0 : 0);
+      const [a, b] = S.pair, A = S.col.st, C = SIM.clouds;
+      G.bind(8, A.tex, u.uCA); G.bind(9, a ? a.tex : grey1, u.uC1); G.bind(10, b ? b.tex : grey1, u.uC2); SIM.photos.uniforms(pr, 11);
+      gl.uniform4fv(u.uCAg, A.g); gl.uniform4fv(u.uC1g, a ? a.g : noneG); gl.uniform4fv(u.uC2g, b ? b.g : noneG);
+      gl.uniform4fv(u.uC1b, a ? a.box : none); gl.uniform4fv(u.uC2b, b ? b.box : none); gl.uniform2f(u.uCs, S.pairW[0], S.pairW[1]);
       G.bind(12, base.shade || white1, u.uSB); G.bind(13, I && I.shade ? I.shade : base.shade || white1, u.uSI);
       G.bind(14, S.det3 || grey3, u.uPat3, gl.TEXTURE_2D_ARRAY); G.bind(15, C.cover(), u.uCov);
       gl.uniform4f(u.uCl, C.shade(), C.base(), C.drift[0], C.drift[1]); gl.uniform4f(u.uMisc, S.survey[0], S.survey[1], SIM.sky.night, (SIM.sim ? SIM.sim.time : 0) % 3600); gl.uniform2f(u.uRot, S.rot[0], S.rot[1]);
@@ -2664,7 +2688,7 @@ void main(){
     SIM.gl.bind(3, C.cover(), u.uCov); gl.uniform4f(u.uCi, S.far ? 0 : C.now.high, C.drift[0] / 9e5, C.drift[1] / 9e5, SIM.sky.night); gl.uniform1f(u.uZS, S.zs); gl.uniform1f(u.uEyeZ, S.eye[2]);
     { const K = SIM.sky, m = K.moon, v = Math.max(0, 1 - K.over * 1.1); gl.uniform4f(u.uMoon, m.dir[0], m.dir[1], m.dir[2], photo && m.el > -0.01 ? lerp(0.030, 0.0042, K.night) * v : 0); gl.uniform3fv(u.uSunS, K.sunEl > -0.02 ? K.E0.map((q) => q * (K.sunEl > -0.105 ? K.thru : 0)) : [0, 0, 0]); } SIM.gl.fullTri();
     C.stars(S);
-    SIM.terrain.draw(S); SIM.ships.draw(S); SIM.town.draw(S); SIM.field.draw(S); SIM.ramps.draw(S); if (mode !== 'overview') SIM.airplane.groundShadow(S, ac);
+    SIM.terrain.draw(S); SIM.ships.draw(S); SIM.town.draw(S); SIM.homes.draw(S); SIM.groves.draw(S); SIM.field.draw(S); SIM.ramps.draw(S); if (mode !== 'overview') SIM.airplane.groundShadow(S, ac);
     C.compose(S); if (mode === 'cockpit') SIM.precip.draw(S, dt || 0.016);
     // base-map lines: all of them on the chart, only state borders over the imagery
     if (mode !== 'walk') { SIM.lines.begin(S);
@@ -3124,9 +3148,9 @@ void main(){ float r = length(gl_PointCoord - 0.5) * 2.0, c = smoothstep(0.55, 0
   const BVS = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec4 aU; layout(location=3) in vec2 aB;   // position (height above ground), normal + seed, wall coordinates + total height + material, base point
-uniform mat4 uVP; ${SIM.gl.COMMON}${SIM.gl.RTE}
+uniform mat4 uVP; uniform vec3 uReal; ${SIM.gl.COMMON}${SIM.gl.RTE}
 out vec3 vWP, vN; out vec4 vU; flat out float vS;
-void main(){ vWP = vec3(aP.xy, (terrainH(aB) + aP.z) * uZS); vN = aN.xyz; vS = aN.w; vU = aU; gl_Position = toClip(uVP, vWP); }`;
+void main(){ vWP = vec3(aP.xy, (terrainH(aB) + aP.z) * uZS); vN = aN.xyz; vS = aN.w; vU = aU; gl_Position = toClip(uVP, vWP); if (aU.w > 9.5) { vU.w -= 10.0; if (distance(aB, uReal.xy) < uReal.z) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); } }`;   // ordinary buildings (10 added to the material) make way for the real ones
   const BFS = `#version 300 es
 precision highp float;
 ${SIM.gl.COMMON}${SIM.gl.AIR}${LIT}
@@ -3157,8 +3181,8 @@ void main(){
   F.SHADOW_FS = `#version 300 es
 precision highp float; uniform vec4 uDark; out vec4 o; void main(){ o = uDark; }`;
   const SVS = `#version 300 es
-precision highp float; layout(location=0) in vec3 aP; layout(location=3) in vec2 aB; uniform mat4 uVP; uniform vec3 uSunD; ${SIM.gl.COMMON}${SIM.gl.RTE}
-void main(){ float g = terrainH(aB); vec2 p = aP.xy - uSunD.xy / max(uSunD.z, 0.08) * aP.z; gl_Position = toClip(uVP, vec3(p, g * uZS + 0.4)); nudge(gl_Position, 0.0022); }`;
+precision highp float; layout(location=0) in vec3 aP; layout(location=2) in vec4 aU; layout(location=3) in vec2 aB; uniform mat4 uVP; uniform vec3 uSunD, uReal; ${SIM.gl.COMMON}${SIM.gl.RTE}
+void main(){ float g = terrainH(aB); vec2 p = aP.xy - uSunD.xy / max(uSunD.z, 0.08) * aP.z; gl_Position = toClip(uVP, vec3(p, g * uZS + 0.4)); nudge(gl_Position, 0.0022); if (aU.w > 9.5 && distance(aB, uReal.xy) < uReal.z) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`;
 
   /* Masts, pylons and turbines. Thin things are never drawn thinner than about a pixel, so they stay in sight as they are in the air. */
   const IVS = `#version 300 es
@@ -3190,7 +3214,7 @@ void main(){
     const q = (a, b, c, d, n, w, m) => { const P = [a, b, c, d], U = [[0, a[2]], [w, b[2]], [w, c[2]], [0, d[2]]]; for (const i of [0, 1, 2, 0, 2, 3]) V.push(P[i][0], P[i][1], P[i][2], n[0], n[1], n[2], seed, U[i][0], U[i][1], H, m, bx, by); };
     const a = [cx - hx, cy - hy], b = [cx + hx, cy - hy], c = [cx + hx, cy + hy], d = [cx - hx, cy + hy], lo = (p) => [p[0], p[1], z0], hi = (p) => [p[0], p[1], z1];
     q(lo(a), lo(b), hi(b), hi(a), [0, -1, 0], 2 * hx, mat); q(lo(b), lo(c), hi(c), hi(b), [1, 0, 0], 2 * hy, mat); q(lo(c), lo(d), hi(d), hi(c), [0, 1, 0], 2 * hx, mat); q(lo(d), lo(a), hi(a), hi(d), [-1, 0, 0], 2 * hy, mat);
-    q(hi(a), hi(b), hi(c), hi(d), [0, 0, 1], 2 * hx, mat < 1.5 ? 2 : mat);
+    q(hi(a), hi(b), hi(c), hi(d), [0, 0, 1], 2 * hx, mat < 1.5 ? 2 : mat === 10 || mat === 11 ? 12 : mat);
   }
   function drum(V, cx, cy, prof, mat, seed, H, sx, seg, bx, by) {   // prof: [radius, height] from the ground up
     const N = seg || 14; sx = sx || 1; if (bx === undefined) { bx = cx; by = cy; }
@@ -3204,7 +3228,7 @@ void main(){
   /* A plain building turned to the street grid. */
   function slab(V, x, y, hx, hy, h, c, s, mat, seed) {
     const P = [[-hx, -hy], [hx, -hy], [hx, hy], [-hx, hy]].map(([a, b]) => [x + a * c - b * s, y + a * s + b * c]), q = (a, b, za, zb, n, w, m) => { const A = [[...a, za], [...b, za], [...b, zb], [...a, zb]], U = [[0, za], [w, za], [w, zb], [0, zb]]; for (const i of [0, 1, 2, 0, 2, 3]) V.push(...A[i], ...n, seed, ...U[i], h, m, x, y); };
-    q(P[0], P[1], 0, h, [s, -c, 0], 2 * hx, mat); q(P[1], P[2], 0, h, [c, s, 0], 2 * hy, mat); q(P[2], P[3], 0, h, [-s, c, 0], 2 * hx, mat); q(P[3], P[0], 0, h, [-c, -s, 0], 2 * hy, mat); for (const i of [0, 1, 2, 0, 2, 3]) V.push(...P[i], h, 0, 0, 1, seed, 0, h, h, 2, x, y);
+    q(P[0], P[1], 0, h, [s, -c, 0], 2 * hx, mat); q(P[1], P[2], 0, h, [c, s, 0], 2 * hy, mat); q(P[2], P[3], 0, h, [-s, c, 0], 2 * hx, mat); q(P[3], P[0], 0, h, [-c, -s, 0], 2 * hy, mat); for (const i of [0, 1, 2, 0, 2, 3]) V.push(...P[i], h, 0, 0, 1, seed, 0, h, h, 12, x, y);
   }
   /* A straight bar between two points, square in section. */
   function bar(V, a, b, wx, wz, seed, H, bx, by, mat) {
@@ -3266,18 +3290,18 @@ void main(){
     // ---- structures
     const O = W.obst, each = (k, fn) => { const L = O[k] || []; for (let i = 0; i < L.length; i += 3) fn(L[i], L[i + 1], L[i + 2] * FT, r()); }, tall = new Set(); each('B', (x, y) => tall.add(Math.round(x / 60) + ',' + Math.round(y / 60)));
     each('B', (x, y, h, s) => {
-      const B = BF.at(x, y), w = clamp(h * 0.17, 13, 23) * (0.85 + r() * 0.3), d = clamp(h * 0.15, 12, 21) * (0.85 + r() * 0.35), m = s < 0.42 ? 0 : 1;
-      if (h > 85) { box(B, x, y, w * 1.35, d * 1.3, 0, 13 + r() * 9, 1, s, x, y, h); box(B, x, y, w, d, 0, h * 0.94, m, s, x, y, h); box(B, x, y, w * 0.55, d * 0.55, h * 0.94, h, 2, s, x, y, h); }
-      else { box(B, x, y, w, d, 0, h * 0.95, m, s, x, y, h); box(B, x + w * 0.2, y, w * 0.35, d * 0.4, h * 0.95, h, 2, s, x, y, h); }
+      const B = BF.at(x, y), w = clamp(h * 0.17, 13, 23) * (0.85 + r() * 0.3), d = clamp(h * 0.15, 12, 21) * (0.85 + r() * 0.35), m = s < 0.42 ? 10 : 11;
+      if (h > 85) { box(B, x, y, w * 1.35, d * 1.3, 0, 13 + r() * 9, 11, s, x, y, h); box(B, x, y, w, d, 0, h * 0.94, m, s, x, y, h); box(B, x, y, w * 0.55, d * 0.55, h * 0.94, h, 12, s, x, y, h); }
+      else { box(B, x, y, w, d, 0, h * 0.95, m, s, x, y, h); box(B, x + w * 0.2, y, w * 0.35, d * 0.4, h * 0.95, h, 12, s, x, y, h); }
       if (h > 45) light(x, y, h + 2, 4, 0, 1, 0, s);
-      for (let i = 0; i < 3; i++) { const X = x + (Math.round(r() * 4 - 2) || 1) * 58 + (r() - 0.5) * 12, Y = y + Math.round(r() * 4 - 2) * 62 + (r() - 0.5) * 12, hh = 8 + r() * r() * h * 0.40, ww = 12 + r() * 12, dd = 11 + r() * 13, key = Math.round(X / 60) + ',' + Math.round(Y / 60); if (tall.has(key) || SIM.data.wet(X + 14, Y) || SIM.data.wet(X - 14, Y) || SIM.data.wet(X, Y + 14) || SIM.data.wet(X, Y - 14)) continue; tall.add(key); box(B, X, Y, ww, dd, 0, hh, 1, r(), X, Y, hh); }
+      for (let i = 0; i < 3; i++) { const X = x + (Math.round(r() * 4 - 2) || 1) * 58 + (r() - 0.5) * 12, Y = y + Math.round(r() * 4 - 2) * 62 + (r() - 0.5) * 12, hh = 8 + r() * r() * h * 0.40, ww = 12 + r() * 12, dd = 11 + r() * 13, key = Math.round(X / 60) + ',' + Math.round(Y / 60); if (tall.has(key) || SIM.data.wet(X + 14, Y) || SIM.data.wet(X - 14, Y) || SIM.data.wet(X, Y + 14) || SIM.data.wet(X, Y - 14)) continue; tall.add(key); box(B, X, Y, ww, dd, 0, hh, 11, r(), X, Y, hh); }
     });
     // downtown blocks: low and middle-sized buildings on the local street grid, taller toward the middle, around the listed towers
     for (const [cx, cy, R, ang, base] of W.cores) {
       const c = Math.cos(-ang * D2R), s = Math.sin(-ang * D2R), n = Math.ceil(R / 80);
       for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) for (let k = 0; k < 2; k++) {
         const u = i * 98 + (k ? 21 : -21) + (r() - 0.5) * 5, v = j * 84 + (r() - 0.5) * 8, d = Math.hypot(u, v) / R; if (d > 0.97 || r() < 0.20 + d * 0.22) continue; const X = cx + u * c - v * s, Y = cy + u * s + v * c, key = Math.round(X / 60) + ',' + Math.round(Y / 60); if (tall.has(key) || SIM.data.wet(X, Y)) continue;
-        const h = Math.max(5, base * (0.35 + r() * r() * 1.5) * (1.15 - 0.75 * d)), hx = 12 + r() * 7, hy = 17 + r() * 14, sd = r(); slab(BF.at(X, Y), X, Y, hx, hy, h, c, s, h > 14 ? 1 : sd < 0.5 ? 1 : 7, sd);
+        const h = Math.max(5, base * (0.35 + r() * r() * 1.5) * (1.15 - 0.75 * d)), hx = 12 + r() * 7, hy = 17 + r() * 14, sd = r(); slab(BF.at(X, Y), X, Y, hx, hy, h, c, s, h > 14 ? 11 : sd < 0.5 ? 11 : 17, sd);
       }
     }
     each('G', (x, y, h, s) => { const B = BF.at(x, y), R = h > 180 ? 29 : 20; drum(B, x, y, [[R * 1.0, 0], [R, h * 0.97], [R * 0.9, h]], 0, 0.02, h, 1, 20); drum(B, x, y, [[R * 0.9, h], [0.1, h + 0.5]], 2, s, h, 1, 20); light(x, y, h + 4, 4, 0, 1, h > 180 ? 1 : 0, s); });
@@ -3319,8 +3343,8 @@ void main(){
     G.setCommon(rwP, S); shades(S, rwP.u); G.bind(5, glyph, rwP.u.uGly); G.bind(6, SIM.clouds.cover(), rwP.u.uCov); gl.uniform1f(rwP.u.uChart, photo ? 0 : 1); gl.bindVertexArray(rwV); near(S, rwR, 90e3 + up, (q) => gl.drawArrays(gl.TRIANGLES, q.s, q.n));
     if (up < 60e3 && !(S.look === 'chart')) {
       const day = SIM.sky.sunEl > 0.02, reach = 55e3 + up * 0.5;
-      if (day) { G.setCommon(shP, S); gl.uniform3fv(shP.u.uSunD, SIM.sky.dir); gl.uniform4f(shP.u.uDark, 0.02, 0.03, 0.06, 0.46 * sstep(0.02, 0.12, SIM.sky.sunEl) * SIM.sky.thru); G.once(true); gl.bindVertexArray(bdV); near(S, bdR, 16e3, (q) => gl.drawArrays(gl.TRIANGLES, q.s, q.n)); G.once(false); }
-      gl.disable(gl.BLEND); gl.depthMask(true); G.setCommon(bdP, S); shades(S, bdP.u); gl.uniform2f(bdP.u.uT, SIM.sky.night, t); gl.bindVertexArray(bdV); near(S, bdR, reach, (q) => gl.drawArrays(gl.TRIANGLES, q.s, q.n));
+      if (day) { const real = SIM.homes.ring(); G.setCommon(shP, S); gl.uniform3f(shP.u.uReal, real.x, real.y, real.r); gl.uniform3fv(shP.u.uSunD, SIM.sky.dir); gl.uniform4f(shP.u.uDark, 0.02, 0.03, 0.06, 0.46 * sstep(0.02, 0.12, SIM.sky.sunEl) * SIM.sky.thru); G.once(true); gl.bindVertexArray(bdV); near(S, bdR, 16e3, (q) => gl.drawArrays(gl.TRIANGLES, q.s, q.n)); G.once(false); }
+      gl.disable(gl.BLEND); gl.depthMask(true); G.setCommon(bdP, S); shades(S, bdP.u); { const real = SIM.homes.ring(); gl.uniform3f(bdP.u.uReal, real.x, real.y, real.r); } gl.uniform2f(bdP.u.uT, SIM.sky.night, t); gl.bindVertexArray(bdV); near(S, bdR, reach, (q) => gl.drawArrays(gl.TRIANGLES, q.s, q.n));
       if (S.zs < 2.1 || !S.far) { G.setCommon(inP, S); shades(S, inP.u); const mpp = 2 * S.tan[1] / S.viewport[1]; for (const m of inst) { gl.uniform4f(inP.u.uW, m.k === 'T' ? 0 : m.k === 'L' ? 1 : 2, t, mpp, m.reach); gl.bindVertexArray(m.v); gl.bindBuffer(gl.ARRAY_BUFFER, m.buf); near(S, m.R, m.reach, (q) => { gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 16, q.s * 16); gl.drawArraysInstanced(gl.TRIANGLES, 0, m.n, q.n); }); } }
     }
     if (photo) {
@@ -3629,6 +3653,339 @@ void main(){ vec2 b = uO + aU.zw / ${U}.0, p = uO + aP.xy / ${U}.0 - uSunD.xy / 
 })();
 </script>
 <script>
+/* ---- 0636-live.js ---- */
+'use strict';
+/* Live map services. Real houses, streets and aerial photographs come from public services while you fly, asked for straight from this
+   page. Each service has a lane of its own: a few requests at a time, nearest first, dropped when no longer wanted, and left in peace
+   for a while when it does not answer. Everything here is extra: without it the simulator falls back on what it was packed with. */
+SIM.live = (() => {
+  const V = { on: true, blocked: false, lanes: {}, at: null };
+  document.addEventListener('securitypolicyviolation', (e) => { if (/^connect/.test(e.effectiveDirective || e.violatedDirective || '')) V.blocked = true; });   // the copy inside Claude may not reach other sites
+
+  /* max: requests at a time. patience: ms before one is given up. */
+  V.lane = (name, max, patience) => {
+    const L = V.lanes[name] = { name, got: 0, bad: 0, rest: 0, busy: new Map() }, now = () => performance.now();
+    L.ok = () => V.on && !V.blocked && now() > L.rest; L.down = () => L.bad >= 3;
+    async function run(w) {
+      const c = new AbortController(); let slow = false; const t = setTimeout(() => { slow = true; c.abort(); }, patience); L.busy.set(w.k, c);
+      try { const r = await fetch(w.url, Object.assign({ signal: c.signal, credentials: 'omit' }, w.opt)); if (!r.ok) throw Object.assign(new Error('status ' + r.status), { status: r.status }); await w.go(r, c.signal); L.got++; L.bad = 0; }
+      catch (e) { if (slow || !c.signal.aborted) { L.bad++; if (w.no) w.no(e, slow); if (L.bad >= 3) L.rest = now() + Math.min(300e3, 12e3 * Math.pow(2, L.bad - 3)); } }
+      clearTimeout(t); if (L.busy.get(w.k) === c) L.busy.delete(w.k);
+    }
+    /* want: [{ k, url, opt, go(response), no(error) }], the most wanted first. keep(k): is a request under way still of use? */
+    L.fill = (want, keep) => {
+      if (keep) for (const [k, c] of L.busy) if (!keep(k)) { L.busy.delete(k); c.abort(); }
+      if (L.ok()) for (const w of want) { if (L.busy.size >= max) break; if (!L.busy.has(w.k)) run(w); }
+    };
+    L.stop = () => { for (const c of L.busy.values()) c.abort(); L.busy.clear(); };
+    return L;
+  };
+
+  /* Heavy arithmetic is done beside the page, by a worker that knows 0637-outline.js. If the browser will not start one, it is done here. */
+  let hand = null, O = null, id = 0; const jobs = new Map();
+  V.work = (f, args, give) => new Promise((ok, no) => {
+    const here = () => { try { O = O || SIM.outline(); ok(O[f](...args)); } catch (e) { no(e); } };
+    if (hand === null) {
+      try {
+        const src = 'const O=(' + SIM.outline.toString() + ')();onmessage=(e)=>{const m=e.data;try{const r=O[m.f](...m.a);postMessage({id:m.id,r},Object.values(r).map((v)=>v instanceof ArrayBuffer?v:ArrayBuffer.isView(v)?v.buffer:null).filter(Boolean));}catch(q){postMessage({id:m.id,fail:String(q)});}};';
+        hand = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); hand.onmessage = (e) => { const j = jobs.get(e.data.id); jobs.delete(e.data.id); if (j) { if (e.data.fail) j.no(new Error(e.data.fail)); else j.ok(e.data.r); } }; hand.onerror = () => { hand = false; for (const j of jobs.values()) j.here(); jobs.clear(); };
+      } catch (e) { hand = false; }
+    }
+    if (!hand) { here(); return; } const n = ++id; jobs.set(n, { ok, no, here }); hand.postMessage({ id: n, f, a: args }, give || []);
+  });
+  V.working = () => jobs.size;
+
+  /* Squares of the web map: place on the ground to tile numbers at a zoom level, and back. */
+  V.tile = (x, y, z) => { const q = SIM.proj.inv(x, y); return V.tileLL(q[0], q[1], z); };
+  V.tileLL = (lon, lat, z) => { const n = Math.pow(2, z); return [(lon / 360 + 0.5) * n, (0.5 - Math.asinh(Math.tan(lat * D2R)) / (2 * Math.PI)) * n]; };
+  V.lon = (i, z) => (i / Math.pow(2, z) - 0.5) * 360; V.lat = (j, z) => Math.atan(Math.sinh(Math.PI * (1 - 2 * j / Math.pow(2, z)))) * R2D;
+  /* The ground around a place is close to flat: tile numbers as a linear function of metres east and north. [a b; c d], tiles per metre. */
+  V.affine = (x, y, z) => { const h = 800, a = V.tile(x + h, y, z), b = V.tile(x - h, y, z), c = V.tile(x, y + h, z), d = V.tile(x, y - h, z); return [(a[0] - b[0]) / (2 * h), (c[0] - d[0]) / (2 * h), (a[1] - b[1]) / (2 * h), (c[1] - d[1]) / (2 * h)]; };
+
+  /* Several times a second: where are we, and what should be there? Not at eight times speed, on the chart, or from far above. */
+  V.tick = (dt) => {
+    const s = SIM.sim, S = SIM.scene.S, ac = s.ac, g = SIM.travel.g; V.saver = !!(navigator.connection && navigator.connection.saveData);
+    let x = S.eye[0], y = S.eye[1], agl = S.eye[2] / S.zs - SIM.data.ground(x, y), vx = 0, vy = 0; if (s.view !== 'overview' && !SIM.ground.on && !s.paused && !ac.onGround) { vx = Math.sin(ac.psi) * ac.gs; vy = Math.cos(ac.psi) * ac.gs; }
+    if (g) { x = g.b.x; y = g.b.y; agl = Math.max(300, g.b.dist * Math.sin(g.b.el * D2R)); } else if (S.far) agl = 1e5;                          // on the way somewhere: get the far end ready
+    V.at = { x, y, agl, vx, vy }; const calm = V.on && !V.blocked && S.look === 'photo' && s.warp <= 2 && !SIM.travel.dash && !SIM.travel.exp && !s.lost; V.calm = calm;
+    SIM.photos.tick(V.at, calm); SIM.homes.tick(V.at, calm); SIM.groves.tick(V.at, calm);
+  };
+  return V;
+})();
+</script>
+<script>
+/* ---- 0637-outline.js ---- */
+'use strict';
+/* From a building's outline on the map to walls and a roof. Only arithmetic in here, no page and no graphics, so that it can run in a
+   worker: SIM.homes sends it one square of the map at a time and gets back arrays ready for the graphics card.
+   The outline, its use and (in most of Arizona) its height and address are real. What the map does not say, such as the pitch of the
+   roof, brick or siding, one storey or two, is a guess that suits the state, the size and the neighbors. */
+SIM.outline = function () {
+  const O = {}, D2R = Math.PI / 180, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), rgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const hash = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1440662683); h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+  O.STRIDE = 28; O.PSTRIDE = 24;
+  /* What the walls are made of (low bits), and flags. */
+  O.K = { SIDING: 0, BRICK: 1, STUCCO: 2, METAL: 3, SHOP: 4, OFFICE: 5, PLAIN: 6, FLAT: 8, TILE: 16, MAIN: 32, GARAGE: 64, SHED: 128 };
+  const K = O.K;
+
+  /* The state's Lambert projection, same as SIM.proj. */
+  O.projector = (p) => (lon, lat) => { const phi = lat * D2R, s = Math.sin(phi), t = Math.tan(Math.PI / 4 - phi / 2) / Math.pow((1 - p.e * s) / (1 + p.e * s), p.e / 2), rho = p.a * p.F * Math.pow(t, p.n), th = p.n * (lon - p.lon0) * D2R; return [rho * Math.sin(th), p.rho0 - rho * Math.cos(th)]; };
+
+  /* ---------------- outlines ---------------- */
+  /* Drop repeated and in-between corners; return them counter-clockwise. */
+  function clean(r) {
+    let q = []; for (const p of r) { const l = q[q.length - 1]; if (!l || Math.hypot(p[0] - l[0], p[1] - l[1]) > 0.25) q.push(p); } while (q.length > 1 && Math.hypot(q[0][0] - q[q.length - 1][0], q[0][1] - q[q.length - 1][1]) < 0.25) q.pop();
+    for (let i = 0; i < q.length && q.length > 3;) { const a = q[(i + q.length - 1) % q.length], b = q[i], c = q[(i + 1) % q.length], dx = c[0] - a[0], dy = c[1] - a[1], l = Math.hypot(dx, dy) || 1e-6; if (Math.abs((b[0] - a[0]) * dy - (b[1] - a[1]) * dx) / l < 0.18) q.splice(i, 1); else i++; }
+    return area(q) < 0 ? q.reverse() : q;
+  }
+  const area = (q) => { let a = 0; for (let i = 0; i < q.length; i++) { const p = q[i], r = q[(i + 1) % q.length]; a += p[0] * r[1] - r[0] * p[1]; } return a / 2; };
+  const middle = (q) => { let a = 0, x = 0, y = 0; for (let i = 0; i < q.length; i++) { const p = q[i], r = q[(i + 1) % q.length], k = p[0] * r[1] - r[0] * p[1]; a += k; x += (p[0] + r[0]) * k; y += (p[1] + r[1]) * k; } return Math.abs(a) > 1e-6 ? [x / (3 * a), y / (3 * a)] : q[0]; };
+  const inside = (q, x, y) => { let c = false; for (let i = 0, j = q.length - 1; i < q.length; j = i++) { const a = q[i], b = q[j]; if (a[1] > y !== b[1] > y && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  O.inside = inside;
+  /* The direction most walls run in, and how strictly they keep to it (1: every corner is square). */
+  const axis = (q) => { let x = 0, y = 0, L = 0; for (let i = 0; i < q.length; i++) { const p = q[i], r = q[(i + 1) % q.length], d = Math.hypot(r[0] - p[0], r[1] - p[1]), h = Math.atan2(r[1] - p[1], r[0] - p[0]) * 4; x += Math.cos(h) * d; y += Math.sin(h) * d; L += d; } return [Math.atan2(y, x) / 4, Math.hypot(x, y) / (L || 1)]; };
+  const lines = (v) => { const s = v.slice().sort((a, b) => a - b), o = []; let g = [s[0]]; for (let i = 1; i < s.length; i++) if (s[i] - g[g.length - 1] < 0.55 && s[i] - g[0] < 1.1) g.push(s[i]); else { o.push(g.reduce((a, b) => a + b, 0) / g.length); g = [s[i]]; } o.push(g.reduce((a, b) => a + b, 0) / g.length); return o; };
+
+  /* Cover a square-cornered outline with a few overlapping rectangles, the largest first. A roof of the same pitch on each of them meets
+     the others in valleys, the way a carpenter would build it. */
+  function blocks(q) {
+    const X = lines(q.map((p) => p[0])), Y = lines(q.map((p) => p[1])), nx = X.length - 1, ny = Y.length - 1; if (nx < 1 || ny < 1 || nx > 13 || ny > 13) return null;
+    const inn = new Uint8Array(nx * ny), got = new Uint8Array(nx * ny); let total = 0, left = 0; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (inside(q, (X[i] + X[i + 1]) / 2, (Y[j] + Y[j + 1]) / 2)) { inn[j * nx + i] = 1; total += (X[i + 1] - X[i]) * (Y[j + 1] - Y[j]); } left = total;
+    const R = [], W = nx + 1, out = new Int32Array(W * (ny + 1)), fresh = new Float64Array(W * (ny + 1));
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) out[(j + 1) * W + i + 1] = out[j * W + i + 1] + out[(j + 1) * W + i] - out[j * W + i] + (inn[j * nx + i] ? 0 : 1);
+    while (left > Math.max(5, total * 0.04) && R.length < 6) {
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) fresh[(j + 1) * W + i + 1] = fresh[j * W + i + 1] + fresh[(j + 1) * W + i] - fresh[j * W + i] + (inn[j * nx + i] && !got[j * nx + i] ? (X[i + 1] - X[i]) * (Y[j + 1] - Y[j]) : 0);
+      let b = null; for (let j0 = 0; j0 < ny; j0++) for (let j1 = j0 + 1; j1 <= ny; j1++) for (let i0 = 0; i0 < nx; i0++) for (let i1 = i0 + 1; i1 <= nx; i1++) {
+        if (out[j1 * W + i1] - out[j0 * W + i1] - out[j1 * W + i0] + out[j0 * W + i0]) break; const w = X[i1] - X[i0], h = Y[j1] - Y[j0]; if (Math.min(w, h) < 1.5) continue;
+        const f = fresh[j1 * W + i1] - fresh[j0 * W + i1] - fresh[j1 * W + i0] + fresh[j0 * W + i0], s = f + w * h * 0.03; if (f > 2 && (!b || s > b.s)) b = { s, f, i0, i1, j0, j1 };
+      }
+      if (!b) break; left -= b.f; for (let j = b.j0; j < b.j1; j++) for (let i = b.i0; i < b.i1; i++) got[j * nx + i] = 1; R.push([X[b.i0], Y[b.j0], X[b.i1], Y[b.j1], b.f]);
+    }
+    return R.length ? R : null;
+  }
+  O.blocks = blocks;
+
+  /* Cut a polygon, with holes if it has any, into triangles. */
+  function triangles(ring, holes) {
+    let q = ring.slice(); for (const h0 of (holes || []).map((h) => (area(h) > 0 ? h.slice().reverse() : h)).sort((a, b) => Math.max(...b.map((p) => p[0])) - Math.max(...a.map((p) => p[0])))) {   // join each courtyard to the outside with a slit
+      let k = 0; h0.forEach((p, i) => { if (p[0] > h0[k][0]) k = i; }); const p = h0[k]; let b = null; for (let i = 0; i < q.length; i++) { const d = Math.hypot(q[i][0] - p[0], q[i][1] - p[1]); if (b && d >= b.d) continue; let ok = true; for (let j = 0; j < q.length && ok; j++) { const c = q[j], e = q[(j + 1) % q.length]; if (j !== i && (j + 1) % q.length !== i && cross(p, q[i], c, e)) ok = false; } if (ok) b = { d, i }; }
+      if (b) q = q.slice(0, b.i + 1).concat(h0.slice(k), h0.slice(0, k + 1), q.slice(b.i));
+    }
+    const T = [], I = q.map((_, i) => i); let guard = I.length * I.length + 9;
+    while (I.length > 3 && guard-- > 0) {
+      let cut = -1, best = -1; for (let i = 0; i < I.length; i++) {
+        const a = q[I[(i + I.length - 1) % I.length]], b = q[I[i]], c = q[I[(i + 1) % I.length]], k = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); if (k <= 1e-7) { if (Math.abs(k) <= 1e-7) { cut = i; best = 9; break; } continue; }
+        let ok = true; for (const j of I) { const p = q[j]; if (p === a || p === b || p === c || (p[0] === a[0] && p[1] === a[1]) || (p[0] === b[0] && p[1] === b[1]) || (p[0] === c[0] && p[1] === c[1])) continue; if (side(a, b, p) >= 0 && side(b, c, p) >= 0 && side(c, a, p) >= 0) { ok = false; break; } }
+        if (ok) { const l = Math.max(Math.hypot(b[0] - a[0], b[1] - a[1]), Math.hypot(c[0] - b[0], c[1] - b[1]), Math.hypot(a[0] - c[0], a[1] - c[1])), f = k / (l * l); if (f > best) { best = f; cut = i; } }   // the fattest ear first
+      }
+      if (cut < 0) break; if (best !== 9) T.push(q[I[(cut + I.length - 1) % I.length]], q[I[cut]], q[I[(cut + 1) % I.length]]); I.splice(cut, 1);
+    }
+    if (I.length === 3) T.push(q[I[0]], q[I[1]], q[I[2]]); return T;
+  }
+  const side = (a, b, p) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]), cross = (a, b, c, d) => side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
+  O.triangles = triangles;
+
+  /* ---------------- looks ---------------- */
+  const LOOK = {
+    mi: { side: ['#e6e3da', '#dcd6c6', '#cfc8b8', '#b9bec1', '#98a3aa', '#86917f', '#b39a80', '#7b8086', '#e9e6df', '#c4bba6'].map(rgb), brick: ['#6b5851', '#75635b', '#60504b', '#7c6c62', '#70655e', '#8b7f74', '#685a54', '#7f7772'].map(rgb), roof: ['#4b4b4d', '#59534d', '#675d53', '#3e4145', '#72675b', '#55514c', '#5e5b58'].map(rgb), shop: ['#c8c2b5', '#b3a28a', '#9c8d7d', '#d5d0c5', '#a8afb3', '#76645c', '#bfb299'].map(rgb), flat: ['#a9a7a1', '#c6c3ba', '#868480', '#d6d4cd'].map(rgb), metal: ['#b9bdbf', '#9fa9ae', '#c9c4b6', '#8f9698'].map(rgb), barn: ['#6e3f3a', '#c9c6bd', '#7c8287', '#7a4a42'].map(rgb) },
+    az: { side: ['#d8c2a4', '#ccb08d', '#c39a76', '#dfd1ba', '#b89878', '#d4b699', '#c5a88a', '#e6dac6', '#bfa58a', '#cdbba2'].map(rgb), brick: ['#847064', '#917e70', '#80736a'].map(rgb), roof: ['#a5694e', '#b27f62', '#976955', '#8b7566', '#a38b77', '#7c6b60', '#b08a6c'].map(rgb), shop: ['#cdb797', '#b99a78', '#d9cbb3', '#a88668', '#c7bba8', '#94786a'].map(rgb), flat: ['#d6d1c6', '#e4e1da', '#c4b8a6', '#cfc8ba'].map(rgb), metal: ['#c6c2b7', '#b3ab9d', '#d1cdc3', '#a7a49c'].map(rgb), barn: ['#c3b7a2', '#9d9a92', '#8f6a55'].map(rgb) } };
+  const pick = (l, s) => l[Math.min(l.length - 1, Math.floor(s * l.length))], shade = (c, k) => c.map((v) => clamp(Math.round(v * k), 0, 255));
+
+  /* ---------------- one square of the map ---------------- */
+  /* fc: the features. o: { proj, x, y (origin on the ground), box: [west, south, east, north], st, tall: [[x, y, height], ...], skip: [[x, y, cos, sin, hu, hv], ...] } */
+  O.square = (fc, o) => {
+    const fwd = O.projector(o.proj), look = LOOK[o.st] || LOOK.mi, az = o.st === 'az', F = fc.features || [], all = []; let homes = 0;
+    for (const f of F) {
+      const g = f.geometry; if (!g) continue; const P = f.properties || {}; for (const poly of g.type === 'MultiPolygon' ? g.coordinates : g.type === 'Polygon' ? [g.coordinates] : []) {
+        const loc = (r) => r.map((p) => { const q = fwd(p[0], p[1]); return [q[0] - o.x, q[1] - o.y]; }), ll = middle(poly[0].slice(0, -1)); if (ll[0] < o.box[0] || ll[0] >= o.box[2] || ll[1] < o.box[1] || ll[1] >= o.box[3]) continue;   // it belongs to the next square
+        const ring = clean(loc(poly[0])); if (ring.length < 3) continue; const a = area(ring); if (a < 14) continue; const c = middle(ring);
+        if ((o.skip || []).some((s) => { const dx = c[0] + o.x - s[0], dy = c[1] + o.y - s[1]; return Math.abs(dx * s[2] + dy * s[3]) < s[4] && Math.abs(-dx * s[3] + dy * s[2]) < s[5]; })) continue;
+        const b = { ring, holes: poly.slice(1).map((h) => clean(loc(h))).filter((h) => h.length > 2 && Math.abs(area(h)) > 6), a, c, occ: P.OCC_CLS || '', use: P.PRIM_OCC || '', h: +P.HEIGHT || 0, adr: P.PROP_ADDR || '' }; if (b.occ === 'Residential') homes++; all.push(b);
+      }
+    }
+    const town = homes > all.length * 0.55, I = [], V = [], info = new Float32Array(all.length * 6), rects = [], adr = [];
+    for (const t of o.tall || []) { let k = null; for (const b of all) { const d = Math.hypot(b.c[0] + o.x - t[0], b.c[1] + o.y - t[1]); if (d < 30 && (!k || d < k.d) && b.a > 90) k = { d, b }; } if (k && t[2] > Math.max(k.b.h, 6)) k.b.h = t[2]; }
+    all.forEach((b, n) => { shape(b, n); info.set([b.c[0], b.c[1], Math.sqrt(Math.max(...b.ring.map((p) => (p[0] - b.c[0]) ** 2 + (p[1] - b.c[1]) ** 2))), b.a, b.top, b.kind], n * 6); adr.push(b.adr); });
+
+    function shape(b, n) {
+      const gx = Math.round(b.c[0] + o.x), gy = Math.round(b.c[1] + o.y), r1 = hash(gx, gy, 1), r2 = hash(gx, gy, 2), r3 = hash(gx, gy, 3), block = hash(Math.floor(gx / 230), Math.floor(gy / 230), 7), res = b.occ === 'Residential', many = /Multi|Dormitory|Lodging|Nursing/.test(b.use), farm = b.occ === 'Agriculture', works = b.occ === 'Industrial' || /Utility/.test(b.occ);
+      const home = (res && (!many || b.a < 330)) || (town && b.a < 270 && !works && !farm && !/Parking|Emergency/.test(b.use)), shed = b.a < 46; const [ang, sq] = axis(b.ring), ca = Math.cos(ang), sa = Math.sin(ang), q = b.ring.map((p) => [(p[0] - b.c[0]) * ca + (p[1] - b.c[1]) * sa, -(p[0] - b.c[0]) * sa + (p[1] - b.c[1]) * ca]);
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of q) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); } const w = x1 - x0, d = y1 - y0, slim = Math.min(w, d), fill = b.a / (w * d), one = [[x0, y0, x1, y1, b.a]];
+      let R = b.holes.length ? null : b.ring.length === 4 && fill > 0.9 ? one : sq > 0.90 ? blocks(q) : null; if (!R && !b.holes.length && fill > 0.74 && b.a < 400) { const s = Math.sqrt(fill), mx = (x0 + x1) / 2, my = (y0 + y1) / 2; R = [[mx - w / 2 * s, my - d / 2 * s, mx + w / 2 * s, my + d / 2 * s, b.a]]; }
+      // storeys and walls
+      let kind, wall, roof, H, pitch = 0, hip = 0, flat; const st2 = b.h > 4.9;
+      if (home || (many && slim < 21 && b.h < 13) || (farm && slim < 26)) {
+        const old = az ? 0 : block < 0.30 ? 1 : block < 0.66 ? 0 : 2; flat = farm ? false : az ? r2 < (o.y < -210e3 ? 0.42 : 0.14) + (block > 0.8 ? 0.45 : 0) : many && r2 < 0.3 && slim > 14;
+        const two = b.h ? st2 : many ? true : az ? r1 < 0.18 && b.a > 110 : shed ? false : b.a < 75 ? r1 < 0.35 : old === 1 ? r1 < 0.18 : r1 < 0.62 && b.a > 62;
+        if (farm) { kind = K.METAL; wall = pick(look.barn, r1); H = clamp(b.h * 0.72 || 3.4 + slim * 0.11, 3, 8); pitch = 0.36; roof = shade(pick(look.metal, r2), 0.92); }
+        else if (shed) { kind = az ? K.STUCCO : old === 1 && r3 < 0.4 ? K.BRICK : K.SIDING; H = 2.45; pitch = az ? 0.30 : 0.52; wall = pick(kind === K.BRICK ? look.brick : look.side, r1); kind |= K.SHED; }
+        else { kind = az ? K.STUCCO : (old === 1 ? r3 < 0.80 : r3 < 0.24) ? K.BRICK : K.SIDING; wall = pick(kind === K.BRICK ? look.brick : look.side, old === 1 && kind === K.BRICK ? (r1 * 0.35 + block) % 1 : r1); H = many ? clamp(Math.round((b.h || (b.a > 260 ? 7.6 : 5.6)) / 3), 1, 4) * 2.85 : two ? 5.55 : old === 1 && b.a < 120 ? 3.15 : 2.8; pitch = az ? 0.32 + 0.08 * r2 : /Manufactured/.test(b.use) ? 0.24 : old === 0 ? 0.52 + 0.16 * r2 : old === 1 ? (b.a < 120 ? 0.72 : 0.44) : 0.70 + 0.18 * r2; }
+        hip = farm || shed || /Manufactured/.test(b.use) ? 0 : az ? (r3 < 0.72 ? 1 : 0) : old === 1 ? (r2 < 0.5 ? 1 : 0) : r2 < 0.22 ? 1 : 0; if (!farm) roof = az ? pick(look.roof, r2) : pick(look.roof, (r2 * 0.6 + block * 0.4) % 1); if (az && !farm && !shed) kind |= K.TILE;
+        if (flat) { pitch = 0; H += 0.55; roof = pick(look.flat, r2); kind = kind & ~K.TILE; }
+      } else {
+        flat = true; roof = pick(look.flat, r2); const big = b.a > 2300; const u = b.use;
+        if (works) { kind = K.METAL; wall = pick(look.metal, r1); H = b.a > 900 ? 8.2 : 5.2; } else if (/School|College|Educat|Govern|General|Emergency|Community|Relig|Church/.test(u + b.occ)) { kind = b.a > 420 ? K.OFFICE : K.BRICK; wall = pick(r1 < 0.7 && !az ? look.brick : look.shop, r2); H = b.a > 3000 ? 8 : 5.6; }
+        else if (/Professional|Bank|Medical|Hospital|Technical|Lodging|Nursing|Technology/.test(u) || many) { kind = K.OFFICE; wall = pick(look.shop, r1); H = /Hospital/.test(u) ? 19 : /Lodging/.test(u) || many ? 10.5 : b.a > 1500 ? 9.6 : 5.0; } else if (/Parking/.test(u)) { kind = K.PLAIN; wall = [176, 173, 166]; H = 9; } else { kind = big ? K.PLAIN : K.SHOP; wall = pick(look.shop, r1); H = big ? 8.4 : b.a < 260 ? 4.6 : 5.6; }
+        if (b.h > 2.5) H = b.h + 0.4; if (H > 14 && kind === K.SHOP) kind = K.OFFICE; if (H > 24) kind = K.OFFICE;
+      }
+      if (flat && (kind & 7) !== K.METAL) kind |= K.FLAT; const seed = Math.floor(hash(gx, gy, 9) * 256); b.kind = home ? 1 : many ? 2 : farm ? 3 : works ? 5 : 4; b.top = H;
+      if (flat && (kind & 7) === K.METAL) kind |= K.FLAT; if (R && !(flat && R.length > 1) && H < 31) { pitched(b, n, R, { ca, sa, kind, wall, roof, H, pitch, hip, flat, seed, home, az, r1 }); return; }
+      prism(b, n, { kind: kind | K.FLAT, wall, roof: pitch ? pick(look.roof, r2) : roof, H: pitch ? H + 1.4 : H, seed, r1 });
+    }
+
+    /* Rectangles with a roof on each: handed over as a list of placed, stretched and coloured copies of one little house. */
+    function pitched(b, n, R, s) {
+      const main = (R[0][2] - R[0][0]) * (R[0][3] - R[0][1]), short0 = Math.min(R[0][2] - R[0][0], R[0][3] - R[0][1]);
+      R.forEach((k, i) => {
+        let hx = (k[2] - k[0]) / 2 - i * 0.045, hy = (k[3] - k[1]) / 2 - i * 0.045, c = s.ca, d = s.sa; const u = (k[0] + k[2]) / 2, v = (k[1] + k[3]) / 2, x = b.c[0] + u * s.ca - v * s.sa, y = b.c[1] + u * s.sa + v * s.ca; if (hy > hx) { [hx, hy] = [hy, hx]; [c, d] = [-s.sa, s.ca]; } if (hx < 0.5 || hy < 0.5) return;
+        const low = i > 0 && s.home && s.H > 4 && (k[4] < main * 0.34 || hy * 2 < short0 * 0.62), H = low ? 2.85 : s.H, rise = s.flat ? 0 : clamp(hy * s.pitch, 0.5, 5.4); let kind = s.kind | (i ? 0 : K.MAIN); if (i && low && hy > 2.4) kind |= K.GARAGE; if (!i && R.length === 1 && s.home && b.a > 120 && s.seed % 3 === 0) kind |= K.GARAGE;
+        I.push([x, y, b.c[0], b.c[1], hx, hy, c, d, H, rise, s.hip ? 1 : 0, s.seed, s.wall, kind, s.roof, i]); b.top = Math.max(b.top, H + rise); rects.push(x, y, c, d, hx, hy, n);
+      });
+    }
+
+    /* Everything else: walls along the outline and a flat roof with a rim, and machinery on the larger ones. */
+    function prism(b, n, s) {
+      const lid = s.H - (s.H > 4 ? 0.55 : 0.25), put = (x, y, z, along, part, wall, kind) => V.push([x, y, b.c[0], b.c[1], z, along, wall || s.wall, kind === undefined ? s.kind : kind, s.roof, s.seed, s.H, part]);
+      const walls = (r) => { let al = 0; for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); for (const [m, t] of [[p, 0], [q, 0], [q, 1], [p, 0], [q, 1], [p, 1]]) put(m[0], m[1], t ? s.H : -1.6, al + (m === q ? l : 0), 0); al += l; } };
+      walls(b.ring); for (const h of b.holes) walls(area(h) > 0 ? h.slice().reverse() : h); for (const p of triangles(b.ring, b.holes)) put(p[0], p[1], lid, 0, 1);
+      if (b.a > 650) { const [an] = axis(b.ring), c = Math.cos(an), d = Math.sin(an), xs = b.ring.map((p) => p[0]), ys = b.ring.map((p) => p[1]), ax = Math.min(...xs), bx = Math.max(...xs), ay = Math.min(...ys), by = Math.max(...ys); let left = Math.min(9, Math.round(b.a / 420)); for (let t = 0; t < 40 && left > 0; t++) { const x = ax + hash(t, s.seed, 21) * (bx - ax), y = ay + hash(t, s.seed, 22) * (by - ay); if (![[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]].every(([i, j]) => inside(b.ring, x + i, y + j)) || b.holes.some((h) => inside(h, x, y))) continue; left--; unit(x, y, c, d, 1.3 + hash(t, s.seed, 23) * 1.4, 1.0 + hash(t, s.seed, 24) * 0.8, lid, lid + 1.0 + hash(t, s.seed, 25) * 0.9, put); } }
+      { const [an] = axis(b.ring), c = Math.cos(an), d = Math.sin(an); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of b.ring) { const u = p[0] * c + p[1] * d, v = -p[0] * d + p[1] * c; x0 = Math.min(x0, u); y0 = Math.min(y0, v); x1 = Math.max(x1, u); y1 = Math.max(y1, v); } const u = (x0 + x1) / 2, v = (y0 + y1) / 2; rects.push(u * c - v * d, u * d + v * c, c, d, (x1 - x0) / 2, (y1 - y0) / 2, n); }
+    }
+    function unit(x, y, c, d, hx, hy, z0, z1, put) {
+      const at = (i, j) => [x + i * hx * c - j * hy * d, y + i * hx * d + j * hy * c], q = [at(-1, -1), at(1, -1), at(1, 1), at(-1, 1)], col = [188, 190, 188]; for (let i = 0; i < 4; i++) { const p = q[i], r = q[(i + 1) % 4]; for (const [m, z] of [[p, z0], [r, z0], [r, z1], [p, z0], [r, z1], [p, z1]]) put(m[0], m[1], z, 0, 2, col, K.PLAIN); } for (const m of [q[0], q[1], q[2], q[0], q[2], q[3]]) put(m[0], m[1], z1, 0, 2, col, K.PLAIN);
+    }
+
+    /* Pack. Lengths in sixteenths of a metre from the square's origin, sizes finer. */
+    const a = new ArrayBuffer(I.length * O.STRIDE), s16 = new Int16Array(a), u16 = new Uint16Array(a), u8 = new Uint8Array(a); I.forEach((v, i) => { const h = i * 14, k = i * 28; for (let j = 0; j < 4; j++) s16[h + j] = clamp(Math.round(v[j] * 16), -32768, 32767); u16[h + 4] = clamp(v[4] * 64, 0, 65535); u16[h + 5] = clamp(v[5] * 64, 0, 65535); s16[h + 6] = Math.round(v[6] * 32767); s16[h + 7] = Math.round(v[7] * 32767); u8[k + 16] = clamp(Math.round(v[8] * 8), 0, 255); u8[k + 17] = clamp(Math.round(v[9] * 16), 0, 255); u8[k + 18] = v[10] * 255; u8[k + 19] = v[11]; u8.set(v[12], k + 20); u8[k + 23] = v[13]; u8.set(v[14], k + 24); u8[k + 27] = v[15]; });
+    const m = new ArrayBuffer(V.length * O.PSTRIDE), p16 = new Int16Array(m), q16 = new Uint16Array(m), p8 = new Uint8Array(m); V.forEach((v, i) => { const h = i * 12, k = i * 24; for (let j = 0; j < 5; j++) p16[h + j] = clamp(Math.round(v[j] * 16), -32768, 32767); p16[h + 5] = clamp(Math.round(v[5] * 16), 0, 32767); p8.set(v[6], k + 12); p8[k + 15] = v[7]; p8.set(v[8], k + 16); p8[k + 19] = v[9]; q16[h + 10] = clamp(v[10] * 16, 0, 65535); q16[h + 11] = v[11]; });
+    return { inst: a, n: I.length, mesh: m, nv: V.length, info, rects: new Float32Array(rects), adr: adr.some(Boolean) ? adr : null, homes, all: all.length };
+  };
+  O.squareText = (text, o) => O.square(JSON.parse(text), o);
+
+  /* ---------------- trees ---------------- */
+  const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  /* Find the trees in one square of aerial photograph (n x n pixels of about 1.8 m). Trees are green, darker than what is around them and
+     rough; lawns and crops are smooth, roofs are not green. High in Arizona they are almost black. One tree at most in each cell.
+     o: { proj, z, i, j (the tile), x, y (origin on the ground), cell, az, high, skip } -> 12 bytes a tree, in random order. */
+  O.trees = (px, n, o) => {
+    const N = n * n, L = new Float32Array(N), G = new Float32Array(N), B = new Float32Array(N), Q = new Float32Array(N), T = new Float32Array(N), W = n + 1; for (let i = 0; i < N; i++) { const r = px[i * 4], g = px[i * 4 + 1], b = px[i * 4 + 2], l = r * 0.30 + g * 0.59 + b * 0.11; L[i] = l; G[i] = g - r; B[i] = g - b; Q[i] = l * l; }
+    const sum = (a) => { const S = new Float64Array(W * W); for (let y = 0; y < n; y++) { let row = 0; for (let x = 0; x < n; x++) { row += a[y * n + x]; S[(y + 1) * W + x + 1] = S[y * W + x + 1] + row; } } return S; }, box = (S, x, y, r) => { const x0 = x - r < 0 ? 0 : x - r, y0 = y - r < 0 ? 0 : y - r, x1 = x + r + 1 > n ? n : x + r + 1, y1 = y + r + 1 > n ? n : y + r + 1; return (S[y1 * W + x1] - S[y0 * W + x1] - S[y1 * W + x0] + S[y0 * W + x0]) / ((x1 - x0) * (y1 - y0)); };
+    const SL = sum(L), SG = sum(G), SB = sum(B), S2 = sum(Q); let h = (o.i * 73856093) ^ (o.j * 19349663) | 0; const rnd = () => { h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); h = Math.imul(h ^ (h >>> 12), 0x297a2d39); h ^= h >>> 15; return (h >>> 0) / 4294967296; };
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const g = box(SG, x, y, 1); if (g < (o.az ? -16 : 0)) continue; const i = y * n + x, l = box(SL, x, y, 1); if (l > 126) continue; const b = box(SB, x, y, 1), m = box(SL, x, y, 2), sd = Math.sqrt(Math.max(0, box(S2, x, y, 2) - m * m));
+      if (!o.az) T[i] = sm(1, 8, g) * sm(-5, 3, b) * Math.max(sm(0, 16, 97 - l) * sm(4.5, 8, sd), sm(0, 20, 124 - l) * sm(9.5, 15, sd));
+      else if (o.high) T[i] = sm(-5, 3, g) * sm(-5, 2, b) * sm(0, 16, 80 - l) * sm(6, 10, sd);
+      else { const M = box(SL, x, y, 12), near = box(SL, x, y, 4); T[i] = Math.max(sm(-4, 3, g) * sm(-1, 5, b) * sm(0, 12, M * 0.90 - l) * sm(4, 8, sd), 0.75 * sm(0, 0.09, 0.80 - l / M) * sm(0.86, 0.93, near / M) * sm(-16, -9, g) * sm(-3, 3, b)); }
+    }
+    const ST = sum(T), cell = o.cell, C = Math.ceil(n / cell), at = new Int32Array(C * C).fill(-1), P = [], fwd = O.projector(o.proj), z2 = Math.pow(2, o.z), kx = 1 / n;
+    for (let cy = 0; cy < C; cy++) for (let cx = 0; cx < C; cx++) {
+      let best = 0.42, bx = -1, by = 0; const x0 = Math.floor(cx * cell), y0 = Math.floor(cy * cell), x1 = Math.min(n, Math.floor((cx + 1) * cell)), y1 = Math.min(n, Math.floor((cy + 1) * cell)); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const k = box(ST, x, y, 1); if (k > 0.35 && k + rnd() * 0.10 > best) { best = k; bx = x; by = y; } } if (bx < 0) continue;
+      const X = bx + rnd(), Y = by + rnd(); let ok = true; for (let j = Math.max(0, cy - 1); j <= cy && ok; j++) for (let i = Math.max(0, cx - 1); i <= Math.min(C - 1, cx + 1); i++) { const q = at[j * C + i]; if (q >= 0 && Math.hypot(P[q].X - X, P[q].Y - Y) < cell * 0.72) { ok = false; break; } } if (!ok) continue;
+      const cover = box(ST, bx, by, 4), l = box(SL, bx, by, 1); let R = 0, Gr = 0, Bl = 0, a = 0; for (let y = Math.max(0, by - 1); y <= Math.min(n - 1, by + 1); y++) for (let x = Math.max(0, bx - 1); x <= Math.min(n - 1, bx + 1); x++) { const i = y * n + x; if (L[i] < l * 0.92) continue; R += px[i * 4]; Gr += px[i * 4 + 1]; Bl += px[i * 4 + 2]; a++; } if (!a) { a = 1; R = px[(by * n + bx) * 4]; Gr = px[(by * n + bx) * 4 + 1]; Bl = px[(by * n + bx) * 4 + 2]; }
+      const lon = ((o.i + X * kx) / z2 - 0.5) * 360, lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * (o.j + Y * kx) / z2))) / D2R, q = fwd(lon, lat), u = q[0] - o.x, v = q[1] - o.y; if ((o.skip || []).some((s) => { const dx = q[0] - s[0], dy = q[1] - s[1]; return Math.abs(dx * s[2] + dy * s[3]) < s[4] && Math.abs(-dx * s[3] + dy * s[2]) < s[5]; })) continue;
+      at[cy * C + cx] = P.length; const s = rnd(), t = rnd(), pine = o.high ? 1 : o.az ? 0 : (l < 62 && Bl / a > R / a - 2 ? t < 0.30 : t < 0.05) || t < (o.north || 0) ? 1 : 0, r = (o.az && !o.high ? 1.3 + 2.1 * cover : pine ? 1.9 + 1.7 * cover : 2.0 + 3.5 * cover) * (0.82 + 0.36 * s), tall = o.high ? 9 + 11 * t : o.az ? 1.4 + r * 1.35 : pine ? 8 + 9 * t : 3.6 + r * 2.0 * (0.85 + 0.3 * t); P.push({ X, Y, u, v, r, tall, s, pine, c: [R / a, Gr / a, Bl / a] });
+    }
+    for (let i = P.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)), p = P[i]; P[i] = P[j]; P[j] = p; }
+    const buf = new ArrayBuffer(P.length * 12), s16 = new Int16Array(buf), u8 = new Uint8Array(buf); P.forEach((p, i) => { s16[i * 6] = clamp(Math.round(p.u * 16), -32768, 32767); s16[i * 6 + 1] = clamp(Math.round(p.v * 16), -32768, 32767); const k = i * 12; u8[k + 4] = clamp(p.r * 16, 8, 255); u8[k + 5] = clamp(p.tall * 8, 8, 255); u8[k + 6] = p.s * 255; u8[k + 7] = p.pine; u8[k + 8] = p.c[0]; u8[k + 9] = p.c[1]; u8[k + 10] = p.c[2]; u8[k + 11] = 255; });
+    return { inst: buf, n: P.length };
+  };
+  return O;
+};
+</script>
+<script>
+/* ---- 0639-photos.js ---- */
+'use strict';
+/* Aerial photographs under you. Up to four squares of map tiles travel with the airplane, each sharper and smaller than the one below:
+   USGS pictures at 7, 3.5 and 1.8 metres per pixel, and close to the ground the USDA's own at 0.6. They live in one layered texture whose
+   edges wrap around, so moving on replaces only the tiles that fall behind. An airport picture packed with the page uses the same slot. */
+SIM.photos = (() => {
+  const P = { n: 0, L: [], loaded: 0 }, U = SIM.live, K8 = 8, SIZE = 2048; let tex = null, dirty = false, mipAt = 0, usgs, naip, pw = new Float32Array(256);
+  const pa = new Float32Array(16), po = new Float32Array(16), pk = new Float32Array(16), pf = new Float32Array(16);
+
+  /* z: map zoom; K: tiles a side; px: pixels a tile; top: highest useful height above the ground, m. */
+  const layer = (z, K, px, src, top) => ({ z, K, px, src, top, win: null, key: new Array(K * K).fill(''), st: new Uint8Array(K * K), w: new Float32Array(K * K), pix: new Array(K * K).fill(null), on: 0, live: false, a: null, o: null, t: null, base: null });
+  function setup() {
+    const gl = SIM.gl.gl, small = SIM.gl.caps.small; usgs = U.lane('photos', 8, 20e3); naip = U.lane('sharp photos', 4, 30e3);
+    P.L = (small ? [] : [layer(14, K8, 256, 'usgs', 5200)]).concat([layer(15, K8, 256, 'usgs', 3200), layer(16, K8, 256, 'usgs', 1900), layer(17, 4, 512, 'naip', small ? 380 : 560)]);
+    tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 12, small ? gl.RGB565 : gl.RGBA8, SIZE, SIZE, P.L.length); SIM.gl.texParams(gl.TEXTURE_2D_ARRAY, gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR, gl.REPEAT, true); P.fmt = small ? gl.RGB : gl.RGBA;
+  }
+  const url = (L, x, y) => (L.src === 'usgs' ? 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/' + L.z + '/' + y + '/' + x : 'https://planetarycomputer.microsoft.com/api/data/v1/mosaic/' + search + '/tiles/WebMercatorQuad/' + L.z + '/' + x + '/' + y + '@2x.jpg?assets=image&asset_bidx=image%7C1%2C2%2C3&collection=naip');
+
+  /* The sharp photographs are found through a search that has to be registered once a day. */
+  let search = '', asked = 0; const KEY = 'as3d.naip';
+  function findSharp() {
+    if (search) return true; try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && o.until > Date.now()) { search = o.id; return true; } } catch (e) { /* ask */ }
+    if (performance.now() < asked) return false; asked = performance.now() + 45e3;
+    naip.fill([{ k: 'search', url: 'https://planetarycomputer.microsoft.com/api/data/v1/mosaic/register', opt: { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ 'filter-lang': 'cql2-json', filter: { op: 'and', args: [{ op: '=', args: [{ property: 'collection' }, 'naip'] }, { op: '>=', args: [{ property: 'datetime' }, '2018-01-01T00:00:00Z'] }] }, sortby: [{ field: 'datetime', direction: 'desc' }] }) },
+      go: async (r) => { const j = await r.json(); search = j.searchid || j.id || ''; const m = /^pc1\.(\d{10})\./.exec(search), until = m ? m[1] * 1e3 - 36e5 : Date.now() + 36e5; try { localStorage.setItem(KEY, JSON.stringify({ id: search, until })); } catch (e) { /* ask again next time */ } } }]);
+    return false;
+  }
+
+  /* Where each square should be, what is missing in it, and in which order to fetch that. */
+  P.tick = (at, calm) => {
+    if (!tex) { if (!calm || U.saver || at.agl > 5200 || !SIM.ready) return; setup(); }
+    const want = { usgs: [], naip: [] }, use = new Set();
+    P.L.forEach((L, i) => {
+      L.live = at.agl < L.top * (L.live ? 1.12 : 1) && calm; if (!L.live && !(L.on > 0)) return; if (!L.live) return;
+      const s = Math.hypot(at.vx, at.vy) || 1, m = 1 / Math.hypot(...U.affine(at.x, at.y, L.z).slice(0, 2)), lead = Math.min(s * 7, m * L.K * 0.2), cx = at.x + at.vx / s * lead, cy = at.y + at.vy / s * lead, c = U.tile(cx, cy, L.z), K = L.K, half = K / 2;
+      let win = L.win; if (!win || Math.abs(c[0] - win[0] - half) > 0.62 || Math.abs(c[1] - win[1] - half) > 0.62) win = [Math.round(c[0] - half), Math.round(c[1] - half)];
+      if (!L.win || win[0] !== L.win[0] || win[1] !== L.win[1]) {
+        L.win = win; for (let y = win[1]; y < win[1] + K; y++) for (let x = win[0]; x < win[0] + K; x++) { const n = (y & K - 1) * K + (x & K - 1), k = x + '/' + y; if (L.key[n] !== k) { L.key[n] = k; L.st[n] = 0; L.w[n] = 0; L.pix[n] = null; } }
+      }
+      const o = [Math.fround(at.x), Math.fround(at.y)], t = U.tile(o[0], o[1], L.z); L.base = [Math.floor(win[0] / K) * K, Math.floor(win[1] / K) * K]; L.a = U.affine(at.x, at.y, L.z); L.o = o; L.t = [t[0] - L.base[0], t[1] - L.base[1]];
+      if (L.src === 'naip' && !findSharp()) return;
+      for (let n = 0; n < K * K; n++) if (!L.st[n] || L.st[n] === 9) {
+        const [x, y] = L.key[n].split('/').map(Number), d = Math.hypot(x + 0.5 - t[0], y + 0.5 - t[1]) * m, k = i + ':' + L.key[n]; if (L.st[n] === 9 && performance.now() < L.retry) continue;
+        use.add(k); want[L.src].push({ k, d: d * (L.z === 16 ? 1 : 0.55) + (L.z === 14 ? 900 : 0), url: url(L, x, y), go: (r) => take(L, i, n, x + '/' + y, r), no: (e) => { if (L.key[n] === x + '/' + y) { L.st[n] = 9; L.retry = performance.now() + 20e3; } if (L.src === 'naip' && e.status === 404) { search = ''; try { localStorage.removeItem(KEY); } catch (q) { /* none kept */ } } } });
+      }
+    });
+    if (!usgs) return; for (const l of [want.usgs, want.naip]) l.sort((a, b) => a.d - b.d); usgs.fill(want.usgs, (k) => use.has(k)); naip.fill(want.naip, (k) => k === 'search' || use.has(k));
+  };
+
+  let cv = null, full = null;
+  async function take(L, i, n, k, r) {
+    const bm = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); if (L.key[n] !== k || SIM.sim.lost) { bm.close(); return; }
+    // a small copy stays in ordinary memory: roof colours and trees are read from it
+    if (!cv) { const mk = (n) => { const c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'medium'; return x; }; cv = mk(128); full = mk(256); } if (L.z >= 16) { cv.drawImage(bm, 0, 0, 128, 128); L.pix[n] = cv.getImageData(0, 0, 128, 128).data; } if (L.z === 16) { full.drawImage(bm, 0, 0); SIM.groves.add(k, full.getImageData(0, 0, 256, 256).data); }
+    if (L.z === 17) { let dark = 0; const p = L.pix[n]; for (let q = 0; q < p.length; q += 64) if (p[q] + p[q + 1] + p[q + 2] < 9) dark++; if (dark > 40) { L.st[n] = 8; bm.close(); return; } }   // beyond the edge of the survey
+    const gl = SIM.gl.gl, K = L.K; gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, (n % K) * L.px, Math.floor(n / K) * L.px, i, L.px, L.px, 1, P.fmt, gl.UNSIGNED_BYTE, bm); bm.close(); L.st[n] = 2; dirty = true; P.loaded++;
+  }
+
+  /* Each frame: fresh tiles fade in once their smaller copies are made. */
+  P.frame = (dt) => {
+    if (!tex) return; const now = performance.now(), gl = SIM.gl.gl; if (dirty && now - mipAt > 240) { gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); mipAt = now; dirty = false; for (const L of P.L) for (let n = 0; n < L.st.length; n++) if (L.st[n] === 2) L.st[n] = 3; }
+    P.n = 0; P.L.forEach((L, i) => { L.on = clamp(L.on + (L.live ? dt : -dt) * 1.5, 0, 1); let any = 0; for (let n = 0; n < L.st.length; n++) { if (L.st[n] === 3 && L.w[n] < 1) L.w[n] = Math.min(1, L.w[n] + dt * 2.2); if (L.w[n]) any = 1; } if (L.on > 0 && any && L.win) P.n = i + 1; });
+  };
+  P.on = () => P.n > 0 && SIM.scene.S.look === 'photo';
+
+  /* Hand the squares to a shader that includes SIM.gl.PHOTO. Without live pictures, the packed airport picture takes the slot. */
+  P.uniforms = (prog, unit) => {
+    const gl = SIM.gl.gl, u = prog.u, S = SIM.scene.S, shot = S.col[SIM.here.aerial]; let n = 0, t = P.blank();
+    if (P.on() && !S.far) {
+      n = P.n; t = tex; pk.fill(0); for (let i = 0; i < n; i++) { const L = P.L[i]; if (!L.a || !L.win) continue; pa.set(L.a, i * 4); po.set([L.o[0], L.o[1], L.t[0], L.t[1]], i * 4); pk.set([L.win[0] - L.base[0], L.win[1] - L.base[1], L.K, L.on], i * 4); pf.set([L.K * 0.09, 0.85, Math.log2(L.px * 226 * Math.hypot(L.a[0], L.a[1])), 0], i * 4); pw.set(L.w, i * 64); }
+    } else if (shot) { n = 1; t = shot.tex; const g = shot.g; pa.set([g[2], 0, 0, g[3]]); po.set([g[0], g[1], 0, 0]); pk.set([0, 0, 1, shot.w || 0]); pf.set([420 * g[2], 0, 0, 0]); pw[0] = 1; }
+    gl.uniform1i(u.uPn, n); if (n) { gl.uniform4fv(u.uPa, pa); gl.uniform4fv(u.uPo, po); gl.uniform4fv(u.uPk, pk); gl.uniform4fv(u.uPf, pf); gl.uniform4fv(u.uPw, pw); } if (u.uPh && unit !== undefined) SIM.gl.bind(unit, t, u.uPh, gl.TEXTURE_2D_ARRAY);
+  };
+  /* A single packed picture as a one-layer texture. */
+  P.pack = (bm) => { const gl = SIM.gl.gl, t = gl.createTexture(), w = bm.width, h = bm.height; gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.floor(Math.log2(Math.max(w, h))) + 1, SIM.gl.caps.small ? gl.RGB565 : gl.RGBA8, w, h, 1); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, w, h, 1, SIM.gl.caps.small ? gl.RGB : gl.RGBA, gl.UNSIGNED_BYTE, bm); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); SIM.gl.texParams(gl.TEXTURE_2D_ARRAY, gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR, gl.CLAMP_TO_EDGE, true); return t; };
+  let none = null; P.blank = () => { if (!none) { const gl = SIM.gl.gl; none = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, none); gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, 1, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128, 128, 128, 255])); SIM.gl.texParams(gl.TEXTURE_2D_ARRAY, gl.NEAREST, gl.NEAREST, gl.CLAMP_TO_EDGE); } return none; };
+
+  /* Average colour of the photograph around a point, from the sharpest square that has it. */
+  P.colour = (x, y, r) => {
+    for (let i = P.L.length - 1; i >= 0; i--) {
+      const L = P.L[i]; if (L.z < 16 || !L.win) continue; const t = U.tile(x, y, L.z), n = (Math.floor(t[1]) & L.K - 1) * L.K + (Math.floor(t[0]) & L.K - 1); if (L.key[n] !== Math.floor(t[0]) + '/' + Math.floor(t[1]) || !L.pix[n]) continue;
+      const p = L.pix[n], u = (t[0] - Math.floor(t[0])) * 128, v = (t[1] - Math.floor(t[1])) * 128, k = Math.max(0.6, r * 128 * Math.hypot(L.a[0], L.a[1])); let a = 0, R = 0, G = 0, B = 0; for (let j = Math.max(0, Math.round(v - k - 0.5)); j <= Math.min(127, Math.round(v + k - 0.5)); j++) for (let q = Math.max(0, Math.round(u - k - 0.5)); q <= Math.min(127, Math.round(u + k - 0.5)); q++) { const m = (j * 128 + q) * 4; R += p[m]; G += p[m + 1]; B += p[m + 2]; a++; }
+      if (a) return [R / a, G / a, B / a, L.z];
+    }
+    return null;
+  };
+  /* Share of the ground within r metres that shows a photograph, for the status line. */
+  P.share = () => { let a = 0, b = 0; for (const L of P.L) if (L.live && L.z === 16) for (const s of L.st) { b++; if (s === 3) a++; } return b ? a / b : 0; };
+  return P;
+})();
+</script>
+<script>
 /* ---- 064-town.js ---- */
 'use strict';
 /* Houses, stores, barns and trees standing up out of the close-up patterns, so the ground has depth when you fly low.
@@ -3644,9 +4001,9 @@ layout(location=1) in vec3 aN;
 layout(location=2) in vec4 aP;   // centre in the mile, half width, half depth (metres)
 layout(location=3) in vec4 aQ;   // height of walls, rise of roof, turned, seed
 layout(location=4) in vec3 aC;   // tint against the ground colour
-uniform mat4 uVP; ${SIM.gl.COMMON}${SIM.gl.RTE}${SIM.gl.MILE}${SIM.gl.SEASON}
+uniform mat4 uVP; ${SIM.gl.COMMON}${SIM.gl.RTE}${SIM.gl.MILE}${SIM.gl.SEASON}${SIM.gl.PHOTO}
 uniform vec2 uId, uSurvey, uRot; uniform vec4 uFade; uniform vec2 uNeed;   // mile, survey origin and direction; fade start, fade end, tree flag, land type; land share where they start and finish growing
-uniform sampler2D uKA, uKP, uCA, uC1, uC2; uniform vec4 uKAg, uKPg, uKPb, uCAg, uC1g, uC2g, uC1b, uC2b, uCKb; uniform vec3 uCs; uniform float uKs; uniform sampler2D uWI; uniform vec4 uWIg; uniform float uWs;
+uniform sampler2D uKA, uKP, uCA, uC1, uC2; uniform vec4 uKAg, uKPg, uKPb, uCAg, uC1g, uC2g, uC1b, uC2b; uniform vec2 uCs; uniform float uKs; uniform vec4 uReal; uniform sampler2D uWI; uniform vec4 uWIg; uniform float uWs;
 out vec3 vWP, vN, vC; out vec4 vE; flat out float vBare;
 vec3 toLinV(vec3 c){ return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
 void main(){
@@ -3660,7 +4017,7 @@ void main(){
   k.a = mix(k.a, textureLod(uWI, (q - uWIg.xy) * uWIg.zw, 0.0).r, insetW(q) * uWs);
   float share = uFade.w < 0.5 ? k.r * (1.0 - smoothstep(0.45, 0.6, k.b)) : uFade.w < 1.5 ? k.g * (1.0 - smoothstep(0.30, 0.55, k.r)) : k.b * (1.0 - smoothstep(0.35, 0.7, k.g)) * (1.0 - smoothstep(0.15, 0.40, k.r));
   ${K.glsl.grove || ''}
-  float up = smoothstep(uNeed.x, uNeed.y, share + (aQ.w - 0.5) * 0.10) * (1.0 - smoothstep(uFade.x, uFade.y, d)) * step(k.a, 0.494) * (1.0 - step(0.01, boxW(q, uCKb, 420.0) * uCs.z));   // none where an aerial photograph shows the real thing
+  float up = smoothstep(uNeed.x, uNeed.y, share + (aQ.w - 0.5) * 0.10) * (1.0 - smoothstep(uFade.x, uFade.y, d)) * step(k.a, 0.494) * (1.0 - step(0.02, photoW(q))) * step(uReal.z, distance(q, uReal.xy));   // none where an aerial photograph shows the real thing, or real buildings stand
   if (up < 0.02) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vWP = vec3(0.0); vN = vec3(0.0, 0.0, 1.0); vC = vec3(0.0); vE = vec4(0.0); vBare = 0.0; return; }
   vec3 c = textureLod(uCA, (q - uCAg.xy) * uCAg.zw, 0.0).rgb; c = mix(c, textureLod(uC1, (q - uC1g.xy) * uC1g.zw, 0.0).rgb, boxW(q, uC1b, 2600.0) * uCs.x); c = mix(c, textureLod(uC2, (q - uC2g.xy) * uC2g.zw, 0.0).rgb, boxW(q, uC2b, 2600.0) * uCs.y);
   vBare = uFade.z * uSn.x * (1.0 - evergreen(c)); c = season(c, uFade.z, aQ.w);
@@ -3703,6 +4060,7 @@ void main(){
     return new Float32Array(V);
   };
 
+  W.crown = crown;
   /* items: [x, y, half width, half depth, wall height, roof rise, turned, seed, r, g, b] for one square mile. */
   W.init = (houses, trees, woods, barns, rows) => {
     const gl = SIM.gl.gl, G = SIM.gl; P = G.program(VS(SIM.here.look), FS, 'town');
@@ -3722,7 +4080,7 @@ void main(){
     const gl = SIM.gl.gl, G = SIM.gl, u = P.u, I = S.inset.h, [a, b] = S.pair, m = S.vp, ex = S.eye[0], ey = S.eye[1], gz = SIM.data.ground(ex, ey) * S.zs, w = SIM.terrain.white(), side = M / C, rad = side * 0.75, [cr, sr] = S.rot;
     G.setCommon(P, S); G.bind(3, S.lay.base.shade || w, u.uSB); G.bind(4, I && I.shade ? I.shade : S.lay.base.shade || w, u.uSI); G.bind(5, S.k_st.tex, u.uKA); G.bind(6, S.k_home ? S.k_home.tex : S.k_st.tex, u.uKP); G.bind(7, S.col.st.tex, u.uCA); G.bind(8, a ? a.tex : S.col.st.tex, u.uC1); G.bind(9, b ? b.tex : S.col.st.tex, u.uC2);
     gl.uniform4fv(u.uKAg, S.k_st.g); gl.uniform4fv(u.uKPg, S.k_home ? S.k_home.g : noneG); gl.uniform4fv(u.uKPb, S.k_home ? S.k_home.box : none); gl.uniform1f(u.uKs, S.k_home ? 1 : 0); gl.uniform4fv(u.uCAg, S.col.st.g); gl.uniform4fv(u.uC1g, a ? a.g : noneG); gl.uniform4fv(u.uC2g, b ? b.g : noneG); gl.uniform4fv(u.uC1b, a ? a.box : none); gl.uniform4fv(u.uC2b, b ? b.box : none);
-    { const shot = S.col[SIM.here.aerial]; gl.uniform4fv(u.uCKb, shot ? shot.box : none); gl.uniform3f(u.uCs, S.pairW[0], S.pairW[1], shot ? shot.w || 0 : 0); } { const wt = I && I.water; G.bind(10, wt ? wt.tex : S.k_st.tex, u.uWI); gl.uniform4fv(u.uWIg, wt ? wt.g : noneG); gl.uniform1f(u.uWs, wt ? 1 : 0); } gl.uniform2f(u.uSurvey, S.survey[0], S.survey[1]); gl.uniform2f(u.uRot, cr, sr); 
+    gl.uniform2f(u.uCs, S.pairW[0], S.pairW[1]); SIM.photos.uniforms(P); { const r = SIM.homes ? SIM.homes.ring() : null; gl.uniform4f(u.uReal, r ? r.x : 0, r ? r.y : 0, r ? r.r : 0, 0); } { const wt = I && I.water; G.bind(10, wt ? wt.tex : S.k_st.tex, u.uWI); gl.uniform4fv(u.uWIg, wt ? wt.g : noneG); gl.uniform1f(u.uWs, wt ? 1 : 0); } gl.uniform2f(u.uSurvey, S.survey[0], S.survey[1]); gl.uniform2f(u.uRot, cr, sr); 
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
     // which 200 m squares are near and in view (four side planes of the view, as spheres)
     const planes = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([sx, sy]) => { const p = [0, 1, 2, 3].map((c) => m[c * 4 + 3] + sx * m[c * 4] + sy * m[c * 4 + 1]), L = Math.hypot(p[0], p[1], p[2]); return p.map((v) => v / L); });
@@ -3743,6 +4101,295 @@ void main(){
     gl.bindVertexArray(null);
   };
   return W;
+})();
+</script>
+<script>
+/* ---- 0641-homes.js ---- */
+'use strict';
+/* The real neighborhood. Every building over 450 square feet, from the national USA Structures data (FEMA and Oak Ridge National
+   Laboratory), fetched in squares of about a kilometre around the airplane and turned into walls and roofs by 0637-outline.js.
+   Houses are many copies of one small model, each placed, stretched and coloured on its own; odd shapes and most larger buildings are
+   meshes of their own. The generated town steps aside where these stand. */
+SIM.homes = (() => {
+  const H = { n: 0, drawn: 0 }, U = SIM.live, Z = 15, tiles = new Map(), D = { near: 0, far: 0 }; let lane, making = 0, P = null, PP, SP, SPP, model, ring = { x: 0, y: 0, r: 0 };
+  const FEMA = 'https://services2.arcgis.com/FiaPA4ga0iQKduv3/ArcGIS/rest/services/USA_Structures_View/FeatureServer/0/query?geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=OCC_CLS,PRIM_OCC,HEIGHT,PROP_ADDR&returnGeometry=true&outSR=4326&geometryPrecision=6&resultType=tile&f=geojson&geometry=';
+  /* How far out they are drawn. Even the slowest device gets the nearest streets. */
+  H.radius = () => Math.max(SIM.scene.S.q.town, 480) * 1.25;
+
+  /* ---------------- which squares ---------------- */
+  const free = (t) => { const gl = SIM.gl.gl; for (const v of [t.vao, t.pvao]) if (v) gl.deleteVertexArray(v); for (const b of [t.buf, t.pbuf]) if (b) gl.deleteBuffer(b); t.vao = t.pvao = t.buf = t.pbuf = null; };
+  H.tick = (at, calm) => {
+    if (!lane) { if (!calm || U.saver || !SIM.ready) return; lane = U.lane('buildings', 4, 25e3); }
+    const R = H.radius(), use = calm && at.agl < R * 1.15 + 150, s = Math.hypot(at.vx, at.vy) || 1, x = at.x + at.vx / s * Math.min(s * 5, R * 0.25), y = at.y + at.vy / s * Math.min(s * 5, R * 0.25), a = U.affine(at.x, at.y, Z), m = 1 / Math.hypot(a[0], a[1]), t = U.tile(x, y, Z), w = Math.ceil((R + 150) / m), want = [], away = (i, j, q) => Math.hypot(Math.max(i - q[0], 0, q[0] - i - 1), Math.max(j - q[1], 0, q[1] - j - 1)) * m;
+    H.use = use; const gone = R * 1.6 + 700; for (const [k, q] of tiles) if (away(q.i, q.j, t) > gone && q.st !== 'busy') { free(q); tiles.delete(k); }
+    if (use) for (let j = Math.floor(t[1]) - w; j <= Math.floor(t[1]) + w; j++) for (let i = Math.floor(t[0]) - w; i <= Math.floor(t[0]) + w; i++) {
+      const d = away(i, j, t); if (d > R + 120) continue; const k = i + '/' + j, q = tiles.get(k); if (q && (q.st !== 'bad' || performance.now() < q.again)) continue;
+      const box = [U.lon(i, Z), U.lat(j + 1, Z), U.lon(i + 1, Z), U.lat(j, Z)], c = SIM.proj.fwd((box[0] + box[2]) / 2, (box[1] + box[3]) / 2); if (!SIM.data.inBounds(c[0], c[1])) continue;
+      want.push({ k, d, url: FEMA + box.map((v) => v.toFixed(6)).join(','), go: (r) => take(k, i, j, c, box, r), no: () => tiles.set(k, { k, i, j, st: 'bad', again: performance.now() + 25e3 }) });
+    }
+    want.sort((p, q) => p.d - q.d); lane.fill(want, use ? (k) => { const [i, j] = k.split('/').map(Number); return away(i, j, t) < gone; } : () => false);
+    // the largest circle around us that is all there: inside it the generated town is hidden
+    let r = use ? R * 1.05 : 0; if (use) { const e = U.tile(at.x, at.y, Z); for (let j = Math.floor(e[1]) - w; j <= Math.floor(e[1]) + w; j++) for (let i = Math.floor(e[0]) - w; i <= Math.floor(e[0]) + w; i++) { const q = tiles.get(i + '/' + j); if (!q || q.st !== 'ok') r = Math.min(r, away(i, j, e)); } } ring.x = at.x; ring.y = at.y; ring.to = r;
+    tint();
+  };
+  H.ring = () => ring;
+  H.busy = () => making > 0 || !!(lane && lane.busy.size);
+  async function take(k, i, j, c, box, r) {
+    const q = { k, i, j, x: c[0], y: c[1], st: 'busy', up: 0, tone: 0 }; tiles.set(k, q);
+    try {
+      const text = await r.text(), W = SIM.data.world, near = (x, y) => Math.abs(x - c[0]) < 900 && Math.abs(y - c[1]) < 900, tall = [], B = W.obst.B || []; if (SIM.streets && SIM.streets.settled) await SIM.streets.settled(c[0], c[1], 5e3);
+      for (let n = 0; n < B.length; n += 3) if (near(B[n], B[n + 1])) tall.push([B[n], B[n + 1], B[n + 2] * FT]); if (SIM.streets && SIM.streets.tall) for (const t of SIM.streets.tall) if (near(t[0], t[1])) tall.push(t);
+      const skip = SIM.ramps.sites.filter((s) => near(s.x, s.y)).map((s) => { const m = s.at(0, -17); return [m[0], m[1], s.e[0], s.e[1], s.L / 2 + 14, 54]; });
+      making++; let g; try { g = await U.work('squareText', [text, { proj: H.proj(), x: c[0], y: c[1], box, st: SIM.here.key, tall, skip }]); } finally { making--; } if (tiles.get(k) !== q || SIM.sim.lost) return;
+      Object.assign(q, { st: 'ok', n: g.n, nv: g.nv, info: g.info, rects: g.rects, adr: g.adr, count: g.all, homes: g.homes, inst: new Uint8Array(g.inst) }); H.n += g.all; upload(q, g);
+    } catch (e) { q.st = 'bad'; q.again = performance.now() + 60e3; console.warn('buildings', k, e); }
+  }
+
+  /* ---------------- on the graphics card ---------------- */
+  function upload(q, g) {
+    const gl = SIM.gl.gl; if (!model) shape();
+    if (g.n) {
+      q.vao = gl.createVertexArray(); gl.bindVertexArray(q.vao); gl.bindBuffer(gl.ARRAY_BUFFER, model.v); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, model.i);
+      q.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, q.buf); gl.bufferData(gl.ARRAY_BUFFER, q.inst, gl.STATIC_DRAW); for (const [l, n, t, norm, o] of [[1, 4, gl.SHORT, false, 0], [2, 2, gl.UNSIGNED_SHORT, false, 8], [3, 2, gl.SHORT, true, 12], [4, 4, gl.UNSIGNED_BYTE, false, 16], [5, 4, gl.UNSIGNED_BYTE, false, 20], [6, 4, gl.UNSIGNED_BYTE, false, 24]]) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, t, norm, 28, o); gl.vertexAttribDivisor(l, 1); }
+    }
+    if (g.nv) { q.pvao = gl.createVertexArray(); gl.bindVertexArray(q.pvao); q.pbuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, q.pbuf); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(g.mesh), gl.STATIC_DRAW); for (const [l, n, t, o] of [[1, 4, gl.SHORT, 0], [2, 2, gl.SHORT, 8], [5, 4, gl.UNSIGNED_BYTE, 12], [6, 4, gl.UNSIGNED_BYTE, 16], [3, 2, gl.UNSIGNED_SHORT, 20]]) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, t, false, 24, o); } }
+    gl.bindVertexArray(null);
+  }
+  /* The little house: corners of the walls at the ground (0) and top (1), of the eaves (2), and the two ends of the ridge (3). From afar the eaves are left out. */
+  function shape() {
+    const gl = SIM.gl.gl, v = [], c = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; for (const l of [0, 1, 2]) for (const [x, y] of c) v.push(x, y, l); v.push(-1, 0, 3, 1, 0, 3);
+    const w = []; for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; w.push(i, j, 4 + j, i, 4 + j, 4 + i); } const roof = (o) => [o, o + 1, 13, o, 13, 12, o + 2, o + 3, 12, o + 2, 12, 13, o + 1, o + 2, 13, o + 3, o, 12], a = w.concat(roof(8)), b = w.concat(roof(4));
+    model = { v: SIM.gl.buffer(new Float32Array(v)), i: gl.createBuffer() }; gl.bindVertexArray(null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, model.i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(a.concat(b)), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null); D.near = [0, a.length]; D.far = [a.length, b.length];
+  }
+
+  /* Roofs take the colour they have in the aerial photograph, once there is one. Trees that hang over a roof are not mistaken for paint. */
+  function tint() {
+    const S = SIM.scene.S, best = SIM.photos.L.some((L) => L.z === 17 && L.live && L.st.some((s) => s === 3)); if (!SIM.photos.n) return; const k = 0.79 * Math.pow(SIM.here.look.bright || 1, 0.45);
+    for (const q of tiles.values()) {
+      if (q.st !== 'ok' || !q.n || q.tone >= (best ? 3 : 2) || performance.now() < (q.look || 0)) continue; q.look = performance.now() + 1500; const u8 = q.inst, s16 = new Int16Array(u8.buffer), u16 = new Uint16Array(u8.buffer); let hit = 0, sharp = 0;
+      for (let i = 0; i < q.n; i++) {
+        const h = i * 14, b = i * 28, c = SIM.photos.colour(q.x + s16[h] / 16, q.y + s16[h + 1] / 16, Math.min(u16[h + 4], u16[h + 5]) / 64 * 0.55); if (!c) continue; hit++; if (c[3] > 16) sharp++; const green = clamp((c[1] - Math.max(c[0], c[2])) / 9 - 0.15, 0, 1), dark = c[0] + c[1] + c[2] < 105 ? 0.6 : 0, f = (1 - Math.max(green, dark)) * 0.88; if (f <= 0) continue;
+        for (let j = 0; j < 3; j++) { const o = q.base ? q.base[i * 3 + j] : u8[b + 24 + j]; if (!q.base) { q.base = new Uint8Array(q.n * 3); for (let n = 0; n < q.n; n++) q.base.set(u8.subarray(n * 28 + 24, n * 28 + 27), n * 3); } u8[b + 24 + j] = clamp(lerp(o, c[j] * k, f), 8, 250); }
+      }
+      if (hit) { const gl = SIM.gl.gl; gl.bindBuffer(gl.ARRAY_BUFFER, q.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, u8); } q.tone = sharp > q.n * 0.9 ? 3 : hit > q.n * 0.95 ? (best && q.tone === 2 ? 2 : 2) : 1; if (hit) return;   // one square at a time
+    }
+  }
+
+  /* ---------------- shaders ---------------- */
+  const HEAD = () => `#version 300 es
+precision highp float; precision highp int;
+layout(location=1) in vec4 aA; layout(location=5) in vec4 aW; layout(location=6) in vec4 aT;
+uniform mat4 uVP; uniform vec2 uO; uniform vec3 uOE; uniform vec4 uR; uniform vec4 uSh; uniform vec3 uMk; ${SIM.gl.COMMON}${SIM.gl.RTE}   // origin; origin from the eye; growth, where they shrink away, where eaves end; shadow: on, slide x, y; the marked house
+out vec3 vWP, vR, vL; flat out vec4 vD, vW, vT; flat out vec2 vX; flat out float vPart, vMark;
+vec3 lin(vec3 c){ c /= 255.0; return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
+void place(vec2 p, float z, float up){   // p: metres from the square's origin
+  vec2 b = aA.zw / 16.0; float g = terrainH(uO + b); if (uSh.x > 0.5) { p -= uSh.yz * max(z * up, 0.0); vWP = vec3(uO + p, (g + 0.05) * uZS); } else vWP = vec3(uO + p, (g + z * up) * uZS);
+  vR = vec3(uOE.xy + p, vWP.z - uEye.z); gl_Position = up < 0.02 ? vec4(2.0, 2.0, 2.0, 1.0) : uVP * vec4(vR, 1.0); if (uSh.x > 0.5) nudge(gl_Position, 0.0045);
+  vW = vec4(lin(aW.rgb), aW.w); vMark = uMk.z > 0.5 && distance(b, uMk.xy) < 0.35 ? 1.0 : 0.0;
+}`;
+  const VS = () => HEAD() + `
+layout(location=0) in vec3 aS; layout(location=2) in vec2 aH; layout(location=3) in vec2 aR; layout(location=4) in vec4 aZ;
+void main(){
+  vec2 h = aH / 64.0; float ht = aZ.x / 8.0, rise = aZ.y / 16.0, d = length(uOE.xy + aA.zw / 16.0), up = uR.x * (1.0 - smoothstep(uR.y * 0.90, uR.y, d)); bool hip = aZ.z > 127.0, fl = (int(aW.w + 0.5) & 8) != 0;
+  float ov = fl ? 0.0 : 0.42 * (1.0 - smoothstep(uR.z * 0.70, uR.z, d)), k = rise / max(h.y, 0.4), z; vec2 l;
+  if (aS.z < 1.5) { l = aS.xy * h; z = aS.z < 0.5 ? -1.5 : ht; } else if (aS.z < 2.5) { l = aS.xy * (h + vec2(hip ? ov : ov * 0.6, ov)); z = fl ? ht - 0.45 : ht - ov * k; } else { l = vec2(aS.x * (fl ? h.x : hip ? max(h.x - h.y, 0.03) : h.x + ov * 0.6), 0.0); z = fl ? ht - 0.45 : ht + rise; }
+  vL = vec3(l, z); vD = vec4(h, ht, rise); vX = aR; vPart = -1.0; vT = vec4(lin(aT.rgb), aZ.w / 255.0); place(aA.xy / 16.0 + vec2(l.x * aR.x - l.y * aR.y, l.x * aR.y + l.y * aR.x), z, up);
+}`;
+  const PVS = () => HEAD() + `
+layout(location=2) in vec2 aZ; layout(location=3) in vec2 aP;
+void main(){ float z = aZ.x / 16.0, d = length(uOE.xy + aA.zw / 16.0), up = uR.x * (1.0 - smoothstep(uR.y * 0.90, uR.y, d)); vL = vec3(aZ.y / 16.0, 0.0, z); vD = vec4(500.0, 500.0, aP.x / 16.0, 0.0); vX = vec2(1.0, 0.0); vPart = aP.y; vT = vec4(lin(aT.rgb), aT.w / 255.0); place(aA.xy / 16.0, z, up); }`;
+  const FS = () => `#version 300 es
+precision highp float; precision highp int; precision highp sampler2DArray;
+${SIM.gl.COMMON}${SIM.gl.AIR}${SIM.field.LIT}${SIM.gl.SEASON}${SIM.gl.PHOTO}${SIM.gl.PHOTOS}
+uniform vec3 uEye; uniform sampler2D uCov; uniform vec4 uQ;   // night, metres a pixel covers at one metre, seconds, clouds' shade on the sun
+in vec3 vWP, vR, vL; flat in vec4 vD, vW, vT; flat in vec2 vX; flat in float vPart, vMark; out vec4 o;
+float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float bx(float x, float a, float b, float w){ return smoothstep(a - w, a + w, x) * (1.0 - smoothstep(b - w, b + w, x)); }
+void main(){
+  float dist = length(vR), px = dist * uQ.y * 1.3, seed = vT.w, z = vL.z, H = vD.z, a = vL.x, wid = 1e3, id = 0.0, w0 = max(px * 0.55, 0.012); vec3 v = -vR / dist, n = normalize(cross(dFdx(vR), dFdy(vR))), c = vW.rgb; vec2 qx = dFdx(vWP.xy), qy = dFdy(vWP.xy); if (dot(n, v) < 0.0) n = -n;
+  int kind = int(vW.w + 0.5), mat = kind & 7; bool fl = (kind & 8) != 0, wall = abs(n.z) < 0.24, under = false; float spec = 0.0, glow = 0.0, sh = 1.0, close = 1.0 - smoothstep(0.05, 0.16, px); vec2 nh = vec2(dot(n.xy, vX), dot(n.xy, vec2(-vX.y, vX.x)));
+  if (vPart < -0.5) { if (wall) { if (abs(nh.x) > abs(nh.y)) { a = vL.y + vD.y; wid = 2.0 * vD.y; id = nh.x > 0.0 ? 1.0 : 2.0; } else { a = vL.x + vD.x; wid = 2.0 * vD.x; id = nh.y > 0.0 ? 3.0 : 4.0; } } else under = n.z < 0.0; } else if (vPart > 1.5) { wall = false; kind = 6; } else wall = vPart < 0.5;
+  if (vPart > 1.5) c = vW.rgb * (0.86 + 0.14 * step(0.5, fract(z * 6.0)));
+  else if (wall) {
+    // ---- what the wall is made of
+    if (mat == 0) c *= 1.0 - 0.13 * smoothstep(0.70, 1.0, fract(z / 0.20)) * close; else if (mat == 1 || (mat == 4 && seed > 0.45)) { vec2 g = vec2(a / 0.42, z / 0.15), f; g.x += 0.5 * mod(floor(g.y), 2.0); f = fract(g); c *= 1.0 + close * (0.20 * (h21(floor(g)) - 0.5) + 0.14 * (1.0 - bx(f.x, 0.04, 0.96, 0.04) * bx(f.y, 0.10, 0.90, 0.05))); }
+    else if (mat == 2) c *= 0.93 + 0.14 * textureLod(uCov, vec2(a, z) / 23.0 + seed, 0.0).b; else if (mat == 3) c *= 1.0 - 0.16 * smoothstep(0.5, 1.0, abs(fract(a / 0.62) - 0.5) * 2.0) * (1.0 - smoothstep(0.1, 0.4, px));
+    vec3 wallc = c;
+    if (mat < 3 && (kind & 128) == 0) {                                                                   // ---- a home: windows in bays, storey by storey, a front door, a garage door
+      float bays = max(1.0, floor(wid / 2.9)), cw = wid > 900.0 ? 2.9 : wid / bays, g = a / cw, fx = (fract(g) - 0.5) * cw, st = floor(max(z, 0.0) / 2.75), fz = z - st * 2.75, ok = step(st * 2.75 + 2.3, H) * step(0.05, z); vec2 q = vec2(floor(g), st) + id * 17.0 + floor(seed * 255.0) * 0.37; float r = h21(q), hw = min(mix(0.44, 0.86, step(0.52, h21(q * 1.31 + 3.1))), cw * 0.38), vis = 1.0 - smoothstep(0.30, 1.0, px), lo = 0.95, hi = 2.15, door = 0.0, gar = 0.0;
+      if ((kind & 32) != 0 && id == (seed < 0.5 ? 3.0 : 4.0) && st < 0.5) { float m = floor(bays * 0.5); if (floor(g) == m) { door = bx(fx, -0.52, 0.52, w0) * bx(z, 0.02, 2.12, w0); r = 0.0; } }
+      if ((kind & 64) != 0) { float gc, gw; bool on; if ((kind & 32) != 0) { gw = 2.45; gc = wid - 3.3; on = id == (seed < 0.5 ? 3.0 : 4.0) && wid > 11.0; } else { gw = min(2.5, vD.y - 0.55); gc = vD.y; on = id == 1.0; } if (on) { gar = bx(a, gc - gw, gc + gw, w0) * bx(z, 0.02, 2.2, w0); if (abs(a - gc) < gw + 0.75 && st < 0.5) r = 0.0; } }
+      float has = step(0.17, r) * ok, win = bx(fx, -hw, hw, w0) * bx(fz, lo, hi, w0) * has, fr = bx(fx, -hw - 0.09, hw + 0.09, w0) * bx(fz, lo - 0.10, hi + 0.09, w0) * has; win = mix(0.135 * ok, win, vis); fr = mix(0.0, fr, vis);
+      if (mat != 2) { c = mix(c, vec3(0.62), 0.9 * max(max(1.0 - step(0.13, a), step(wid - 0.13, a)) * float(mat == 0), step(H - 0.17, z) * step(z, H)) * (1.0 - smoothstep(0.1, 0.4, px))); c = mix(c, vec3(0.20, 0.195, 0.185), step(z, 0.32)); }
+      c = mix(c, mat == 2 ? wallc * 1.12 : vec3(0.70), max(fr - win, 0.0)); c = mix(c, vec3(0.026, 0.032, 0.040), win); c = mix(c, vec3(0.66), win * vis * step(abs(fz - 1.55), 0.022 + w0 * 0.5) * 0.7 * close); spec = win;
+      vec3 dc = seed < 0.25 ? vec3(0.25, 0.03, 0.03) : seed < 0.5 ? vec3(0.02, 0.05, 0.12) : seed < 0.75 ? vec3(0.03, 0.09, 0.05) : vec3(0.16, 0.08, 0.04); c = mix(c, dc, door); c = mix(c, mix(vec3(0.60, 0.59, 0.56), wallc, 0.35) * (1.0 - 0.22 * step(0.90, fract(z / 0.53)) * close), gar);
+      glow = win * mix(0.40, step(0.50, h21(q * 1.7 + 9.0)) * (0.5 + 0.8 * h21(q + 5.0)), vis);
+    } else if ((kind & 128) != 0) { if (id == 1.0 && vD.y > 1.5) { float gw = min(2.45, vD.y - 0.40), gar = bx(a, vD.y - gw, vD.y + gw, w0) * bx(z, 0.02, 2.15, w0); c = mix(c, vec3(0.58, 0.57, 0.54) * (1.0 - 0.22 * step(0.90, fract(z / 0.53)) * close), gar); } }
+    else if (mat == 4) {                                                                                  // ---- a shop: glass below, a sign band above
+      float vis = 1.0 - smoothstep(0.4, 1.2, px), g = a / 2.4, win = mix(0.62, bx(fract(g), 0.03, 0.97, w0 / 2.4), vis) * bx(z, 0.35, 3.0, w0) * step(0.20, h21(floor(vec2(a / 9.6, seed * 91.0)))); vec3 sg = seed < 0.2 ? vec3(0.35, 0.03, 0.03) : seed < 0.4 ? vec3(0.03, 0.10, 0.28) : seed < 0.6 ? vec3(0.04, 0.20, 0.09) : seed < 0.8 ? vec3(0.30, 0.16, 0.05) : vec3(0.12);
+      c = mix(c, sg, bx(z, 3.15, 4.05, w0) * step(0.45, h21(floor(vec2(a / 9.6, 7.0 + seed * 31.0))))); c = mix(c, vec3(0.030, 0.036, 0.042), win); spec = win; glow = win * 0.95;
+    } else if (mat == 5) {                                                                                // ---- offices and schools: rows of windows
+      float tall = step(24.0, H), fh = mix(3.6, 3.9, tall), cw = mix(seed < 0.5 ? 3.0 : 1.7, 1.55, tall), vis = 1.0 - smoothstep(0.5, 1.5, px), win = mix(mix(0.36, 0.72, tall), bx(fract(a / cw), mix(seed < 0.5 ? 0.0 : 0.16, 0.04, tall), mix(seed < 0.5 ? 1.0 : 0.84, 0.96, tall), w0 / cw) * bx(fract(z / fh), mix(0.30, 0.10, tall), mix(0.76, 0.94, tall), w0 / fh), vis) * step(0.1, z) * step(z, H - 0.9);
+      c = mix(c, vec3(0.028, 0.036, 0.046), win); spec = win; glow = win * mix(0.30, step(0.62, h21(floor(vec2(a / cw / 2.0, z / fh)) + seed * 57.0)) * 0.9, vis);
+    } else if (mat == 6) { c *= 1.0 - 0.10 * step(z, 1.1); c = mix(c, c * (seed < 0.5 ? vec3(0.55, 0.52, 0.50) : vec3(1.15)), step(H - 1.3, z)); }
+    if (mat > 3) { c = mix(c, c * 0.72 + 0.12, bx(z, H - 0.30, H + 0.1, w0)); c *= 1.0 - 0.12 * step(z, 0.45); }                                                      // a cap along the top, a darker foot
+    if (!fl) sh = 1.0 - 0.55 * smoothstep(H - 1.05, H - 0.10, z) * step(z, H + 0.02) * smoothstep(0.1, 0.5, uSunD.z);     // the shade of the eaves
+  } else if (under) c = vec3(0.42);
+  else {
+    // ---- roofs
+    c = vT.rgb; float m1 = textureLod(uCov, vWP.xy / 19.0, 0.0).b;
+    if (fl) { c *= 0.88 + 0.24 * m1; if (uPn > 0) { float k = photoW(vWP.xy); if (k > 0.0) { vec3 s = photoLay(vWP.xy, qx, qy, vec3(0.5), vec3(-1.0)); c = mix(c, toLin(s) * 0.575, k * 0.92); } } }
+    else {
+      float sl = sqrt(max(1.0 - n.z * n.z, 0.02)), row = (H + vD.w - z) / sl; vec2 t = normalize(vec2(-nh.y, nh.x) + 1e-5); float al = dot(vL.xy, t); c *= 0.90 + 0.20 * m1;
+      if ((kind & 16) != 0) { float k = 1.0 - smoothstep(0.05, 0.20, px); c *= 1.0 + k * (0.20 * sin(al * 20.9) - 0.26 * smoothstep(0.80, 1.0, fract(row / 0.38)) + 0.16 * (h21(floor(vec2(al / 0.3, row / 0.38))) - 0.5)); }
+      else if (mat == 3) c *= 1.0 - 0.18 * smoothstep(0.86, 1.0, abs(fract(al / 0.6) - 0.5) * 2.0) * (1.0 - smoothstep(0.1, 0.4, px));
+      else { float r = floor(row / 0.145); c *= 1.0 + close * (0.24 * (h21(vec2(floor(al / 0.32 + r * 0.5), r)) - 0.5) - 0.16 * smoothstep(0.72, 1.0, fract(row / 0.145))); }
+    }
+  }
+  // ---- light, as on everything else
+  vec3 alb = c * 0.80; if (uSn.z > 0.01) alb = snowy(alb, uSn.z * 1.2, 0.35 + 0.3 * seed, 0.0, under || wall ? 0.0 : n.z + 0.1); float sun = sunAt(vWP.xy) * uQ.w * sh, ao = wall ? mix(0.58, 1.0, smoothstep(0.0, 2.8, z)) * (0.55 + 0.45 * sh) : under ? 0.45 : 1.0;
+  vec3 L = alb * (uSunE * max(dot(n, uSunD), 0.0) * sun + (uAmbU * (0.5 + 0.5 * n.z) + uAmbD * (0.5 - 0.5 * n.z)) * ao) / PI;
+  if (spec > 0.0) { vec3 r = reflect(-v, n); float f = 0.05 + 0.95 * pow(1.0 - max(dot(v, n), 0.0), 5.0); r.z = abs(r.z) * 0.85 + 0.02; r = normalize(r); L = mix(L, skyRad(r, 0.2) * 0.85 + uSunE * sun * pow(max(dot(r, uSunD), 0.0), 700.0) * 10.0, spec * f); }
+  L += (alb * vec3(1.0, 0.78, 0.54) * (0.55 + 0.45 * abs(n.z)) * mix(1.0, 0.45, smoothstep(2.0, 9.0, z)) * 0.34 + vec3(1.0, 0.74, 0.44) * glow * 0.44) * uQ.x / uAirM.w;
+  vec3 col = finish(aerial(L, vWP, uEye, uZS)); if (vMark > 0.5) col = mix(col, vec3(1.0, 0.80, 0.10), 0.34 + 0.16 * sin(uQ.z * 3.2)); o = vec4(col, 1.0);
+}`;
+
+  /* ---------------- each frame ---------------- */
+  H.frame = (dt) => { for (const q of tiles.values()) if (q.st === 'ok' && q.up < 1) q.up = Math.min(1, q.up + dt * 1.4); const t = ring.to || 0; ring.r = t < ring.r ? t : Math.min(t, ring.r + dt * 900); };
+  H.draw = (S) => {
+    H.drawn = 0; if (!tiles.size || S.look !== 'photo' || S.far) return; const R = H.radius(), agl = S.eye[2] / S.zs - SIM.data.ground(S.eye[0], S.eye[1]); if (agl > R * 1.25 + 200) return; const gl = SIM.gl.gl, G = SIM.gl, K = SIM.sky, m = S.vp;
+    if (!P) { P = G.program(VS(), FS(), 'houses'); PP = G.program(PVS(), FS(), 'buildings'); SP = G.program(VS(), SIM.field.SHADOW_FS, 'house shadows'); SPP = G.program(PVS(), SIM.field.SHADOW_FS, 'building shadows 2'); }
+    const near = G.caps.small ? 520 : 1300, reach = G.caps.small ? 700 : 1700, planes = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([sx, sy]) => { const p = [0, 1, 2, 3].map((c) => m[c * 4 + 3] + sx * m[c * 4] + sy * m[c * 4 + 1]), l = Math.hypot(p[0], p[1], p[2]); return p.map((v) => v / l); }), list = [];
+    for (const q of tiles.values()) { if (q.st !== 'ok' || !q.up || !(q.n || q.nv)) continue; const d = Math.hypot(q.x - S.eye[0], q.y - S.eye[1]), z = SIM.data.ground(q.x, q.y) * S.zs, rad = 720; if (d > R + rad || planes.some((p) => p[0] * q.x + p[1] * q.y + p[2] * z + p[3] < -rad)) continue; list.push([q, Math.max(0, d - 640)]); } if (!list.length) return; list.sort((a, b) => a[1] - b[1]);
+    const each = (prog, prisms, L, extra) => { G.setCommon(prog, S); const u = prog.u; extra(u); for (const [q, d] of L) { const c = prisms ? q.nv : q.n; if (!c) continue; gl.uniform2f(u.uO, q.x, q.y); gl.uniform3f(u.uOE, q.x - S.eye32[0], q.y - S.eye32[1], 0); const e = q.up; gl.uniform4f(u.uR, e * e * (3 - 2 * e), R, near, 0); const k = H.mark; gl.uniform3f(u.uMk, k ? k.x - q.x : 0, k ? k.y - q.y : 0, k && k.house ? 1 : 0); gl.bindVertexArray(prisms ? q.pvao : q.vao); if (prisms) gl.drawArrays(gl.TRIANGLES, 0, c); else { const r = d < near ? D.near : D.far; gl.drawElementsInstanced(gl.TRIANGLES, r[1], gl.UNSIGNED_BYTE, r[0], c); } } };
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE); const dark = 0.50 * sstep(0.03, 0.12, K.sunEl) * K.thru;
+    if (dark > 0.03) { const s = K.dir, cast = (u) => { gl.uniform4f(u.uSh, 1, s[0] / Math.max(s[2], 0.10), s[1] / Math.max(s[2], 0.10), 0); gl.uniform4f(u.uDark, 0.02, 0.028, 0.055, dark); }, L = list.filter((q) => q[1] < reach); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); G.once(true); each(SP, false, L, cast); each(SPP, true, L, cast); G.once(false); }
+    gl.disable(gl.BLEND); gl.depthMask(true); const I = S.inset.h, b = S.lay.base, w = SIM.terrain.white(), t = SIM.sim ? SIM.sim.time : 0;
+    const look = (prog) => (u) => { gl.uniform4f(u.uSh, 0, 0, 0, 0); G.bind(3, b.shade || w, u.uSB); G.bind(4, I && I.shade ? I.shade : b.shade || w, u.uSI); G.bind(5, SIM.clouds.cover(), u.uCov); SIM.photos.uniforms(prog, 6); gl.uniform4f(u.uQ, K.night, 2 * S.tan[1] / S.viewport[1], t % 3600, SIM.clouds.lit(S.eye[0], S.eye[1], SIM.data.ground(S.eye[0], S.eye[1]) + 4)); };
+    each(P, false, list, look(P)); each(PP, true, list, look(PP)); gl.bindVertexArray(null); H.drawn = list.reduce((n, q) => n + q[0].n, 0);
+  };
+
+  /* ---------------- asking about them ---------------- */
+  /* The building at a point, or the nearest one within a distance: { x, y, a (area), h, kind, adr, i, q }. */
+  H.at = (x, y, within) => {
+    let b = null; for (const q of tiles.values()) { if (q.st !== 'ok' || Math.abs(q.x - x) > 760 || Math.abs(q.y - y) > 760) continue; const I = q.info, r = q.rects, u = x - q.x, v = y - q.y;
+      for (let k = 0; k < r.length; k += 7) { const dx = u - r[k], dy = v - r[k + 1], p = Math.abs(dx * r[k + 2] + dy * r[k + 3]) - r[k + 4], s = Math.abs(-dx * r[k + 3] + dy * r[k + 2]) - r[k + 5], d = Math.hypot(Math.max(p, 0), Math.max(s, 0)); if (d <= (within || 0) && (!b || d < b.d || (d === b.d && I[r[k + 6] * 6 + 3] < b.a))) { const i = r[k + 6]; b = { d, i, q, x: q.x + I[i * 6], y: q.y + I[i * 6 + 1], r: I[i * 6 + 2], a: I[i * 6 + 3], h: I[i * 6 + 4], kind: I[i * 6 + 5], adr: q.adr ? q.adr[i] : '' }; } } }
+    return b;
+  };
+  H.proj = () => { const p = SIM.proj; return { a: p.a, e: p.e, n: p.n, F: p.F, rho0: p.rho0, lon0: p.lon0 }; };
+  /* Distance from a point to the nearest wall in one square, up to 6 m; zero or less inside a building. Its blocks are kept in a grid of 24 m cells. */
+  H.gap = (q, x, y) => {
+    if (!q.grid) { const r = q.rects, M = q.grid = new Map(); for (let k = 0; k < r.length; k += 7) { const R = Math.hypot(r[k + 4], r[k + 5]) + 6; for (let j = Math.floor((r[k + 1] - R) / 24); j <= Math.floor((r[k + 1] + R) / 24); j++) for (let i = Math.floor((r[k] - R) / 24); i <= Math.floor((r[k] + R) / 24); i++) { const n = j * 4096 + i; let l = M.get(n); if (!l) M.set(n, l = []); l.push(k); } } }
+    const u = x - q.x, v = y - q.y, l = q.grid.get(Math.floor(v / 24) * 4096 + Math.floor(u / 24)), r = q.rects; let b = 6; if (l) for (const k of l) { const dx = u - r[k], dy = v - r[k + 1], p = Math.abs(dx * r[k + 2] + dy * r[k + 3]) - r[k + 4], s = Math.abs(-dx * r[k + 3] + dy * r[k + 2]) - r[k + 5]; b = Math.min(b, p < 0 && s < 0 ? Math.max(p, s) : Math.hypot(Math.max(p, 0), Math.max(s, 0))); } return b;
+  };
+  H.ready = (x, y) => { const t = U.tile(x, y, Z), q = tiles.get(Math.floor(t[0]) + '/' + Math.floor(t[1])); return !!q && q.st === 'ok'; };
+  H.count = () => { let n = 0, k = 0; for (const q of tiles.values()) if (q.st === 'ok') { n += q.count; k++; } return { n, tiles: k, waiting: lane ? lane.busy.size : 0 }; };
+  H.tiles = tiles;
+  return H;
+})();
+</script>
+<script>
+/* ---- 0642-groves.js ---- */
+'use strict';
+/* Trees where the aerial photograph shows trees. Each square of the 1.8 m pictures is searched once, in the worker (0637-outline.js), and
+   every tree found gets a crown of the size and colour it has in the picture. They stay out of the way of the real buildings. */
+SIM.groves = (() => {
+  const V = { n: 0 }, U = SIM.live, Z = 16, tiles = new Map(), close = { max: 420 }; let P = null, near, far;
+  V.radius = () => SIM.scene.S.q.town * 0.80;
+  const free = (t) => { const gl = SIM.gl.gl; for (const v of [t.va, t.vb]) if (v) gl.deleteVertexArray(v); if (t.buf) gl.deleteBuffer(t.buf); t.va = t.vb = t.buf = null; };
+
+  /* A new square of photograph. k: 'x/y'; px: 256 x 256 pixels. */
+  V.add = async (k, px) => {
+    if (tiles.has(k) || !SIM.scene.S.q.woods) return; const [i, j] = k.split('/').map(Number), c = SIM.proj.fwd(U.lon(i + 0.5, Z), U.lat(j + 0.5, Z)), t = { k, i, j, x: c[0], y: c[1], st: 'busy', up: 0, cut: false }; tiles.set(k, t);
+    const A = SIM.data.world.airports, skip = [], lat = U.lat(j, Z); for (const a of A) if (Math.abs(a.x - c[0]) < 5000 && Math.abs(a.y - c[1]) < 5000) for (const r of a.rw) { const dx = r.p[2] - r.p[0], dy = r.p[3] - r.p[1], l = Math.hypot(dx, dy) || 1; skip.push([(r.p[0] + r.p[2]) / 2, (r.p[1] + r.p[3]) / 2, dx / l, dy / l, l / 2 + 260, 55]); }
+    for (const s of SIM.ramps.sites) if (Math.abs(s.x - c[0]) < 900 && Math.abs(s.y - c[1]) < 900) { const m = s.at(0, -8); skip.push([m[0], m[1], s.e[0], s.e[1], s.L / 2 + 12, s.D / 2 + 32]); const p = [(s.front[0] + s.join.x) / 2, (s.front[1] + s.join.y) / 2], dx = s.join.x - s.front[0], dy = s.join.y - s.front[1], l = Math.hypot(dx, dy) || 1; skip.push([p[0], p[1], dx / l, dy / l, l / 2, s.hw + 8]); }
+    const az = SIM.here.key === 'az', high = az && SIM.data.ground(c[0], c[1]) > 1850;
+    try { const g = await U.work('trees', [px, 256, { proj: SIM.homes.proj(), z: Z, i, j, x: c[0], y: c[1], cell: SIM.gl.caps.small ? 5.6 : 5, az, high, north: az ? 0 : clamp((lat - 43.6) * 0.11, 0, 0.32), skip }], [px.buffer]); if (tiles.get(k) !== t || SIM.sim.lost) return; t.raw = new Uint8Array(g.inst); t.m = g.n; wet(t); t.st = 'ok'; upload(t); }
+    catch (e) { tiles.delete(k); console.warn('trees', k, e); }
+  };
+  /* Dark water can look like a wood. */
+  function wet(t) { const s = new Int16Array(t.raw.buffer), o = []; for (let i = 0; i < t.m; i++) if (!SIM.data.wet(t.x + s[i * 6] / 16, t.y + s[i * 6 + 1] / 16)) o.push(i); keep(t, o); }
+  function keep(t, o) { if (o.length === t.m) return; const a = new Uint8Array(o.length * 12); o.forEach((i, n) => a.set(t.raw.subarray(i * 12, i * 12 + 12), n * 12)); t.raw = a; t.m = o.length; }
+  /* Once the buildings here are known: no trunk inside a house, and crowns drawn in where they would swallow one. */
+  function trim(t, q) { const s = new Int16Array(t.raw.buffer), o = []; for (let i = 0; i < t.m; i++) { const g = SIM.homes.gap(q, t.x + s[i * 6] / 16, t.y + s[i * 6 + 1] / 16), r = t.raw[i * 12 + 4] / 16; if (g < 0.7) continue; if (r > g + 1.5) t.raw[i * 12 + 4] = Math.max(20, (g + 1.5) * 16); o.push(i); } keep(t, o); t.cut = true; upload(t); }
+
+  const link = (b, shape) => { const gl = SIM.gl.gl, v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, shape.b); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 28, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 16); gl.bindBuffer(gl.ARRAY_BUFFER, b); aim(0); gl.bindVertexArray(null); return v; };
+  const aim = (at) => { const gl = SIM.gl.gl; for (const [l, n, ty, norm, o] of [[2, 2, gl.SHORT, false, 0], [3, 4, gl.UNSIGNED_BYTE, false, 4], [4, 4, gl.UNSIGNED_BYTE, true, 8]]) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, ty, norm, 12, at + o); gl.vertexAttribDivisor(l, 1); } };
+  function upload(t) { const gl = SIM.gl.gl; if (!P) setup(); free(t); if (!t.m) return; t.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, t.buf); gl.bufferData(gl.ARRAY_BUFFER, t.raw, gl.STATIC_DRAW); t.va = link(t.buf, near); t.vb = link(t.buf, far); }
+
+  /* A tree to stand beside: a trunk that forks into limbs and twigs, and tufts of leaves (or, in winter, a haze of twigs) at their ends.
+     Grown once, 13 m tall and 9 m across, then stretched and turned for every tree. Corners: place in the tree; 1 for leaves, 2 + thickness (m) for wood. */
+  function grow(fine) {
+    const o = [], r = SIM.noise.rng(29), S = [4.5, 4.5, 13], ends = [], tube = (a, b, ra, rb) => {
+      const d = V3.norm(V3.sub(b, a)), s = V3.norm(Math.abs(d[2]) > 0.95 ? [1, 0, 0] : V3.cross(d, [0, 0, 1])), w = V3.cross(s, d), v = (p, q, k) => { const g = k / 3 * 6.28318, m = V3.add(V3.scale(s, Math.cos(g)), V3.scale(w, Math.sin(g))); o.push(p[0] / S[0], p[1] / S[1], p[2] / S[2], 2 + q, ...m); }; for (let k = 0; k < 3; k++) { v(a, ra, k); v(a, ra, k + 1); v(b, rb, k + 1); v(a, ra, k); v(b, rb, k + 1); v(b, rb, k); } };
+    const limb = (p, az, el, len, rad, lvl) => { const d = [Math.sin(az) * Math.cos(el), Math.cos(az) * Math.cos(el), Math.sin(el)], q = V3.add(p, V3.scale(d, len)), e = V3.sub(q, [0, 0, 7.9]), k = Math.hypot(e[0] / 4.3, e[1] / 4.3, e[2] / 4.9); if (k > 1) { q[0] = e[0] / k; q[1] = e[1] / k; q[2] = 7.9 + e[2] / k; } tube(p, q, rad, rad * 0.55); if (lvl === 1) ends.push(q); if (lvl >= (fine ? 2 : 1)) return; for (let i = 0; i < 3; i++) limb(V3.add(p, V3.scale(V3.sub(q, p), 0.62 + 0.19 * i)), az + (i - 1) * 1.05 + (r() - 0.5) * 0.7, clamp(el + (r() - 0.35) * 0.7, 0.05, 1.45), len * (0.56 + r() * 0.16), rad * 0.42, lvl + 1); };
+    tube([0, 0, -0.4], [0.10, 0.05, 3.4], 0.25, 0.19); tube([0.10, 0.05, 3.4], [-0.06, 0.12, 6.6], 0.19, 0.11); for (let i = 0; i < 5; i++) limb([0.05, 0.05, 2.6 + i * 0.75], i * 2.4 + r() * 0.5, 0.45 + i * 0.13, 4.6 - i * 0.35, 0.115 - i * 0.008, 0); limb([-0.06, 0.12, 6.4], 1.0, 1.25, 4.4, 0.10, 0);
+    const N = fine ? 6 : 5; for (const e of ends) { const q = 1.45 + r() * 0.75, v = (k, z, g) => { const c = Math.cos(g), s = Math.sin(g), p = [e[0] + c * k * q, e[1] + s * k * q, e[2] + z * q]; o.push(p[0] / S[0], p[1] / S[1], p[2] / S[2], 1, ...V3.norm([c * k + e[0] * 0.10, s * k + e[1] * 0.10, z + (e[2] - 7) * 0.08])); }; for (let i = 0; i < N; i++) { const g = i / N * 6.28318, h = (i + 1) / N * 6.28318; const m = (g + h) / 2, a = [0.66, 0.60], b = [1, 0.0], c = [0.62, -0.52]; v(0, 0.86, 0); v(...a, g); v(...a, h); v(...a, g); v(...b, m - 0.52); v(...b, m + 0.52); v(...a, g); v(...b, m + 0.52); v(...a, h); v(...c, g); v(...b, m - 0.52); v(...b, m + 0.52); v(...c, g); v(...b, m + 0.52); v(...c, h); } }
+    return { b: SIM.gl.buffer(new Float32Array(o)), n: o.length / 7 };
+  }
+
+  function setup() {
+    const G = SIM.gl, a = SIM.town.crown(), b = [], N = 5, v = (r, z, g) => { const c = Math.cos(g), s = Math.sin(g); b.push(c * r, s * r, z, 1, ...V3.norm([c * r, s * r, (z - 0.45) * 1.4])); }; for (let i = 0; i < N; i++) { const g = i / N * 6.28318, h = (i + 1) / N * 6.28318; v(0, 1, 0); v(1, 0.48, g); v(1, 0.48, h); v(1, 0.48, g); v(0, 0, 0); v(1, 0.48, h); }
+    near = { b: G.buffer(a), n: a.length / 7 }; far = { b: G.buffer(new Float32Array(b)), n: b.length / 7 }; close.shape = grow(!G.caps.small); close.buf = G.buffer(new Uint8Array(close.max * 12), G.gl.ARRAY_BUFFER, G.gl.DYNAMIC_DRAW); close.va = link(close.buf, close.shape);
+    P = G.program(`#version 300 es
+precision highp float; precision highp int;
+layout(location=0) in vec4 aV; layout(location=1) in vec3 aN; layout(location=2) in vec2 aP; layout(location=3) in vec4 aQ; layout(location=4) in vec4 aC;   // the shape; place (1/16 m); radius, height, seed, needles; colour in the photograph
+uniform mat4 uVP; uniform vec2 uO; uniform vec3 uOE; uniform vec4 uR; ${G.COMMON}${G.RTE}${G.SEASON}   // uR: growth, where they end, brightness, trees nearer than this (or, when negative, farther) are drawn another way
+out vec3 vWP, vN, vC, vP; flat out vec4 vF;   // vP: place in the tree, m; vF: bare, seed, wood, needles
+vec3 lin(vec3 c){ return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
+void main(){
+  vec2 c = aP / 16.0; float d = length(uOE.xy + c), seed = aQ.z / 255.0, up = uR.x * (1.0 - smoothstep(uR.y * (0.74 + 0.16 * seed), uR.y, d)); bool pine = aQ.w > 0.5, wood = aV.w > 1.5; vF = vec4(0.0); vN = aN; vC = vP = vWP = vec3(0.0);
+  if (up < 0.03 || (uR.w > 0.0 && !pine && d < uR.w)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  float r = aQ.x / 16.0, h = aQ.y / 8.0; vec3 v = aV.xyz, n = aN; if (pine) { float z = v.z; v.xy *= z > 0.6 ? 0.66 : z > 0.2 ? 1.0 : 0.6; v.z = z > 0.9 ? 1.0 : z > 0.6 ? 0.54 : z > 0.2 ? 0.13 : 0.10; n = normalize(vec3(n.xy * 1.6, 0.42)); }
+  float a = seed * 40.0, s = sin(a), k = cos(a); v.xy = vec2(v.x * k - v.y * s, v.x * s + v.y * k); n.xy = vec2(n.x * k - n.y * s, n.x * s + n.y * k); vec3 p = vec3(v.xy * r, v.z * h) * up; if (wood) p += n * (aV.w - 2.0) * h / 13.0;
+  vec3 col = aC.rgb * (0.90 + 0.22 * fract(seed * 7.0)); float bare = 0.0; if (!pine) { bare = uSn.x * (1.0 - evergreen(col) * 0.5); col = season(col, 1.0, seed); col = mix(col, vec3(dot(col, vec3(0.30, 0.59, 0.11))), 0.15); }
+  vC = wood ? mix(vec3(0.105, 0.088, 0.070), vec3(0.150, 0.140, 0.125), fract(seed * 5.0)) : lin(clamp(col * mix(1.10, 1.0, bare), 0.0, 1.0)) * vec3(0.450, 0.474, 0.455) * uR.z; vF = vec4(bare, seed, wood ? 1.0 : 0.0, pine ? 1.0 : 0.0);
+  vN = n; vP = p; vWP = vec3(uO + c + p.xy, (terrainH(uO + c) + p.z) * uZS); gl_Position = uVP * vec4(uOE.xy + c + p.xy, vWP.z - uEye.z, 1.0);
+}`, `#version 300 es
+precision highp float;
+${G.COMMON}${G.AIR}${SIM.field.LIT}${G.SEASON}
+uniform vec3 uEye; uniform vec3 uK; in vec3 vWP, vN, vC, vP; flat in vec4 vF; out vec4 o;   // uK: street light, metres a pixel covers at one metre, close up
+float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+void main(){
+  vec3 e = uEye - vWP, v = normalize(e), n = normalize(vN); float px = length(e) * uK.y, up = n.z, rough = 0.0; if (dot(n, v) < 0.0 && vF.z < 0.5) n = -n;
+  if (vF.z < 0.5) {
+    float cs = exp2(ceil(log2(max(px * 1.3, 0.035)))), g = atan(vP.y, vP.x), R = max(length(vP.xy), 0.6), i = floor(g * R / cs), c = h21(vec2(i, floor(vP.z / (cs * 5.0) + 7.0 * h21(vec2(i, vF.y))))), rim = abs(dot(n, v));
+    if (vF.x > 0.5) { if (c > mix(0.40, 0.17, uK.z) * (0.7 + 0.6 * rim)) discard; }                       // no leaves: strokes of twigs, and the limbs show through
+    else if (vF.w > 0.5) { float t = fract(vP.z / 1.1 + 0.2 * h21(vec2(i, 3.0))); rough = t; if (rim < 0.42 * t * (0.6 + 0.8 * c)) discard; }   // needles, in tiers
+    else { float f = exp2(ceil(log2(max(px * 1.6, 0.09)))), q = h21(floor(vec2(g * R, vP.z) / f)); rough = q; if (rim < 0.34 * q + 0.12 * uK.z) discard; }                                        // a leafy edge
+  }
+  vec3 alb = vC * (1.0 - 0.30 * rough); if (uSn.z > 0.01) alb = snowy(alb, uSn.z * (vF.w > 0.5 ? 0.85 : 0.45), vF.y, 0.0, up + 0.25);
+  float sun = sunAt(vWP.xy), nl = max(dot(n, uSunD), 0.0) * sun, wrap = max((dot(n, uSunD) + 0.55) / 1.55, 0.0) * sun + 0.35 * pow(max(dot(-v, uSunD), 0.0), 4.0) * sun, ao = mix(0.60, 1.0, smoothstep(0.0, 5.0, vP.z));
+  vec3 L = alb * (uSunE * mix(wrap * 0.92, nl, vF.z) + (uAmbU * (0.5 + 0.5 * n.z) + uAmbD * (0.5 - 0.5 * n.z)) * ao) / PI;
+  L += alb * vec3(1.0, 0.78, 0.54) * uK.x * (0.55 + 0.45 * abs(n.z)) * mix(1.0, 0.45, smoothstep(2.0, 9.0, vP.z)) * 0.42 / uAirM.w;
+  o = vec4(finish(aerial(L, vWP, uEye, uZS)), 1.0);
+}`, 'groves');
+  }
+
+  V.tick = (at, calm) => {
+    if (!tiles.size) return; const R = V.radius(), a = U.affine(at.x, at.y, Z), m = 1 / Math.hypot(a[0], a[1]), t = U.tile(at.x, at.y, Z); let done = 0;
+    for (const [k, q] of tiles) { if (Math.hypot(q.i + 0.5 - t[0], q.j + 0.5 - t[1]) * m > Math.max(R * 1.5, 1500) + 900 && q.st === 'ok') { free(q); tiles.delete(k); continue; } if (q.st === 'ok' && !q.cut && done < 2) { const h = SIM.homes.tiles.get((q.i >> 1) + '/' + (q.j >> 1)); if (h && h.st === 'ok') { trim(q, h); done++; } } }
+  };
+  V.frame = (dt) => { for (const q of tiles.values()) if (q.st === 'ok' && q.up < 1) q.up = Math.min(1, q.up + dt * 1.2); };
+  V.busy = () => [...tiles.values()].some((q) => q.st === 'busy');
+  V.draw = (S) => {
+    V.n = 0; if (!P || S.look !== 'photo' || S.far || !S.q.town || !SIM.photos.on()) return; const R = V.radius(), gl = SIM.gl.gl, G = SIM.gl, u = P.u, K = SIM.sky, m = S.vp, agl = S.eye[2] / S.zs - SIM.data.ground(S.eye[0], S.eye[1]); if (agl > R) return;
+    const planes = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([sx, sy]) => { const p = [0, 1, 2, 3].map((c) => m[c * 4 + 3] + sx * m[c * 4] + sy * m[c * 4 + 1]), l = Math.hypot(p[0], p[1], p[2]); return p.map((v) => v / l); }), mid = G.caps.small ? 230 : 520, by = agl < 160 ? (G.caps.small ? 95 : 170) : 0, mpp = 2 * S.tan[1] / S.viewport[1], got = [], I = S.inset.h, b = S.lay.base, w = SIM.terrain.white();
+    G.setCommon(P, S); G.bind(3, b.shade || w, u.uSB); G.bind(4, I && I.shade ? I.shade : b.shade || w, u.uSI); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
+    for (const q of tiles.values()) {
+      if (q.st !== 'ok' || !q.m || !q.up) continue; const d = Math.hypot(q.x - S.eye[0], q.y - S.eye[1]) - 330, z = SIM.data.ground(q.x, q.y) * S.zs; if (d > R || planes.some((p) => p[0] * q.x + p[1] * q.y + p[2] * z + p[3] < -345)) continue;
+      const e = q.up, s = d < mid, n = s ? q.m : Math.ceil(q.m * lerp(1, 0.62, clamp((d - mid) / (R - mid), 0, 1))), set = () => { gl.uniform2f(u.uO, q.x, q.y); gl.uniform3f(u.uOE, q.x - S.eye32[0], q.y - S.eye32[1], 0); }; set(); gl.uniform4f(u.uR, e * e * (3 - 2 * e), R, SIM.here.look.bright || 1, by); gl.uniform3f(u.uK, K.night * SIM.data.landAt(q.x, q.y, 0), mpp, 0); if (by && d < by) got.push([q, set]);
+      gl.bindVertexArray(s ? q.va : q.vb); gl.drawArraysInstanced(gl.TRIANGLES, 0, s ? near.n : far.n, n); V.n += n;
+    }
+    // the ones beside you, picked out one by one
+    if (got.length) {
+      const list = []; let k = 0; const all = new Uint8Array(close.max * 12); for (const [q, set] of got) { const s16 = new Int16Array(q.raw.buffer), ex = (S.eye[0] - q.x) * 16, ey = (S.eye[1] - q.y) * 16, lim = by * 16, from = k; for (let i = 0; i < q.m && k < close.max; i++) { const dx = s16[i * 6] - ex, dy = s16[i * 6 + 1] - ey; if (Math.abs(dx) < lim && Math.abs(dy) < lim && dx * dx + dy * dy < lim * lim && !q.raw[i * 12 + 7]) { all.set(q.raw.subarray(i * 12, i * 12 + 12), k * 12); k++; } } if (k > from) list.push([set, from, k - from, q]); }
+      if (k) { gl.bindVertexArray(close.va); gl.bindBuffer(gl.ARRAY_BUFFER, close.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, all.subarray(0, k * 12)); for (const [set, from, n, q] of list) { set(); gl.uniform4f(u.uR, q.up, R, SIM.here.look.bright || 1, 0); gl.uniform3f(u.uK, K.night * SIM.data.landAt(q.x, q.y, 0), mpp, 1); aim(from * 12); gl.drawArraysInstanced(gl.TRIANGLES, 0, close.shape.n, n); } V.n += k; }
+    }
+    gl.bindVertexArray(null);
+  };
+  V.tiles = tiles;
+  return V;
 })();
 </script>
 <script>
@@ -6360,7 +7007,7 @@ SIM.sim = (() => {
   sim.clock = (now) => { if (!sim.live) return; const n = SIM.sky.now(); SIM.sky.doy = n.doy; if (now || Math.abs(n.hour - SIM.scene.S.hour) > 0.012) SIM.ui.setHour(n.hour, true); };
 
   /* ---------------- frame ---------------- */
-  let lastT = 0, tAware = 0, tText = 0, tMap = 0, tLoad = 0;
+  let lastT = 0, tAware = 0, tText = 0, tMap = 0, tLoad = 0, tLive = 0;
   sim.frame = (dtReal, now) => {
     const ac = sim.ac, U = SIM.ui, Tv = SIM.travel, busy = Tv.step(dtReal);
     if (busy) { sim.time += Tv.dash || Tv.exp ? 0 : dtReal; U.readStick(dtReal); if ((Tv.dash || Tv.exp) && U.stick.active) { Tv.stop(true); ac.holdAlt = ac.z; sim.rush = 0; } }
@@ -6371,7 +7018,7 @@ SIM.sim = (() => {
       for (let i = 0; i < n; i++) { Fl.step(ac, sim.ctl, dt / n, sim.magVar); if (ac.event) break; }
       sim.time += dt; if (Math.abs(sim.ctl.thr - was) > 0.002) U.drawThrottle(); events();
     } else sim.time += dtReal;
-    SIM.wx.frame(dtReal);
+    SIM.wx.frame(dtReal); SIM.photos.frame(dtReal); SIM.homes.frame(dtReal); SIM.groves.frame(dtReal);
     sim.magVar = sim.varAt(ac.x, ac.y);
     sim.hdgMag = wrap360(ac.psi * R2D + SIM.proj.conv(ac.x, ac.y) - sim.magVar);
     const rangeK = camera(dtReal);
@@ -6380,6 +7027,7 @@ SIM.sim = (() => {
     SIM.hud.gliding = !!Tv.g; if (SIM.ground.on) { ov.clearRect(0, 0, U.w, U.h); SIM.ground.draw(ov, U.w, U.h); } else SIM.hud.drawLabels(ov, U.w, U.h, U.odpr, ac, rangeK);
     if (now - tAware > 240) { tAware = now; SIM.aware.update(ac, sim.magVar); slow(); if (sim.view !== 'overview') { const [px, pw, ph] = U.ctx2('pf'); SIM.hud.drawProfile(px, pw, ph, ac, SIM.aware.now); } }
     if (now - tText > 95) { SIM.ground.tick(Math.min((now - tText) / 1000, 0.5) * (sim.paused ? 0 : 1)); tText = now; U.updateText(); }
+    if (now - tLive > 220) { tLive = now; SIM.live.tick(); }
     if (now - tLoad > 500) { tLoad = now; sim.clock(); SIM.wx.tick(); const S = SIM.scene.S; L.tick(S.far ? S.target[0] : ac.x, S.far ? S.target[1] : ac.y); }
     if (now - tMap > 160) {
       tMap = now; const [mx, mw, mh] = U.ctx2('mm'), far = sim.view === 'overview' || Tv.g, p = Tv.g ? Tv.g.now : null;

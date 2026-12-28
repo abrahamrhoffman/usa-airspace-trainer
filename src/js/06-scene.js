@@ -87,7 +87,7 @@ void main(){
     SIM.gl.bind(3, C.cover(), u.uCov); gl.uniform4f(u.uCi, S.far ? 0 : C.now.high, C.drift[0] / 9e5, C.drift[1] / 9e5, SIM.sky.night); gl.uniform1f(u.uZS, S.zs); gl.uniform1f(u.uEyeZ, S.eye[2]);
     { const K = SIM.sky, m = K.moon, v = Math.max(0, 1 - K.over * 1.1); gl.uniform4f(u.uMoon, m.dir[0], m.dir[1], m.dir[2], photo && m.el > -0.01 ? lerp(0.030, 0.0042, K.night) * v : 0); gl.uniform3fv(u.uSunS, K.sunEl > -0.02 ? K.E0.map((q) => q * (K.sunEl > -0.105 ? K.thru : 0)) : [0, 0, 0]); } SIM.gl.fullTri();
     C.stars(S);
-    SIM.terrain.draw(S); SIM.ships.draw(S); SIM.town.draw(S); SIM.field.draw(S); SIM.ramps.draw(S); if (mode !== 'overview') SIM.airplane.groundShadow(S, ac);
+    SIM.terrain.draw(S); SIM.ships.draw(S); SIM.town.draw(S); SIM.homes.draw(S); SIM.groves.draw(S); SIM.field.draw(S); SIM.ramps.draw(S); if (mode !== 'overview') SIM.airplane.groundShadow(S, ac);
     C.compose(S); if (mode === 'cockpit') SIM.precip.draw(S, dt || 0.016);
     // base-map lines: all of them on the chart, only state borders over the imagery
     if (mode !== 'walk') { SIM.lines.begin(S);

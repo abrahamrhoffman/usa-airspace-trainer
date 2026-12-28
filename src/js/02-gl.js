@@ -156,6 +156,30 @@ void nudge(inout vec4 c, float k){ c.z -= 2.0 * uNear * k; }
 uniform vec3 uEye; uniform vec3 uHaze; uniform float uVis;
 vec3 haze(vec3 c, vec3 wp){ float d = distance(wp, uEye); return mix(c, uHaze, 1.0 - exp(-d / uVis)); }
 `;
+  /* Aerial photographs over the satellite picture: up to four squares of tiles, each sharper and smaller than the one below it (0639-photos.js). */
+  G.PHOTO = `
+uniform int uPn; uniform highp vec4 uPa[4], uPo[4], uPk[4], uPf[4], uPw[64];   // how many; tiles per metre; place and tile of the origin; window corner, tiles a side, strength; edge softness, tone matching, level of its average; each tile's own strength
+vec2 phAt(int i, vec2 q){ vec2 d = q - uPo[i].xy; return vec2(dot(uPa[i].xy, d), dot(uPa[i].zw, d)) + uPo[i].zw; }
+float phHas(int i, vec2 t){
+  vec2 a = t - uPk[i].xy, b = uPk[i].xy + uPk[i].z - t; float m = min(min(a.x, a.y), min(b.x, b.y)); if (m <= 0.0) return 0.0;
+  int K = int(uPk[i].z); ivec2 c = ivec2(floor(t)) & (K - 1); int n = i * 64 + c.y * K + c.x; return clamp(m / uPf[i].x, 0.0, 1.0) * uPw[n >> 2][n & 3] * uPk[i].w;
+}
+/* How much of the ground here is a photograph. */
+float photoW(vec2 q){ float k = 1.0; for (int i = 0; i < uPn; i++) k *= 1.0 - phHas(i, phAt(i, q)); return 1.0 - k; }
+`;
+  G.PHOTOS = `
+uniform highp sampler2DArray uPh;
+/* Lay them over colour c. sat: the satellite's own average around here; every photograph is brought to that tone, so seams and different years do not show. */
+vec3 photoLay(vec2 q, vec2 dx, vec2 dy, vec3 c, vec3 sat){
+  for (int i = 0; i < uPn; i++) {
+    vec2 t = phAt(i, q); float w = phHas(i, t); if (w <= 0.0) continue; float K = uPk[i].z; vec3 at = vec3(t / K, float(i));
+    vec3 s = textureGrad(uPh, at, vec2(dot(uPa[i].xy, dx), dot(uPa[i].zw, dx)) / K, vec2(dot(uPa[i].xy, dy), dot(uPa[i].zw, dy)) / K).rgb;
+    if (uPf[i].y > 0.0 && sat.r >= 0.0) s = clamp(s * mix(vec3(1.0), clamp((sat + 0.03) / (textureLod(uPh, at, uPf[i].z).rgb + 0.03), 0.62, 1.6), uPf[i].y), 0.0, 1.0);
+    c = mix(c, s, w);
+  }
+  return c;
+}
+`;
   /* Light and air for lit surfaces. */
   G.AIR = `
 uniform sampler2D uSky;        // sky radiance: x = azimuth from the sun (0..180), y = sqrt(elevation / 90); a = sun-glow strength

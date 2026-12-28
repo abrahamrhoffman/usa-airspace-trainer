@@ -50,10 +50,10 @@ float shore(float s){ return clamp((s - 0.502) / max(fwidth(s), 0.004) + 0.5, 0.
 
   const PHOTO = (K) => `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DArray;
-${SIM.gl.COMMON}${SIM.gl.AIR}${SIM.gl.MILE}${SIM.gl.SEASON}${MAPS}${CONTOUR(K)}
+${SIM.gl.COMMON}${SIM.gl.AIR}${SIM.gl.MILE}${SIM.gl.SEASON}${SIM.gl.PHOTO}${SIM.gl.PHOTOS}${MAPS}${CONTOUR(K)}
 uniform vec3 uEye;
-uniform sampler2D uCA, uC1, uC2, uCK;           // satellite colour: state, two regional close-ups, one airport from an aerial photograph
-uniform vec4 uCAg, uC1g, uC2g, uCKg, uC1b, uC2b, uCKb; uniform vec3 uCs;
+uniform sampler2D uCA, uC1, uC2;                // satellite colour: state, two regional close-ups
+uniform vec4 uCAg, uC1g, uC2g, uC1b, uC2b; uniform vec2 uCs;
 uniform sampler2D uSB, uSI;                     // sun visibility: state, active inset
 uniform highp sampler2DArray uPat3;              // close-up patterns: 0 suburb + street lights, 1 meadow + rock, 2 woods + crop rows, 3 parcels, 4 farmland + kind of field
 uniform sampler2D uCov; uniform vec4 uCl;       // cloud cover map; shade depth, base height, drift x, y
@@ -72,7 +72,7 @@ void main(){
   float steep = smoothstep(0.93, 0.72, nT.z);
 
   // ---- where this point sits on the square-mile survey grid (set to the real mile roads), turned and mirrored from mile to mile
-  float w1 = boxW(q, uC1b, 2600.0) * uCs.x, w2 = boxW(q, uC2b, 2600.0) * uCs.y, wk = boxW(q, uCKb, 420.0) * uCs.z;
+  float w1 = boxW(q, uC1b, 2600.0) * uCs.x, w2 = boxW(q, uC2b, 2600.0) * uCs.y, wk = photoW(q); vec2 qx = dFdx(q), qy = dFdy(q);
   vec2 mi = vec2(dot(q - uMisc.xy, uRot), dot(q - uMisc.xy, vec2(-uRot.y, uRot.x))) / 1609.344, id = floor(mi), f = fract(mi), gx = dFdx(mi), gy = dFdy(mi);
   uint mb = mileBits(id); bool fx = (mb & 1u) != 0u, fy = (mb & 2u) != 0u, sw = (mb & 4u) != 0u;
   if (fx) f.x = 1.0 - f.x; if (fy) f.y = 1.0 - f.y; if (sw) { f = f.yx; gx = gx.yx; gy = gy.yx; }
@@ -92,7 +92,7 @@ void main(){
     c = clamp(c + (c - soft) * 0.85 * max(w1, w2) * (1.0 - wat), 0.0, 1.0); c = max(c, soft * 0.66 * snap); c = mix(c, mix(soft, vec3(dot(soft, vec3(0.30, 0.59, 0.11))), 0.55), road * 0.75 * max(w1, w2));
   }
   c *= 1.0 + tint * 0.34;
-  if (wk > 0.0) c = mix(c, texture(uCK, (q - uCKg.xy) * uCKg.zw).rgb, wk);
+  if (wk > 0.0) c = photoLay(q, qx, qy, c, w1 > 0.5 && w1 >= w2 ? textureLod(uC1, t1, 3.6).rgb : w2 > 0.5 ? textureLod(uC2, t2, 3.6).rgb : textureLod(uCA, ta, 1.6).rgb);
   float fine = max(w1, w2);
   ${K.glsl.canopy || ''}
   float sNoise = textureLod(uCov, q / 610.0, 0.0).g * 0.5 + textureLod(uCov, q / 97.0, 0.0).b * 0.5; if (uSn.x + uSn.y > 0.0) c = mix(season(c, tree, sNoise), c, wat);
@@ -112,7 +112,7 @@ void main(){
   if (uSn.x > 0.0) pat = mix(pat, vec3(dot(pat, vec3(0.30, 0.59, 0.11))), uSn.x * 0.8 * (1.0 - 0.6 * urb));   // the tufts and crops are not green out of season
   c *= mix(vec3(1.0), pat, uOpt.y * (1.0 - wk) * (1.0 - wat));
   float close = smoothstep(700.0, 40.0, dist) * uOpt.y * (1.0 - wat);                              // grit and grass right under the wheels
-  if (close > 0.0) { vec2 mq = q / 37.0; vec3 g1 = textureGrad(uPat3, vec3(mq, 1.0), dFdx(q) / 37.0, dFdy(q) / 37.0).rgb, g2 = textureGrad(uPat3, vec3(rq / 163.0, 1.0), dFdx(rq) / 163.0, dFdy(rq) / 163.0).rgb, gg = g1 * g2 * 4.0; gg = mix(gg, vec3(dot(gg, vec3(0.30, 0.59, 0.11))), uSn.x * 0.8); c *= mix(vec3(1.0), gg, close * 0.85); }
+  if (close > 0.0) { vec2 mq = q / 37.0; vec3 g1 = textureGrad(uPat3, vec3(mq, 1.0), dFdx(q) / 37.0, dFdy(q) / 37.0).rgb, g2 = textureGrad(uPat3, vec3(rq / 163.0, 1.0), dFdx(rq) / 163.0, dFdy(rq) / 163.0).rgb, gg = g1 * g2 * 4.0; gg = mix(gg, vec3(dot(gg, vec3(0.30, 0.59, 0.11))), uSn.x * 0.8); c *= mix(vec3(1.0), gg, close * (0.85 - 0.5 * wk)); }
   vec3 alb = toLin(clamp(c, 0.0, 1.0)) * vec3(0.450, 0.474, 0.455) * mix(${fl(K.bright)}, 1.0, wat);
 ${K.glsl.rock || ''}
   // ---- light. The photographs already hold mid-morning shading, so divide that out before applying today's sun
@@ -301,7 +301,7 @@ void main(){ ivec2 q = ivec2(gl_FragCoord.xy); float d = dec(texelFetch(uT, q, 0
     if (l) { del(l.tex); del(l.norm); del(l.shade); if (l.water) del(l.water.tex); delete S.lay[name]; } if (c) { del(c.tex); delete S.col[name]; }
   };
   T.inUse = (S, name) => (S.inset.h && S.inset.h.name === name) || S.pair.some((c) => c && c.name === name);
-  T.addColour = (S, name, bitmap) => { const m = SIM.data.world.terrain.col[name]; S.col[name] = { tex: SIM.gl.photoTex(bitmap), g: gridOf(m), box: boxOf(m), born: performance.now(), name }; if (bitmap.close) bitmap.close(); };
+  T.addColour = (S, name, bitmap) => { const m = SIM.data.world.terrain.col[name]; S.col[name] = { tex: name === SIM.here.aerial ? SIM.photos.pack(bitmap) : SIM.gl.photoTex(bitmap), g: gridOf(m), box: boxOf(m), born: performance.now(), name }; if (bitmap.close) bitmap.close(); };
   T.addLand = (S, name, rgba, m) => { S['k_' + name] = { tex: SIM.gl.byteTex(rgba, m.w, m.h, 4), g: gridOf(m), box: boxOf(m) }; };
   T.addWater = (S, name, bytes, m) => { S.lay[name].water = { tex: SIM.gl.byteTex(bytes, m.w, m.h, 1), g: gridOf(m) }; };
 
@@ -364,10 +364,10 @@ void main(){ ivec2 q = ivec2(gl_FragCoord.xy); float d = dec(texelFetch(uT, q, 0
     if (!T.snow) T.snow = G.byteTex(new Uint8Array([0]), 1, 1, 1); { const w = SIM.wx.snow; if (w.map && !w.tex) w.tex = G.byteTex(w.map, w.w, w.h, 1); G.bind(16, w.tex || T.snow, u.uSnT); }
     gl.uniform2f(u.uKs, S.k_home ? 1 : 0, I && I.water ? 1 : 0); gl.uniform2f(u.uOpt, S.opts.contours[S.look] ? 1 : 0, S.det3 ? S.q.pattern : 0);
     if (isPhoto) {
-      const [a, b] = S.pair, A = S.col.st, C = SIM.clouds, shot = S.col[SIM.here.aerial];
-      G.bind(8, A.tex, u.uCA); G.bind(9, a ? a.tex : grey1, u.uC1); G.bind(10, b ? b.tex : grey1, u.uC2); G.bind(11, shot ? shot.tex : grey1, u.uCK);
-      gl.uniform4fv(u.uCAg, A.g); gl.uniform4fv(u.uC1g, a ? a.g : noneG); gl.uniform4fv(u.uC2g, b ? b.g : noneG); gl.uniform4fv(u.uCKg, shot ? shot.g : noneG);
-      gl.uniform4fv(u.uC1b, a ? a.box : none); gl.uniform4fv(u.uC2b, b ? b.box : none); gl.uniform4fv(u.uCKb, shot ? shot.box : none); gl.uniform3f(u.uCs, S.pairW[0], S.pairW[1], shot ? shot.w || 0 : 0);
+      const [a, b] = S.pair, A = S.col.st, C = SIM.clouds;
+      G.bind(8, A.tex, u.uCA); G.bind(9, a ? a.tex : grey1, u.uC1); G.bind(10, b ? b.tex : grey1, u.uC2); SIM.photos.uniforms(pr, 11);
+      gl.uniform4fv(u.uCAg, A.g); gl.uniform4fv(u.uC1g, a ? a.g : noneG); gl.uniform4fv(u.uC2g, b ? b.g : noneG);
+      gl.uniform4fv(u.uC1b, a ? a.box : none); gl.uniform4fv(u.uC2b, b ? b.box : none); gl.uniform2f(u.uCs, S.pairW[0], S.pairW[1]);
       G.bind(12, base.shade || white1, u.uSB); G.bind(13, I && I.shade ? I.shade : base.shade || white1, u.uSI);
       G.bind(14, S.det3 || grey3, u.uPat3, gl.TEXTURE_2D_ARRAY); G.bind(15, C.cover(), u.uCov);
       gl.uniform4f(u.uCl, C.shade(), C.base(), C.drift[0], C.drift[1]); gl.uniform4f(u.uMisc, S.survey[0], S.survey[1], SIM.sky.night, (SIM.sim ? SIM.sim.time : 0) % 3600); gl.uniform2f(u.uRot, S.rot[0], S.rot[1]);

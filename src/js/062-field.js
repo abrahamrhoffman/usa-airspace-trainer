@@ -96,9 +96,9 @@ void main(){ float r = length(gl_PointCoord - 0.5) * 2.0, c = smoothstep(0.55, 0
   const BVS = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec4 aU; layout(location=3) in vec2 aB;   // position (height above ground), normal + seed, wall coordinates + total height + material, base point
-uniform mat4 uVP; ${SIM.gl.COMMON}${SIM.gl.RTE}
+uniform mat4 uVP; uniform vec3 uReal; ${SIM.gl.COMMON}${SIM.gl.RTE}
 out vec3 vWP, vN; out vec4 vU; flat out float vS;
-void main(){ vWP = vec3(aP.xy, (terrainH(aB) + aP.z) * uZS); vN = aN.xyz; vS = aN.w; vU = aU; gl_Position = toClip(uVP, vWP); }`;
+void main(){ vWP = vec3(aP.xy, (terrainH(aB) + aP.z) * uZS); vN = aN.xyz; vS = aN.w; vU = aU; gl_Position = toClip(uVP, vWP); if (aU.w > 9.5) { vU.w -= 10.0; if (distance(aB, uReal.xy) < uReal.z) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); } }`;   // ordinary buildings (10 added to the material) make way for the real ones
   const BFS = `#version 300 es
 precision highp float;
 ${SIM.gl.COMMON}${SIM.gl.AIR}${LIT}
@@ -129,8 +129,8 @@ void main(){
   F.SHADOW_FS = `#version 300 es
 precision highp float; uniform vec4 uDark; out vec4 o; void main(){ o = uDark; }`;
   const SVS = `#version 300 es
-precision highp float; layout(location=0) in vec3 aP; layout(location=3) in vec2 aB; uniform mat4 uVP; uniform vec3 uSunD; ${SIM.gl.COMMON}${SIM.gl.RTE}
-void main(){ float g = terrainH(aB); vec2 p = aP.xy - uSunD.xy / max(uSunD.z, 0.08) * aP.z; gl_Position = toClip(uVP, vec3(p, g * uZS + 0.4)); nudge(gl_Position, 0.0022); }`;
+precision highp float; layout(location=0) in vec3 aP; layout(location=2) in vec4 aU; layout(location=3) in vec2 aB; uniform mat4 uVP; uniform vec3 uSunD, uReal; ${SIM.gl.COMMON}${SIM.gl.RTE}
+void main(){ float g = terrainH(aB); vec2 p = aP.xy - uSunD.xy / max(uSunD.z, 0.08) * aP.z; gl_Position = toClip(uVP, vec3(p, g * uZS + 0.4)); nudge(gl_Position, 0.0022); if (aU.w > 9.5 && distance(aB, uReal.xy) < uReal.z) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`;
 
   /* Masts, pylons and turbines. Thin things are never drawn thinner than about a pixel, so they stay in sight as they are in the air. */
   const IVS = `#version 300 es
@@ -162,7 +162,7 @@ void main(){
     const q = (a, b, c, d, n, w, m) => { const P = [a, b, c, d], U = [[0, a[2]], [w, b[2]], [w, c[2]], [0, d[2]]]; for (const i of [0, 1, 2, 0, 2, 3]) V.push(P[i][0], P[i][1], P[i][2], n[0], n[1], n[2], seed, U[i][0], U[i][1], H, m, bx, by); };
     const a = [cx - hx, cy - hy], b = [cx + hx, cy - hy], c = [cx + hx, cy + hy], d = [cx - hx, cy + hy], lo = (p) => [p[0], p[1], z0], hi = (p) => [p[0], p[1], z1];
     q(lo(a), lo(b), hi(b), hi(a), [0, -1, 0], 2 * hx, mat); q(lo(b), lo(c), hi(c), hi(b), [1, 0, 0], 2 * hy, mat); q(lo(c), lo(d), hi(d), hi(c), [0, 1, 0], 2 * hx, mat); q(lo(d), lo(a), hi(a), hi(d), [-1, 0, 0], 2 * hy, mat);
-    q(hi(a), hi(b), hi(c), hi(d), [0, 0, 1], 2 * hx, mat < 1.5 ? 2 : mat);
+    q(hi(a), hi(b), hi(c), hi(d), [0, 0, 1], 2 * hx, mat < 1.5 ? 2 : mat === 10 || mat === 11 ? 12 : mat);
   }
   function drum(V, cx, cy, prof, mat, seed, H, sx, seg, bx, by) {   // prof: [radius, height] from the ground up
     const N = seg || 14; sx = sx || 1; if (bx === undefined) { bx = cx; by = cy; }
@@ -176,7 +176,7 @@ void main(){
   /* A plain building turned to the street grid. */
   function slab(V, x, y, hx, hy, h, c, s, mat, seed) {
     const P = [[-hx, -hy], [hx, -hy], [hx, hy], [-hx, hy]].map(([a, b]) => [x + a * c - b * s, y + a * s + b * c]), q = (a, b, za, zb, n, w, m) => { const A = [[...a, za], [...b, za], [...b, zb], [...a, zb]], U = [[0, za], [w, za], [w, zb], [0, zb]]; for (const i of [0, 1, 2, 0, 2, 3]) V.push(...A[i], ...n, seed, ...U[i], h, m, x, y); };
-    q(P[0], P[1], 0, h, [s, -c, 0], 2 * hx, mat); q(P[1], P[2], 0, h, [c, s, 0], 2 * hy, mat); q(P[2], P[3], 0, h, [-s, c, 0], 2 * hx, mat); q(P[3], P[0], 0, h, [-c, -s, 0], 2 * hy, mat); for (const i of [0, 1, 2, 0, 2, 3]) V.push(...P[i], h, 0, 0, 1, seed, 0, h, h, 2, x, y);
+    q(P[0], P[1], 0, h, [s, -c, 0], 2 * hx, mat); q(P[1], P[2], 0, h, [c, s, 0], 2 * hy, mat); q(P[2], P[3], 0, h, [-s, c, 0], 2 * hx, mat); q(P[3], P[0], 0, h, [-c, -s, 0], 2 * hy, mat); for (const i of [0, 1, 2, 0, 2, 3]) V.push(...P[i], h, 0, 0, 1, seed, 0, h, h, 12, x, y);
   }
   /* A straight bar between two points, square in section. */
   function bar(V, a, b, wx, wz, seed, H, bx, by, mat) {
@@ -238,18 +238,18 @@ void main(){
     // ---- structures
     const O = W.obst, each = (k, fn) => { const L = O[k] || []; for (let i = 0; i < L.length; i += 3) fn(L[i], L[i + 1], L[i + 2] * FT, r()); }, tall = new Set(); each('B', (x, y) => tall.add(Math.round(x / 60) + ',' + Math.round(y / 60)));
     each('B', (x, y, h, s) => {
-      const B = BF.at(x, y), w = clamp(h * 0.17, 13, 23) * (0.85 + r() * 0.3), d = clamp(h * 0.15, 12, 21) * (0.85 + r() * 0.35), m = s < 0.42 ? 0 : 1;
-      if (h > 85) { box(B, x, y, w * 1.35, d * 1.3, 0, 13 + r() * 9, 1, s, x, y, h); box(B, x, y, w, d, 0, h * 0.94, m, s, x, y, h); box(B, x, y, w * 0.55, d * 0.55, h * 0.94, h, 2, s, x, y, h); }
-      else { box(B, x, y, w, d, 0, h * 0.95, m, s, x, y, h); box(B, x + w * 0.2, y, w * 0.35, d * 0.4, h * 0.95, h, 2, s, x, y, h); }
+      const B = BF.at(x, y), w = clamp(h * 0.17, 13, 23) * (0.85 + r() * 0.3), d = clamp(h * 0.15, 12, 21) * (0.85 + r() * 0.35), m = s < 0.42 ? 10 : 11;
+      if (h > 85) { box(B, x, y, w * 1.35, d * 1.3, 0, 13 + r() * 9, 11, s, x, y, h); box(B, x, y, w, d, 0, h * 0.94, m, s, x, y, h); box(B, x, y, w * 0.55, d * 0.55, h * 0.94, h, 12, s, x, y, h); }
+      else { box(B, x, y, w, d, 0, h * 0.95, m, s, x, y, h); box(B, x + w * 0.2, y, w * 0.35, d * 0.4, h * 0.95, h, 12, s, x, y, h); }
       if (h > 45) light(x, y, h + 2, 4, 0, 1, 0, s);
-      for (let i = 0; i < 3; i++) { const X = x + (Math.round(r() * 4 - 2) || 1) * 58 + (r() - 0.5) * 12, Y = y + Math.round(r() * 4 - 2) * 62 + (r() - 0.5) * 12, hh = 8 + r() * r() * h * 0.40, ww = 12 + r() * 12, dd = 11 + r() * 13, key = Math.round(X / 60) + ',' + Math.round(Y / 60); if (tall.has(key) || SIM.data.wet(X + 14, Y) || SIM.data.wet(X - 14, Y) || SIM.data.wet(X, Y + 14) || SIM.data.wet(X, Y - 14)) continue; tall.add(key); box(B, X, Y, ww, dd, 0, hh, 1, r(), X, Y, hh); }
+      for (let i = 0; i < 3; i++) { const X = x + (Math.round(r() * 4 - 2) || 1) * 58 + (r() - 0.5) * 12, Y = y + Math.round(r() * 4 - 2) * 62 + (r() - 0.5) * 12, hh = 8 + r() * r() * h * 0.40, ww = 12 + r() * 12, dd = 11 + r() * 13, key = Math.round(X / 60) + ',' + Math.round(Y / 60); if (tall.has(key) || SIM.data.wet(X + 14, Y) || SIM.data.wet(X - 14, Y) || SIM.data.wet(X, Y + 14) || SIM.data.wet(X, Y - 14)) continue; tall.add(key); box(B, X, Y, ww, dd, 0, hh, 11, r(), X, Y, hh); }
     });
     // downtown blocks: low and middle-sized buildings on the local street grid, taller toward the middle, around the listed towers
     for (const [cx, cy, R, ang, base] of W.cores) {
       const c = Math.cos(-ang * D2R), s = Math.sin(-ang * D2R), n = Math.ceil(R / 80);
       for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) for (let k = 0; k < 2; k++) {
         const u = i * 98 + (k ? 21 : -21) + (r() - 0.5) * 5, v = j * 84 + (r() - 0.5) * 8, d = Math.hypot(u, v) / R; if (d > 0.97 || r() < 0.20 + d * 0.22) continue; const X = cx + u * c - v * s, Y = cy + u * s + v * c, key = Math.round(X / 60) + ',' + Math.round(Y / 60); if (tall.has(key) || SIM.data.wet(X, Y)) continue;
-        const h = Math.max(5, base * (0.35 + r() * r() * 1.5) * (1.15 - 0.75 * d)), hx = 12 + r() * 7, hy = 17 + r() * 14, sd = r(); slab(BF.at(X, Y), X, Y, hx, hy, h, c, s, h > 14 ? 1 : sd < 0.5 ? 1 : 7, sd);
+        const h = Math.max(5, base * (0.35 + r() * r() * 1.5) * (1.15 - 0.75 * d)), hx = 12 + r() * 7, hy = 17 + r() * 14, sd = r(); slab(BF.at(X, Y), X, Y, hx, hy, h, c, s, h > 14 ? 11 : sd < 0.5 ? 11 : 17, sd);
       }
     }
     each('G', (x, y, h, s) => { const B = BF.at(x, y), R = h > 180 ? 29 : 20; drum(B, x, y, [[R * 1.0, 0], [R, h * 0.97], [R * 0.9, h]], 0, 0.02, h, 1, 20); drum(B, x, y, [[R * 0.9, h], [0.1, h + 0.5]], 2, s, h, 1, 20); light(x, y, h + 4, 4, 0, 1, h > 180 ? 1 : 0, s); });
@@ -291,8 +291,8 @@ void main(){
     G.setCommon(rwP, S); shades(S, rwP.u); G.bind(5, glyph, rwP.u.uGly); G.bind(6, SIM.clouds.cover(), rwP.u.uCov); gl.uniform1f(rwP.u.uChart, photo ? 0 : 1); gl.bindVertexArray(rwV); near(S, rwR, 90e3 + up, (q) => gl.drawArrays(gl.TRIANGLES, q.s, q.n));
     if (up < 60e3 && !(S.look === 'chart')) {
       const day = SIM.sky.sunEl > 0.02, reach = 55e3 + up * 0.5;
-      if (day) { G.setCommon(shP, S); gl.uniform3fv(shP.u.uSunD, SIM.sky.dir); gl.uniform4f(shP.u.uDark, 0.02, 0.03, 0.06, 0.46 * sstep(0.02, 0.12, SIM.sky.sunEl) * SIM.sky.thru); G.once(true); gl.bindVertexArray(bdV); near(S, bdR, 16e3, (q) => gl.drawArrays(gl.TRIANGLES, q.s, q.n)); G.once(false); }
-      gl.disable(gl.BLEND); gl.depthMask(true); G.setCommon(bdP, S); shades(S, bdP.u); gl.uniform2f(bdP.u.uT, SIM.sky.night, t); gl.bindVertexArray(bdV); near(S, bdR, reach, (q) => gl.drawArrays(gl.TRIANGLES, q.s, q.n));
+      if (day) { const real = SIM.homes.ring(); G.setCommon(shP, S); gl.uniform3f(shP.u.uReal, real.x, real.y, real.r); gl.uniform3fv(shP.u.uSunD, SIM.sky.dir); gl.uniform4f(shP.u.uDark, 0.02, 0.03, 0.06, 0.46 * sstep(0.02, 0.12, SIM.sky.sunEl) * SIM.sky.thru); G.once(true); gl.bindVertexArray(bdV); near(S, bdR, 16e3, (q) => gl.drawArrays(gl.TRIANGLES, q.s, q.n)); G.once(false); }
+      gl.disable(gl.BLEND); gl.depthMask(true); G.setCommon(bdP, S); shades(S, bdP.u); { const real = SIM.homes.ring(); gl.uniform3f(bdP.u.uReal, real.x, real.y, real.r); } gl.uniform2f(bdP.u.uT, SIM.sky.night, t); gl.bindVertexArray(bdV); near(S, bdR, reach, (q) => gl.drawArrays(gl.TRIANGLES, q.s, q.n));
       if (S.zs < 2.1 || !S.far) { G.setCommon(inP, S); shades(S, inP.u); const mpp = 2 * S.tan[1] / S.viewport[1]; for (const m of inst) { gl.uniform4f(inP.u.uW, m.k === 'T' ? 0 : m.k === 'L' ? 1 : 2, t, mpp, m.reach); gl.bindVertexArray(m.v); gl.bindBuffer(gl.ARRAY_BUFFER, m.buf); near(S, m.R, m.reach, (q) => { gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 16, q.s * 16); gl.drawArraysInstanced(gl.TRIANGLES, 0, m.n, q.n); }); } }
     }
     if (photo) {

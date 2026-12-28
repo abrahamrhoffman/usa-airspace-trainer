@@ -12,9 +12,9 @@ layout(location=1) in vec3 aN;
 layout(location=2) in vec4 aP;   // centre in the mile, half width, half depth (metres)
 layout(location=3) in vec4 aQ;   // height of walls, rise of roof, turned, seed
 layout(location=4) in vec3 aC;   // tint against the ground colour
-uniform mat4 uVP; ${SIM.gl.COMMON}${SIM.gl.RTE}${SIM.gl.MILE}${SIM.gl.SEASON}
+uniform mat4 uVP; ${SIM.gl.COMMON}${SIM.gl.RTE}${SIM.gl.MILE}${SIM.gl.SEASON}${SIM.gl.PHOTO}
 uniform vec2 uId, uSurvey, uRot; uniform vec4 uFade; uniform vec2 uNeed;   // mile, survey origin and direction; fade start, fade end, tree flag, land type; land share where they start and finish growing
-uniform sampler2D uKA, uKP, uCA, uC1, uC2; uniform vec4 uKAg, uKPg, uKPb, uCAg, uC1g, uC2g, uC1b, uC2b, uCKb; uniform vec3 uCs; uniform float uKs; uniform sampler2D uWI; uniform vec4 uWIg; uniform float uWs;
+uniform sampler2D uKA, uKP, uCA, uC1, uC2; uniform vec4 uKAg, uKPg, uKPb, uCAg, uC1g, uC2g, uC1b, uC2b; uniform vec2 uCs; uniform float uKs; uniform vec4 uReal; uniform sampler2D uWI; uniform vec4 uWIg; uniform float uWs;
 out vec3 vWP, vN, vC; out vec4 vE; flat out float vBare;
 vec3 toLinV(vec3 c){ return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
 void main(){
@@ -28,7 +28,7 @@ void main(){
   k.a = mix(k.a, textureLod(uWI, (q - uWIg.xy) * uWIg.zw, 0.0).r, insetW(q) * uWs);
   float share = uFade.w < 0.5 ? k.r * (1.0 - smoothstep(0.45, 0.6, k.b)) : uFade.w < 1.5 ? k.g * (1.0 - smoothstep(0.30, 0.55, k.r)) : k.b * (1.0 - smoothstep(0.35, 0.7, k.g)) * (1.0 - smoothstep(0.15, 0.40, k.r));
   ${K.glsl.grove || ''}
-  float up = smoothstep(uNeed.x, uNeed.y, share + (aQ.w - 0.5) * 0.10) * (1.0 - smoothstep(uFade.x, uFade.y, d)) * step(k.a, 0.494) * (1.0 - step(0.01, boxW(q, uCKb, 420.0) * uCs.z));   // none where an aerial photograph shows the real thing
+  float up = smoothstep(uNeed.x, uNeed.y, share + (aQ.w - 0.5) * 0.10) * (1.0 - smoothstep(uFade.x, uFade.y, d)) * step(k.a, 0.494) * (1.0 - step(0.02, photoW(q))) * step(uReal.z, distance(q, uReal.xy));   // none where an aerial photograph shows the real thing, or real buildings stand
   if (up < 0.02) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vWP = vec3(0.0); vN = vec3(0.0, 0.0, 1.0); vC = vec3(0.0); vE = vec4(0.0); vBare = 0.0; return; }
   vec3 c = textureLod(uCA, (q - uCAg.xy) * uCAg.zw, 0.0).rgb; c = mix(c, textureLod(uC1, (q - uC1g.xy) * uC1g.zw, 0.0).rgb, boxW(q, uC1b, 2600.0) * uCs.x); c = mix(c, textureLod(uC2, (q - uC2g.xy) * uC2g.zw, 0.0).rgb, boxW(q, uC2b, 2600.0) * uCs.y);
   vBare = uFade.z * uSn.x * (1.0 - evergreen(c)); c = season(c, uFade.z, aQ.w);
@@ -71,6 +71,7 @@ void main(){
     return new Float32Array(V);
   };
 
+  W.crown = crown;
   /* items: [x, y, half width, half depth, wall height, roof rise, turned, seed, r, g, b] for one square mile. */
   W.init = (houses, trees, woods, barns, rows) => {
     const gl = SIM.gl.gl, G = SIM.gl; P = G.program(VS(SIM.here.look), FS, 'town');
@@ -90,7 +91,7 @@ void main(){
     const gl = SIM.gl.gl, G = SIM.gl, u = P.u, I = S.inset.h, [a, b] = S.pair, m = S.vp, ex = S.eye[0], ey = S.eye[1], gz = SIM.data.ground(ex, ey) * S.zs, w = SIM.terrain.white(), side = M / C, rad = side * 0.75, [cr, sr] = S.rot;
     G.setCommon(P, S); G.bind(3, S.lay.base.shade || w, u.uSB); G.bind(4, I && I.shade ? I.shade : S.lay.base.shade || w, u.uSI); G.bind(5, S.k_st.tex, u.uKA); G.bind(6, S.k_home ? S.k_home.tex : S.k_st.tex, u.uKP); G.bind(7, S.col.st.tex, u.uCA); G.bind(8, a ? a.tex : S.col.st.tex, u.uC1); G.bind(9, b ? b.tex : S.col.st.tex, u.uC2);
     gl.uniform4fv(u.uKAg, S.k_st.g); gl.uniform4fv(u.uKPg, S.k_home ? S.k_home.g : noneG); gl.uniform4fv(u.uKPb, S.k_home ? S.k_home.box : none); gl.uniform1f(u.uKs, S.k_home ? 1 : 0); gl.uniform4fv(u.uCAg, S.col.st.g); gl.uniform4fv(u.uC1g, a ? a.g : noneG); gl.uniform4fv(u.uC2g, b ? b.g : noneG); gl.uniform4fv(u.uC1b, a ? a.box : none); gl.uniform4fv(u.uC2b, b ? b.box : none);
-    { const shot = S.col[SIM.here.aerial]; gl.uniform4fv(u.uCKb, shot ? shot.box : none); gl.uniform3f(u.uCs, S.pairW[0], S.pairW[1], shot ? shot.w || 0 : 0); } { const wt = I && I.water; G.bind(10, wt ? wt.tex : S.k_st.tex, u.uWI); gl.uniform4fv(u.uWIg, wt ? wt.g : noneG); gl.uniform1f(u.uWs, wt ? 1 : 0); } gl.uniform2f(u.uSurvey, S.survey[0], S.survey[1]); gl.uniform2f(u.uRot, cr, sr); 
+    gl.uniform2f(u.uCs, S.pairW[0], S.pairW[1]); SIM.photos.uniforms(P); { const r = SIM.homes ? SIM.homes.ring() : null; gl.uniform4f(u.uReal, r ? r.x : 0, r ? r.y : 0, r ? r.r : 0, 0); } { const wt = I && I.water; G.bind(10, wt ? wt.tex : S.k_st.tex, u.uWI); gl.uniform4fv(u.uWIg, wt ? wt.g : noneG); gl.uniform1f(u.uWs, wt ? 1 : 0); } gl.uniform2f(u.uSurvey, S.survey[0], S.survey[1]); gl.uniform2f(u.uRot, cr, sr); 
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
     // which 200 m squares are near and in view (four side planes of the view, as spheres)
     const planes = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([sx, sy]) => { const p = [0, 1, 2, 3].map((c) => m[c * 4 + 3] + sx * m[c * 4] + sy * m[c * 4 + 1]), L = Math.hypot(p[0], p[1], p[2]); return p.map((v) => v / L); });

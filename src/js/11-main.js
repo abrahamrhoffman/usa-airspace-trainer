@@ -162,7 +162,7 @@ SIM.sim = (() => {
   sim.clock = (now) => { if (!sim.live) return; const n = SIM.sky.now(); SIM.sky.doy = n.doy; if (now || Math.abs(n.hour - SIM.scene.S.hour) > 0.012) SIM.ui.setHour(n.hour, true); };
 
   /* ---------------- frame ---------------- */
-  let lastT = 0, tAware = 0, tText = 0, tMap = 0, tLoad = 0;
+  let lastT = 0, tAware = 0, tText = 0, tMap = 0, tLoad = 0, tLive = 0;
   sim.frame = (dtReal, now) => {
     const ac = sim.ac, U = SIM.ui, Tv = SIM.travel, busy = Tv.step(dtReal);
     if (busy) { sim.time += Tv.dash || Tv.exp ? 0 : dtReal; U.readStick(dtReal); if ((Tv.dash || Tv.exp) && U.stick.active) { Tv.stop(true); ac.holdAlt = ac.z; sim.rush = 0; } }
@@ -173,7 +173,7 @@ SIM.sim = (() => {
       for (let i = 0; i < n; i++) { Fl.step(ac, sim.ctl, dt / n, sim.magVar); if (ac.event) break; }
       sim.time += dt; if (Math.abs(sim.ctl.thr - was) > 0.002) U.drawThrottle(); events();
     } else sim.time += dtReal;
-    SIM.wx.frame(dtReal);
+    SIM.wx.frame(dtReal); SIM.photos.frame(dtReal); SIM.homes.frame(dtReal); SIM.groves.frame(dtReal);
     sim.magVar = sim.varAt(ac.x, ac.y);
     sim.hdgMag = wrap360(ac.psi * R2D + SIM.proj.conv(ac.x, ac.y) - sim.magVar);
     const rangeK = camera(dtReal);
@@ -182,6 +182,7 @@ SIM.sim = (() => {
     SIM.hud.gliding = !!Tv.g; if (SIM.ground.on) { ov.clearRect(0, 0, U.w, U.h); SIM.ground.draw(ov, U.w, U.h); } else SIM.hud.drawLabels(ov, U.w, U.h, U.odpr, ac, rangeK);
     if (now - tAware > 240) { tAware = now; SIM.aware.update(ac, sim.magVar); slow(); if (sim.view !== 'overview') { const [px, pw, ph] = U.ctx2('pf'); SIM.hud.drawProfile(px, pw, ph, ac, SIM.aware.now); } }
     if (now - tText > 95) { SIM.ground.tick(Math.min((now - tText) / 1000, 0.5) * (sim.paused ? 0 : 1)); tText = now; U.updateText(); }
+    if (now - tLive > 220) { tLive = now; SIM.live.tick(); }
     if (now - tLoad > 500) { tLoad = now; sim.clock(); SIM.wx.tick(); const S = SIM.scene.S; L.tick(S.far ? S.target[0] : ac.x, S.far ? S.target[1] : ac.y); }
     if (now - tMap > 160) {
       tMap = now; const [mx, mw, mh] = U.ctx2('mm'), far = sim.view === 'overview' || Tv.g, p = Tv.g ? Tv.g.now : null;
