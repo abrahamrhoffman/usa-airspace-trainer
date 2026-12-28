@@ -60,7 +60,7 @@ Each was requested from another web address first, to prove a browser is allowed
 | Streets, taxiways, ramps, tall buildings | OpenFreeMap vector tiles | OpenStreetMap data, credit required |
 | Aerial photos | USGS National Map | Public domain, down to 1.8 m a pixel |
 | Sharper photos close to the ground | USDA NAIP, 0.6 m a pixel, by way of Microsoft Planetary Computer | Public domain pictures. The service is a preview that may change or stop, so it is only an extra on top of the USGS ones |
-| Address search | Nominatim (OpenStreetMap) | One search at a time, credit required |
+| Address search | Nominatim (OpenStreetMap), then the Census Geocoder | One search at a time, credit required. The Census answers only by script, so it runs in a sandboxed frame |
 | FBO names | Two public FBO directories, compiled December 2026 | About 150 airports |
 
 The copy of the simulator inside Claude cannot reach other websites. It keeps generated houses and a calm clear day,

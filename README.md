@@ -30,7 +30,7 @@ A link can go straight to a start:
 
 ## Find your house
 
-Type a street address and city on the start screen, or in **Travel**. The airplane circles it at 1,000 feet with the house lit up in gold; **Look closer** goes down to the roofs. If the search lands a few doors off, press **Not this house** and tap the right one. The address goes only to OpenStreetMap's search and is kept only in your browser.
+Type a street address and city on the start screen, or in **Travel**. The airplane circles it at 1,000 feet with the house lit up in gold; **Look closer** goes down to the roofs. If the search lands a few doors off, press **Not this house** and tap the right one. The address goes only to OpenStreetMap's search, or the U.S. Census Bureau's when that one does not know the house, and is kept only in your browser.
 
 ## Getting around
 

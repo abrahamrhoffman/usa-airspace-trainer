@@ -184,6 +184,12 @@ void main(){
       for (let k = 0; k < r.length; k += 7) { const dx = u - r[k], dy = v - r[k + 1], p = Math.abs(dx * r[k + 2] + dy * r[k + 3]) - r[k + 4], s = Math.abs(-dx * r[k + 3] + dy * r[k + 2]) - r[k + 5], d = Math.hypot(Math.max(p, 0), Math.max(s, 0)); if (d <= (within || 0) && (!b || d < b.d || (d === b.d && I[r[k + 6] * 6 + 3] < b.a))) { const i = r[k + 6]; b = { d, i, q, x: q.x + I[i * 6], y: q.y + I[i * 6 + 1], r: I[i * 6 + 2], a: I[i * 6 + 3], h: I[i * 6 + 4], kind: I[i * 6 + 5], adr: q.adr ? q.adr[i] : '' }; } } }
     return b;
   };
+  /* Every building within a distance, nearest first: { x, y, a (area), d (distance to its walls), kind }. */
+  H.around = (x, y, within) => {
+    const o = []; for (const q of tiles.values()) { if (q.st !== 'ok' || Math.abs(q.x - x) > 800 || Math.abs(q.y - y) > 800) continue; const I = q.info, r = q.rects, u = x - q.x, v = y - q.y, m = new Map();
+      for (let k = 0; k < r.length; k += 7) { const dx = u - r[k], dy = v - r[k + 1], d = Math.hypot(Math.max(Math.abs(dx * r[k + 2] + dy * r[k + 3]) - r[k + 4], 0), Math.max(Math.abs(-dx * r[k + 3] + dy * r[k + 2]) - r[k + 5], 0)), i = r[k + 6]; if (d <= within && !(m.get(i) <= d)) m.set(i, d); }
+      for (const [i, d] of m) o.push({ d, x: q.x + I[i * 6], y: q.y + I[i * 6 + 1], a: I[i * 6 + 3], kind: I[i * 6 + 5] }); } return o.sort((a, b) => a.d - b.d);
+  };
   H.proj = () => { const p = SIM.proj; return { a: p.a, e: p.e, n: p.n, F: p.F, rho0: p.rho0, lon0: p.lon0 }; };
   /* Distance from a point to the nearest wall in one square, up to 6 m; zero or less inside a building. Its blocks are kept in a grid of 24 m cells. */
   H.gap = (q, x, y) => {

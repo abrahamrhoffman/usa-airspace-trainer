@@ -25,6 +25,7 @@ Asked for by the visitor's own browser while flying, never stored here:
 | [USGS National Map](https://www.usgs.gov/programs/national-geospatial-program/national-map) | aerial photographs | U.S. Geological Survey, public domain |
 | [Microsoft Planetary Computer](https://planetarycomputer.microsoft.com) | sharper aerial photographs close to the ground | Pictures: USDA National Agriculture Imagery Program (NAIP), public domain. The service is a preview |
 | [Nominatim](https://nominatim.org) | finding a street address, only when asked to | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), Open Database License |
+| [Census Geocoder](https://geocoding.geo.census.gov) | the same, when Nominatim does not know the house | U.S. Census Bureau, public domain |
 
 `data/start.json` is a short extract of the two `world.json` files, with the state outlines from [Natural Earth](https://www.naturalearthdata.com) (public domain). The pictures in `places.webp` were taken in the simulator.
 

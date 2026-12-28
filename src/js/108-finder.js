@@ -1,21 +1,42 @@
 'use strict';
-/* Find a house. An address is looked up once with OpenStreetMap's search (Nominatim), the airplane circles the place at a thousand feet,
-   and the house is lit up. The address goes nowhere else and is kept, if at all, only in this browser. */
+/* Find a house. An address is looked up with OpenStreetMap's search (Nominatim) and, when that does not know the house, with the Census
+   Bureau's. The airplane circles the place at a thousand feet, and the house is lit up. The address goes nowhere else and is kept, if
+   at all, only in this browser. */
 SIM.finder = (() => {
   const F = { spot: null, near: false, picking: false }, U = SIM.live, KEY = 'as3d.home', el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; return e; }, esc = (s) => String(s).replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
   let open = false, was = 3, last = 0; const asked = new Map();
 
   /* ---------------- looking up ---------------- */
-  const STATE = { Michigan: 'mi', Arizona: 'az' };
-  /* Resolves to a list of { st, n, d, lon, lat, num, road }; throws when the search cannot be reached. st: the state to prefer. */
-  F.ask = async (text, st) => {
-    const q = text.trim().replace(/\s+/g, ' '), k = st + '|' + q.toLowerCase(); if (asked.has(k)) return asked.get(k); if (U.blocked) throw new Error('blocked'); const wait = last + 1100 - Date.now(); last = Date.now() + Math.max(wait, 0); if (wait > 0) await new Promise((r) => setTimeout(r, wait));   // at most one search a second
-    const named = /\b(mi|mich|michigan|az|ariz|arizona)\b/i.test(q), box = { mi: '-90.6,48.3,-82.0,41.6', az: '-115.0,37.1,-108.9,31.2' }[st], c = new AbortController(), t = setTimeout(() => c.abort(), 15e3);
+  const STATE = { Michigan: 'mi', Arizona: 'az', MI: 'mi', AZ: 'az' }, BOX = { mi: '-90.6,48.3,-82.0,41.6', az: '-115.0,37.1,-108.9,31.2' }, NAMED = /\b(mi|mich|michigan|az|ariz|arizona)\b/i;
+  async function osm(q, st) {
+    const wait = last + 1100 - Date.now(); last = Date.now() + Math.max(wait, 0); if (wait > 0) await new Promise((r) => setTimeout(r, wait));   // at most one search a second
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 9e3);
     try {
-      const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&countrycodes=us&q=' + encodeURIComponent(q) + (named ? '' : '&bounded=1&viewbox=' + box), { signal: c.signal, credentials: 'omit' }); if (!r.ok) throw new Error('status ' + r.status);
-      const o = []; for (const p of await r.json()) { const a = p.address || {}, s = STATE[a.state]; if (!s) continue; const road = a.road || '', n = (a.house_number ? a.house_number + ' ' : '') + (road || p.name || String(p.display_name).split(',')[0]), d = [a.city || a.town || a.village || a.hamlet || a.municipality || a.county, a.state].filter(Boolean).join(', '); if (o.some((v) => v.n === n && v.d === d)) continue; o.push({ st: s, n, d, lon: +p.lon, lat: +p.lat, num: a.house_number || '', road }); } asked.set(k, o); return o;
+      const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&countrycodes=us&q=' + encodeURIComponent(q) + (st ? '&bounded=1&viewbox=' + BOX[st] : ''), { signal: c.signal, credentials: 'omit' }); if (!r.ok) throw new Error('status ' + r.status);
+      const o = []; for (const p of await r.json()) { const a = p.address || {}, s = STATE[a.state]; if (!s) continue; const road = a.road || '', n = (a.house_number ? a.house_number + ' ' : '') + (road || p.name || String(p.display_name).split(',')[0]), d = [a.city || a.town || a.village || a.hamlet || a.municipality || a.county, a.state].filter(Boolean).join(', '); if (!o.some((v) => v.n === n && v.d === d)) o.push({ st: s, n, d, lon: +p.lon, lat: +p.lat, num: a.house_number || '', road, via: 'osm' }); } return o;
     } finally { clearTimeout(t); }
+  }
+  /* The Census Bureau answers only by way of a script. It runs in a frame of its own that can reach nothing here but the message it sends back. */
+  const census = (q) => new Promise((ok, no) => {
+    const f = document.createElement('iframe'), end = (g, v) => { clearTimeout(t); removeEventListener('message', hear); f.remove(); g(v); }, t = setTimeout(() => end(no, new Error('slow')), 9e3), name = (s) => String(s || '').toLowerCase().replace(/(^|[\s'-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+    const hear = (e) => {
+      if (e.source !== f.contentWindow) return; const l = e.data && e.data.found; if (!Array.isArray(l)) { end(no, new Error('census')); return; }
+      const o = []; for (const m of l.slice(0, 6)) { const a = m && m.addressComponents || {}, c = m && m.coordinates || {}, s = STATE[a.state], num = (/^\d+[A-Z]?\b/.exec(m && m.matchedAddress || '') || [''])[0]; if (!s || !Number.isFinite(c.x) || !Number.isFinite(c.y)) continue; const road = [a.preDirection, name(a.preType), name(a.streetName), name(a.suffixType), a.suffixDirection].filter(Boolean).join(' '); o.push({ st: s, n: (num + ' ' + road).trim(), d: name(a.city) + ', ' + (s === 'mi' ? 'Michigan' : 'Arizona'), lon: c.x, lat: c.y, num, road, rough: true, via: 'census' }); } end(ok, o);
+    };
+    addEventListener('message', hear); f.setAttribute('sandbox', 'allow-scripts'); f.hidden = true; f.title = 'Address search';
+    f.srcdoc = '<script>const say=(m)=>parent.postMessage(m,"*");function cb(r){say({found:r&&r.result&&r.result.addressMatches})}<\/script><script src="https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?benchmark=Public_AR_Current&amp;format=jsonp&amp;callback=cb&amp;address=' + encodeURIComponent(q) + '" onerror="say({})"><\/script>'; document.body.appendChild(f);
+  });
+  /* Resolves to a list of { st, n, d, lon, lat, num, road, via }; throws when neither search can be reached. st: the state to prefer. */
+  F.ask = async (text, st) => {
+    const q = text.trim().replace(/\s+/g, ' '), k = st + '|' + q.toLowerCase(), named = NAMED.test(q); if (asked.has(k)) return asked.get(k); if (U.blocked) throw new Error('blocked'); let first = [], fail = null, got = false;
+    for (const s of named ? [null] : [st, st === 'mi' ? 'az' : 'mi']) {
+      let l = []; try { l = await osm(q, s); got = true; } catch (e) { if (U.blocked) throw new Error('blocked'); fail = e; }
+      if (/^\d/.test(q) && !l.some((v) => v.num)) try { l = (await census(s ? q + ', ' + s.toUpperCase() : q)).concat(l); got = true; } catch (e) { fail = fail || e; }   // no such number on the street map
+      if (l.some((v) => v.num)) { asked.set(k, l); return l; } first = first.concat(l.filter((v) => !first.some((w) => w.n === v.n && w.d === v.d)));
+    }
+    if (!got) throw fail; asked.set(k, first); return first;
   };
+  F.credit = (l) => 'Search by ' + [['osm', '\u00a9 OpenStreetMap contributors'], ['census', 'the U.S. Census Bureau']].filter(([k]) => l.some((v) => v.via === k)).map((v) => v[1]).join(' and ');
   /* Where this device is, if it says so. */
   F.here = () => new Promise((ok, no) => { if (!navigator.geolocation) { no(new Error('This browser does not share a location.')); return; } navigator.geolocation.getCurrentPosition((p) => { const lon = p.coords.longitude, lat = p.coords.latitude, st = lat > 41.6 && lat < 48.3 && lon > -90.6 && lon < -82 ? 'mi' : lat > 31.2 && lat < 37.1 && lon > -115 && lon < -108.9 ? 'az' : ''; if (st) ok({ st, n: 'Your location', d: SIM.states[st].name, lon, lat, num: '', road: '' }); else no(new Error('That is outside Michigan and Arizona.')); }, (e) => no(new Error(e.code === 1 ? 'Location is turned off for this page.' : 'The location could not be found.')), { enableHighAccuracy: true, timeout: 12000, maximumAge: 6e4 }); });
   F.saved = () => { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); return s && SIM.states[s.st] && s.lon ? s : null; } catch (e) { return null; } };
@@ -38,8 +59,8 @@ SIM.finder = (() => {
   function settle() {
     const m = SIM.homes.mark, s = F.spot, H = SIM.homes; if (!m || m.house || !s || !H.ready(m.x, m.y)) return; if (SIM.streets.tiles.size && !SIM.streets.n && performance.now() - m.since < 9e3) return; let b = null;
     if (s.num && s.road && !s.fixed) { const want = short(s.num + ' ' + s.road); for (const q of H.tiles.values()) { if (q.st !== 'ok' || !q.adr) continue; const i = q.adr.findIndex((a) => a && short(a) === want); if (i >= 0) { const x = q.x + q.info[i * 6], y = q.y + q.info[i * 6 + 1]; if (Math.hypot(x - m.x, y - m.y) < 900) b = { x, y }; } } }
-    if (!b && s.num && !s.fixed) { const n = SIM.streets.numbers(m.x, m.y, 130).find((v) => v[0] === s.num); if (n) b = H.at(n[1], n[2], 14); }
-    if (!b) { const all = []; for (const r of [0, 12, 28, 55]) { const q = H.at(m.x, m.y, r); if (q) all.push(q); } b = all.find((q) => q.a > 55) || all[0]; } if (b) set(b);
+    if (!b && s.num && !s.fixed) { const n = SIM.streets.numbers(m.x, m.y, s.rough ? 220 : 130).find((v) => v[0] === s.num); if (n) b = H.at(n[1], n[2], 14); }
+    if (!b) { const l = H.around(m.x, m.y, s.rough ? 75 : 55), cost = (q) => q.d + (q.a < 70 ? 22 : 0) + (q.kind > 2 ? 12 : 0); b = l.find((q) => q.d < 1 && q.a > 40) || l.sort((p, q) => cost(p) - cost(q))[0]; } if (b) set(b);   // a garage is not the house
   }
   function set(b) { const m = SIM.homes.mark, ac = SIM.sim.ac; m.x = b.x; m.y = b.y; m.house = true; if (ac.ring) { ac.ring.x = b.x; ac.ring.y = b.y; } if (F.near && !F.picking) { SIM.sim.orbit.tx = b.x; SIM.sim.orbit.ty = b.y; } }
 
@@ -88,8 +109,8 @@ SIM.finder = (() => {
   F.box = (p) => {
     p.appendChild(el('h3', '', 'Find a house')); const f = el('form', 'ask'), i = el('input', 'find'), b = el('button', 'pri', 'Find'), out = el('div', 'rows'), say = (t) => { out.innerHTML = t ? '<p class="note">' + esc(t).replace('web version', U.web) + '</p>' : ''; }; i.type = 'search'; i.placeholder = 'Street address and city'; i.setAttribute('aria-label', 'Street address and city'); i.autocomplete = 'street-address'; b.type = 'submit'; f.append(i, b); p.append(f, out);
     const row = (s, tag) => { const r = el('button', 'row', '<div><b>' + esc(s.n) + '</b><span>' + esc(s.d) + '</span></div><em>' + tag + '</em>'); r.type = 'button'; r.addEventListener('click', () => { if (s.st === SIM.here.key) F.go(s); else { SIM.ui.closeSheet(); SIM.start.show({ st: s.st, spot: s }); } }); return r; };
-    const idle = () => { out.textContent = ''; const s = F.saved(); if (s) { const w = el('div', 'kept'); w.append(row(s, 'saved')); const x = el('button', '', 'Forget'); x.type = 'button'; x.addEventListener('click', () => { F.save(null); F.spot = null; SIM.homes.mark = null; idle(); }); w.append(x); out.append(w); } const g = el('button', '', 'Use my location'); g.type = 'button'; g.addEventListener('click', async () => { say('Asking this device\u2026'); try { const s = await F.here(); out.textContent = ''; out.append(row(s, 'go')); } catch (e) { say(e.message); } }); out.append(g, el('p', 'note', 'An address goes only to OpenStreetMap\u2019s search, and is kept only in this browser.')); };
-    f.addEventListener('submit', async (e) => { e.preventDefault(); if (i.value.trim().length < 4) return; i.blur(); say('Looking\u2026'); try { const l = await F.ask(i.value, SIM.here.key); if (!l.length) say('No such address in Michigan or Arizona. Add the city, and check the spelling.'); else { out.textContent = ''; for (const s of l) out.append(row(s, 'go')); out.append(el('p', 'note', 'Search by © OpenStreetMap contributors')); } } catch (q) { say(F.why(q)); } }); i.addEventListener('input', () => { if (!i.value) idle(); }); i.addEventListener('keydown', (e) => e.stopPropagation()); idle();
+    const idle = () => { out.textContent = ''; const s = F.saved(); if (s) { const w = el('div', 'kept'); w.append(row(s, 'saved')); const x = el('button', '', 'Forget'); x.type = 'button'; x.addEventListener('click', () => { F.save(null); F.spot = null; SIM.homes.mark = null; idle(); }); w.append(x); out.append(w); } const g = el('button', '', 'Use my location'); g.type = 'button'; g.addEventListener('click', async () => { say('Asking this device\u2026'); try { const s = await F.here(); out.textContent = ''; out.append(row(s, 'go')); } catch (e) { say(e.message); } }); out.append(g, el('p', 'note', 'An address goes only to OpenStreetMap\u2019s search, or the Census Bureau\u2019s if that has no answer, and is kept only in this browser.')); };
+    f.addEventListener('submit', async (e) => { e.preventDefault(); if (i.value.trim().length < 4) return; i.blur(); say('Looking\u2026'); try { const l = await F.ask(i.value, SIM.here.key); if (!l.length) say('No such address in Michigan or Arizona. Add the city, and check the spelling.'); else { out.textContent = ''; for (const s of l) out.append(row(s, 'go')); out.append(el('p', 'note', F.credit(l))); } } catch (q) { say(F.why(q)); } }); i.addEventListener('input', () => { if (!i.value) idle(); }); i.addEventListener('keydown', (e) => e.stopPropagation()); idle();
   };
   return F;
 })();
