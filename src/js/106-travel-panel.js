@@ -11,7 +11,7 @@ SIM.travel.sheet = (body) => {
   function places(p) {
     const pick = el('div', 'tabs sub'), wrap = el('div', 'tmap'), c = el('canvas'), MP = SIM.here.travelMap, R = MP.regions; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Satellite map. Tap a point to travel there.'); wrap.appendChild(c);
     for (const n of Object.keys(R)) { const b = el('button', '', n); b.addEventListener('click', () => { Tv.region = n; draw(); }); pick.appendChild(b); }
-    p.appendChild(pick); p.appendChild(wrap); p.appendChild(el('p', 'note', 'Tap anywhere on the map to go there, or pick a place.'));
+    SIM.finder.box(p); p.appendChild(el('h3', '', 'Go somewhere')); p.appendChild(pick); p.appendChild(wrap); p.appendChild(el('p', 'note', 'Tap anywhere on the map to go there, or pick a place.'));
     const B = SIM.scene.S.bounds, w = Math.min(wrap.clientWidth || body.clientWidth - 24, 520), h = Math.round(Math.min(w * 1.02, (U.h || 700) * (U.h < 520 ? 0.74 : 0.52))), dpr = U.odpr || 2, x = c.getContext('2d'); c.width = w * dpr; c.height = h * dpr; c.style.width = w + 'px'; c.style.height = h + 'px'; let cx, cy, s, marks = [];
     const X = (v) => w / 2 + (v - cx) * s, Y = (v) => h / 2 - (v - cy) * s;
     const path = (f) => { x.beginPath(); for (const r of f.rings) { for (let i = 0; i < r.length; i += 2) x[i ? 'lineTo' : 'moveTo'](X(r[i]), Y(r[i + 1])); x.closePath(); } };
@@ -41,7 +41,7 @@ SIM.travel.sheet = (body) => {
       const r = c.getBoundingClientRect(), mx = (e.clientX - r.left) * w / r.width, my = (e.clientY - r.top) * h / r.height; let best = null; for (const q of marks) { const d = Math.hypot(q.a - mx, q.b - my); if (d < 17 && (!best || d < best.d)) best = { d, q: q.q }; }
       if (best) { Tv.go(best.q); return; } const gx = cx + (mx - w / 2) / s, gy = cy - (my - h / 2) / s; if (SIM.data.inBounds(gx, gy)) Tv.go({ x: gx, y: gy, psi: sim.ac.psi, altFt: U.startAlt(gx, gy), tip: 'Level at ' + fmtInt(U.startAlt(gx, gy)) + ' ft. ' + SIM.travel.near(gx, gy) });
     });
-    SIM.finder.box(p); p.appendChild(el('h3', '', 'Places')); const grid = el('div', 'cards'); for (const q of Tv.places) { const b = el('button', 'card'); b.appendChild(q.pic); b.appendChild(el('span', 'ct', '<b>' + esc(q.n) + '</b><small>' + esc(q.d) + '</small>')); b.addEventListener('click', () => Tv.go(q)); grid.appendChild(b); } p.appendChild(grid);
+    p.appendChild(el('h3', '', 'Places')); const grid = el('div', 'cards'); for (const q of Tv.places) { const b = el('button', 'card'); b.appendChild(q.pic); b.appendChild(el('span', 'ct', '<b>' + esc(q.n) + '</b><small>' + esc(q.d) + '</small>')); b.addEventListener('click', () => Tv.go(q)); grid.appendChild(b); } p.appendChild(grid);
   }
 
   function airspace(p) {

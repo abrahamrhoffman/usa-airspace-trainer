@@ -14,7 +14,7 @@ live only after its own checks and the full regression pass.
 | 3 | Taxi, park, shut down, get out, walk around | done |
 | 4 | FBOs | done |
 | 5 | Real houses, shops, streets and aerial photos, address search | done |
-| 6 | Full test in both states, documents, release | |
+| 6 | Full test in both states, documents, release | done |
 
 ## 0. What the research found
 
@@ -121,7 +121,7 @@ and says so. Everything else works in both.
    on the visitor's own device.
 4. Limits: distance, height and time speed decide how much loads, with a cap for phones. Each service has its own queue
    and is left alone for a while when it does not answer; the generated town stays until the real one has arrived. In
-   Canada, and when the national outlines do not answer, the outlines in the street map stand in for them.
+   Canada, and when the national outlines do not answer, the outlines in the street map stand in for them, where it has any.
 5. `tools/live-check.html` runs the same code on what the live services send for one place and draws it over the
    photograph, to see that outlines sit on roofs. Checked on 28 December 2026 in Ann Arbor, Detroit and Phoenix.
 
@@ -129,3 +129,9 @@ and says so. Everything else works in both.
 
 Phone and laptop sizes, both states, every runway start, tours, time controls, lost connection, slow device, then the
 live page, then the copy inside Claude.
+
+What was tested, in a desktop browser at phone, tablet and laptop sizes, with stand-ins for the services: starts from the
+runways of both states in both airplanes, landings hands-off, taxi in and out at every FBO, the walk-around, each map
+service and the weather switched off in turn, no flight engine, a lost graphics context twice over, the address search
+with every mix of answers, and low cloud, mist and night over a house. The live services themselves were checked with
+`tools/live-check.html` and on the start screen of the live page. Not tested: a real phone.
