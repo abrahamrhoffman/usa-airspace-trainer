@@ -15,21 +15,22 @@ SIM.start = (() => {
     const S = SIM.states[k], I = X[k], P = Object.assign(Object.create(SIM.proj), I.proj), apt = I.apt.map((a) => ({ id: a[0], n: a[1], c: a[2], s: a[3], twr: a[4], el: a[5], x: a[6] * 1e3, y: a[7] * 1e3, rw: a[8] })), at = (id) => apt.find((a) => a.id === id);
     const places = S.places.map((p, i) => { const s = P.fwd(p[8], p[7]), q = p[9] ? null : P.fwd(p[4], p[3]); return { n: p[0], d: p[2], alt: p[5], i, x: s[0], y: s[1], fx: q ? q[0] : s[0], fy: q ? q[1] : s[1], psi: q ? (p[6] - P.conv(q[0], q[1])) * D2R : 0 }; });
     const flights = S.flights.map((f) => { const a = at(f.at || (f.overview && f.overview.at) || (f.final && f.final.at)), g = places.find((p) => p.n.startsWith('Grand Canyon')), b = a && f.nm ? (f.brg - P.conv(a.x, a.y)) * D2R : 0, o = a ? { x: a.x + Math.sin(b) * (f.nm || 0) * NM, y: a.y + Math.cos(b) * (f.nm || 0) * NM } : { x: g.x, y: g.y }; const r = a && (f.final || f.rwy) && (a.rw.find((k) => f.final && (k[0] === f.final.rw || k[1] === f.final.rw)) || a.rw[0]), turn = r ? (r[4] + (f.final && r[1] === f.final.rw ? 180 : 0)) * D2R : 0; if (f.final) { o.x -= Math.sin(turn) * f.final.nm * NM; o.y -= Math.cos(turn) * f.final.nm * NM; } return { t: f.t, d: f.d, x: o.x, y: o.y, psi: r ? turn : f.hdg !== undefined ? (f.hdg - P.conv(o.x, o.y)) * D2R : f.corridor ? (f.dir === 'N' ? 0 : Math.PI) : null }; });
-    DATA[k] = { S, I, apt, at, places, flights };
+    DATA[k] = { S, I, P, apt, at, places, flights };
   }
   const D = () => DATA[pick.st], one = () => $('start').classList.contains('first'), last = {};   // last: what was picked in each state
   /* Position and heading of a start, near enough for the map and for choosing what to fetch first. */
   function spot(p) {
-    const d = DATA[p.st]; if (p.place) { const q = d.places.find((k) => k.n === p.place); return { x: q.fx, y: q.fy, psi: q.psi }; } if (p.flight) return d.flights.find((k) => k.t === p.flight);
+    const d = DATA[p.st]; if (p.spot) { const q = d.P.fwd(p.spot.lon, p.spot.lat); return { x: q[0], y: q[1], psi: 0 }; } if (p.place) { const q = d.places.find((k) => k.n === p.place); return { x: q.fx, y: q.fy, psi: q.psi }; } if (p.flight) return d.flights.find((k) => k.t === p.flight);
     const a = d.at(p.at), r = a.rw.find((k) => k[0] === p.rw || k[1] === p.rw) || a.rw[0], psi = (r[4] + (r[1] === p.rw ? 180 : 0)) * D2R, go = p.how === 'air' ? r[2] * FT / 2 + 500 : p.how === 'final' ? -3 * NM : 0; return { x: a.x + Math.sin(psi) * go, y: a.y + Math.cos(psi) * go, psi };
   }
   /* The end of the longest runway that points into the usual westerly wind. */
   const usual = (a) => { const r = a.rw[0], off = (d) => Math.abs(wrap180(d - 240)); return off(r[4]) <= off(r[4] + 180) ? r[0] : r[1]; };
 
   /* ---------------- links ---------------- */
-  St.link = (p) => (p.place ? slug(p.place) : p.flight ? slug(p.flight) : slug(p.at) + '-' + slug(p.rw) + (p.how === 'air' ? '' : '-' + p.how));
+  const KEEP = 'as3d.spot';   // an address is never put into a link
+  St.link = (p) => (p.spot ? (() => { try { sessionStorage.setItem(KEEP, JSON.stringify(p.spot)); } catch (e) { /* the saved one is used */ } return 'my-house'; })() : p.place ? slug(p.place) : p.flight ? slug(p.flight) : slug(p.at) + '-' + slug(p.rw) + (p.how === 'air' ? '' : '-' + p.how));
   St.fromLink = (h) => {
-    h = slug(decodeURIComponent(h || location.hash.slice(1))); if (!h) return null; const m = /^([a-z0-9]{3,4})(?:-(\d{1,2}[lcr]?))?(?:-(rwy|final|air|ramp))?$/.exec(h);
+    h = slug(decodeURIComponent(h || location.hash.slice(1))); if (!h) return null; if (h === 'my-house') { let s = null; try { s = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); sessionStorage.removeItem(KEEP); } catch (e) { /* none */ } s = s || SIM.finder.saved(); return s && DATA[s.st] ? { st: s.st, spot: s } : null; } const m = /^([a-z0-9]{3,4})(?:-(\d{1,2}[lcr]?))?(?:-(rwy|final|air|ramp))?$/.exec(h);
     for (const st of KEYS) {
       const d = DATA[st], p = d.places.find((k) => slug(k.n) === h), f = d.flights.find((k) => slug(k.t) === h); if (p) return { st, place: p.n }; if (f) return { st, flight: f.t }; if (!m) continue;
       const a = d.at(m[1].toUpperCase()); if (a) { const rw = (m[2] || '').toUpperCase().padStart(/[LCR]$/i.test(m[2] || '') ? 3 : 2, '0'); return { st, at: a.id, rw: a.rw.some((r) => r[0] === rw || r[1] === rw) ? rw : usual(a), how: m[3] || 'air' }; }
@@ -78,7 +79,7 @@ SIM.start = (() => {
     }
     x.setLineDash([]); x.textBaseline = 'middle'; const used = [], q = spot(pick), qx = PX(q.x), qy = PY(q.y), word = (t, a, b, al, col) => { x.textAlign = al; x.strokeStyle = 'rgba(8,14,26,.85)'; x.lineWidth = 3; x.strokeText(t, a, b); x.fillStyle = col; x.fillText(t, a, b); };
     // the picked start: an airplane pointing the way it will fly, with a flag that names it
-    const name = pick.place || pick.flight || pick.at + ' ' + pick.rw; x.font = '700 13px "B612",sans-serif'; const nw = x.measureText(name).width + 14, fx = clamp(qx - nw / 2, 4, V.w - nw - 4), fy = qy > 52 ? qy - 40 : qy + 18; used.push([fx - 3, fy - 3, fx + nw + 3, fy + 25], [qx - 13, qy - 13, qx + 13, qy + 13]);
+    const name = pick.spot ? pick.spot.n : pick.place || pick.flight || pick.at + ' ' + pick.rw; x.font = '700 13px "B612",sans-serif'; const nw = x.measureText(name).width + 14, fx = clamp(qx - nw / 2, 4, V.w - nw - 4), fy = qy > 52 ? qy - 40 : qy + 18; used.push([fx - 3, fy - 3, fx + nw + 3, fy + 25], [qx - 13, qy - 13, qx + 13, qy + 13]);
     if (mpp <= 560) for (const a of d.apt) if (a.twr) { const u = PX(a.x), v = PY(a.y); used.push([u - 5, v - 5, u + 5, v + 5]); }
     for (const a of d.apt) {
       const u = PX(a.x), v = PY(a.y), here = a.s === S.code; if (u < -5 || v < -5 || u > V.w + 5 || v > V.h + 5 || (!a.twr && mpp > 1100) || (!here && mpp > 900)) continue; const r = a.twr ? (mpp > 900 ? 3 : 4.2) : mpp > 600 ? 1.8 : 2.8;
@@ -136,7 +137,7 @@ SIM.start = (() => {
       const a = d.at(pick.at), r = a.rw.find((k) => k[0] === pick.rw || k[1] === pick.rw); $('sName').textContent = a.n; $('sInfo').textContent = a.id + ' \u00b7 ' + (a.twr ? 'control tower' : 'no tower') + ' \u00b7 ' + fmtInt(a.el) + ' ft \u00b7 runway ' + fmtInt(r[2]) + ' ft' + (r[3] ? '' : ', unpaved');
       seg(rw, a.rw.flatMap((k) => [k[0], k[1]]).map((e) => [e, e, 'Runway ' + e]), pick.rw, (e) => St.choose(Object.assign({}, pick, { rw: e }), true)); if (pick.how === 'ramp' && !fbo(pick.st, a.id)) pick.how = 'air'; seg(how, Object.entries(HOW).filter(([k]) => k !== 'ramp' || fbo(pick.st, a.id)), pick.how, (k) => St.choose(Object.assign({}, pick, { how: k }), true));
       const on = rw.querySelector('.on'); if (on) rw.scrollLeft = on.offsetLeft - rw.clientWidth / 2 + on.offsetWidth / 2; go = pick.how === 'ramp' ? a.id + ', parked at ' + fbo(pick.st, a.id)[1][0] : a.id + ' runway ' + pick.rw + ', ' + SIM.sim.HOW[pick.how];
-    } else { const q = pick.place ? d.places.find((k) => k.n === pick.place) : d.flights.find((k) => k.t === pick.flight); $('sName').textContent = pick.place || pick.flight; $('sInfo').textContent = q.d.replace(/\.?$/, '.') + (pick.place ? ' In the air at ' + fmtInt(q.alt) + ' ft.' : ''); go = pick.place || pick.flight; }
+    } else if (pick.spot) { $('sName').textContent = pick.spot.n; $('sInfo').textContent = pick.spot.d + '. You circle it at 1,000 feet.'; go = 'circling ' + pick.spot.n; } else { const q = pick.place ? d.places.find((k) => k.n === pick.place) : d.flights.find((k) => k.t === pick.flight); $('sName').textContent = pick.place || pick.flight; $('sInfo').textContent = q.d.replace(/\.?$/, '.') + (pick.place ? ' In the air at ' + fmtInt(q.alt) + ' ft.' : ''); go = pick.place || pick.flight; }
     $('sGoing').textContent = go; if (pick.at && !one()) report(d.at(pick.at)); else { $('sWx').textContent = ''; $('sWx')._id = ''; }
   }
   function places() {
@@ -146,14 +147,24 @@ SIM.start = (() => {
 
   /* ---------------- search across both states ---------------- */
   function hits(open) {
-    const box = $('sHits'), q = $('sQ').value.trim().toLowerCase(); box.textContent = ''; box.hidden = !open || !q; if (box.hidden) { if (!open) $('sQ').value = ''; return; }
+    const box = $('sHits'), q = $('sQ').value.trim().toLowerCase(); box.textContent = ''; box.hidden = !open; if (!open) { $('sQ').value = ''; return; } if (!q) { offer(box); return; }
     const out = []; for (const st of KEYS) {
       const d = DATA[st], home = st === pick.st ? 0 : 1; for (const a of d.apt) { const id = a.id.toLowerCase(), s = (a.n + ' ' + a.c).toLowerCase(), k = id === q || id === 'k' + q ? 0 : id.startsWith(q) || id.startsWith('k' + q) ? 1 : s.startsWith(q) ? 2 : s.includes(' ' + q) ? 3 : s.includes(q) ? 5 : -1; if (k >= 0) out.push({ k: k + home * 0.5 + (a.twr ? 0 : 0.3) + (a.s === d.S.code ? 0 : 0.6), t: a.id + ' ' + a.n, d: a.c + ', ' + (a.s === 'ON' ? 'Ontario' : a.s), kind: 'Airport', p: { st, at: a.id, rw: usual(a), how: 'air' } }); }
       for (const p of d.places) { const s = p.n.toLowerCase(), k = s.startsWith(q) ? 1.8 : s.includes(q) ? 2.6 : -1; if (k >= 0) out.push({ k: k + home * 0.5, t: p.n, d: d.S.name, kind: 'Place', p: { st, place: p.n } }); }
       for (const f of d.flights) { const s = (f.t + ' ' + f.d).toLowerCase(), k = f.t.toLowerCase().includes(q) ? 3.2 : s.includes(q) ? 5.5 : -1; if (k >= 0) out.push({ k: k + home * 0.5, t: f.t, d: d.S.name, kind: 'Flight', p: { st, flight: f.t } }); }
     }
     out.sort((a, b) => a.k - b.k); for (const o of out.slice(0, 12)) { const b = el('button', 'hit', '<b>' + esc(o.t) + '</b><span>' + esc(o.d) + '</span><em>' + o.kind + '</em>'); b.type = 'button'; b.addEventListener('click', () => { $('sQ').blur(); St.choose(o.p); }); box.appendChild(b); }
-    if (!out.length) box.appendChild(el('p', 'note', 'Nothing by that name in Michigan or Arizona. Try an identifier such as KTVC, or a city.')); box.scrollTop = 0;
+    const text = $('sQ').value.trim(); if (text.length > 5 && (/\d+\s+\S/.test(text) || !out.length)) box.insertBefore(look(text), /^\d+\s/.test(text) ? box.firstChild : null); else if (!out.length) box.appendChild(el('p', 'note', 'Nothing by that name in Michigan or Arizona. Try an identifier such as KTVC, a city, or a street address.')); box.scrollTop = 0;
+  }
+  const hit = (s, kind) => { const b = el('button', 'hit', '<b>' + esc(s.n) + '</b><span>' + esc(s.d) + '</span><em>' + kind + '</em>'); b.type = 'button'; b.addEventListener('click', () => { $('sQ').blur(); St.choose({ st: s.st, spot: s }); }); return b; };
+  /* A street address is looked up only when asked for. */
+  function look(text) {
+    const b = el('button', 'hit', '<b>Look up \u201c' + esc(text) + '\u201d</b><span>as a street address</span><em>Address</em>'); b.type = 'button';
+    b.addEventListener('click', async () => { const box = $('sHits'), say = (t) => { box.innerHTML = '<p class="note">' + esc(t) + '</p>'; }; $('sQ').blur(); say('Looking\u2026'); try { const l = await SIM.finder.ask(text, pick.st); if (!l.length) say('No such address in Michigan or Arizona. Add the city, and check the spelling.'); else { box.textContent = ''; for (const s of l) box.appendChild(hit(s, 'Address')); box.appendChild(el('p', 'note', 'Search by © OpenStreetMap contributors')); } } catch (e) { say(SIM.finder.why(e)); } }); return b;
+  }
+  /* What to offer before anything is typed: the house that was found last time, and this device's own location. */
+  function offer(box) {
+    const s = SIM.finder.saved(); if (s) box.appendChild(hit(s, 'My house')); const b = el('button', 'hit', '<b>Use my location</b><span>and circle it</span><em>Location</em>'); b.type = 'button'; b.addEventListener('click', async () => { box.innerHTML = '<p class="note">Asking this device\u2026</p>'; try { const q = await SIM.finder.here(); $('sQ').blur(); St.choose({ st: q.st, spot: q }); } catch (e) { box.innerHTML = '<p class="note">' + esc(e.message) + '</p>'; } }); box.appendChild(b);
   }
 
   /* ---------------- opening, loading, closing ---------------- */

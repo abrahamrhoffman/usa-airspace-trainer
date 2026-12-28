@@ -58,7 +58,7 @@ uniform sampler2D uSB, uSI;                     // sun visibility: state, active
 uniform highp sampler2DArray uPat3;              // close-up patterns: 0 suburb + street lights, 1 meadow + rock, 2 woods + crop rows, 3 parcels, 4 farmland + kind of field
 uniform sampler2D uCov; uniform vec4 uCl;       // cloud cover map; shade depth, base height, drift x, y
 uniform vec4 uMisc; uniform vec2 uRot;          // survey grid origin x, y; night 0..1; seconds; direction of the grid's east axis
-uniform vec2 uOpt;                              // contours, close-up pattern strength
+uniform vec2 uOpt; uniform float uLit;          // contours, close-up pattern strength; real street lamps stand over the photographs as far as this, m
 in vec2 vP; in vec3 vWP; in float vSn; out vec4 o;
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 void main(){
@@ -145,7 +145,7 @@ ${K.glsl.rock || ''}
   if (uMisc.z > 0.0) {
     float lr = h21(floor(mi * 2.0)); vec3 lamp = ${K.glsl.lamp};   // sodium in some districts, white LED in others
     float la = dC.a, px = max(length(gx), length(gy)) * 1024.0, pin = mix(la * 2.1, pow(la, 7.0) * 3.6 + la * la * 0.055, smoothstep(5.0, 0.9, px));   // points of light with faint pools close by, a glow along the arterials far away
-    L += lamp * pin * smoothstep(0.10, 0.55, k.r) * (1.0 - wk * 0.75) * (1.0 - wat) * uMisc.z * 0.85 / uAirM.w;
+    L += lamp * pin * smoothstep(0.10, 0.55, k.r) * (1.0 - wk * (1.0 - smoothstep(uLit * 0.8, uLit, length(vP - uEye.xy)))) * (1.0 - wat) * uMisc.z * 0.85 / uAirM.w;
     vec2 ym = mi * 7.0, yc = floor(ym); float yr = h21(yc + 3.7), yd = length((ym - yc - 0.25 - 0.5 * vec2(h21(yc + 11.3), h21(yc + 27.9))) * 230.0), ys = 5.0 + foot * 1.2;   // a yard light at the odd farm or cabin
     L += vec3(1.0, 0.86, 0.66) * step(yr, ${K.glsl.yard}) * (1.0 - smoothstep(0.05, 0.3, k.r)) * (1.0 - wat) * exp(-yd * yd / (ys * ys)) * (30.0 / (ys * ys) + 0.02) * uMisc.z * 1.1 / uAirM.w;
   }
@@ -370,7 +370,7 @@ void main(){ ivec2 q = ivec2(gl_FragCoord.xy); float d = dec(texelFetch(uT, q, 0
       gl.uniform4fv(u.uC1b, a ? a.box : none); gl.uniform4fv(u.uC2b, b ? b.box : none); gl.uniform2f(u.uCs, S.pairW[0], S.pairW[1]);
       G.bind(12, base.shade || white1, u.uSB); G.bind(13, I && I.shade ? I.shade : base.shade || white1, u.uSI);
       G.bind(14, S.det3 || grey3, u.uPat3, gl.TEXTURE_2D_ARRAY); G.bind(15, C.cover(), u.uCov);
-      gl.uniform4f(u.uCl, C.shade(), C.base(), C.drift[0], C.drift[1]); gl.uniform4f(u.uMisc, S.survey[0], S.survey[1], SIM.sky.night, (SIM.sim ? SIM.sim.time : 0) % 3600); gl.uniform2f(u.uRot, S.rot[0], S.rot[1]);
+      gl.uniform4f(u.uCl, C.shade(), C.base(), C.drift[0], C.drift[1]); gl.uniform4f(u.uMisc, S.survey[0], S.survey[1], SIM.sky.night, (SIM.sim ? SIM.sim.time : 0) % 3600); gl.uniform2f(u.uRot, S.rot[0], S.rot[1]); gl.uniform1f(u.uLit, Math.max(1, SIM.streets.reach));
     }
     gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, inst.subarray(0, nInst * 3));
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);

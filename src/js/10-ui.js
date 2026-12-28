@@ -121,7 +121,7 @@ SIM.ui = (() => {
         } else { sim.look.az = clamp(sim.look.az - dx * 0.4, -170, 170); sim.look.el = clamp(sim.look.el + dy * 0.25, -35, 60); sim.look.t = sim.time + 2.5; sim.look.held = true; }
       } else if (pts.size === 2 && sim.view === 'overview') {
         const a = [...pts.values()], d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]);
-        if (pinch) sim.orbit.dist = clamp(sim.orbit.dist * pinch / d, 6e3, 900e3);
+        if (pinch) sim.orbit.dist = clamp(sim.orbit.dist * pinch / d, SIM.finder.near ? 32 : 6e3, SIM.finder.near ? 1500 : 900e3);
         pinch = d; U.panOrbit(dx * 0.5, dy * 0.5);
       }
     });
@@ -131,12 +131,12 @@ SIM.ui = (() => {
     };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
     c.addEventListener('contextmenu', (e) => e.preventDefault());
-    c.addEventListener('wheel', (e) => { const sim = SIM.sim; if (sim.view === 'overview') { sim.orbit.dist = clamp(sim.orbit.dist * Math.exp(e.deltaY * 0.0012), 6e3, 900e3); e.preventDefault(); } }, { passive: false });
+    c.addEventListener('wheel', (e) => { const sim = SIM.sim; if (sim.view === 'overview') { sim.orbit.dist = clamp(sim.orbit.dist * Math.exp(e.deltaY * 0.0012), SIM.finder.near ? 32 : 6e3, SIM.finder.near ? 1500 : 900e3); e.preventDefault(); } }, { passive: false });
   }
   /* A tap hides or shows the panels in flight; in overview it brings the tapped ground to the middle. */
   function tapScene(px, py) {
     const s = SIM.sim, S = SIM.scene.S; if (SIM.travel.g) { SIM.travel.g.t = Math.max(SIM.travel.g.t, 0.86); return; }
-    if (SIM.ground.on) { SIM.ground.tap(px, py); return; } if (s.view !== 'overview') { document.body.classList.toggle('clean'); return; }
+    if (SIM.ground.on) { SIM.ground.tap(px, py); return; } if (SIM.finder.tap(px, py)) return; if (s.view !== 'overview') { document.body.classList.toggle('clean'); return; }
     const u = (px / U.w * 2 - 1) * S.tan[0], v = (1 - py / U.h * 2) * S.tan[1], b = S.basis, d = V3.norm(V3.add(b.f, V3.add(V3.scale(b.r, u), V3.scale(b.u, v)))); if (d[2] > -0.02) return;
     let z = SIM.data.ground(s.orbit.tx, s.orbit.ty) * S.zs, x = 0, y = 0; for (let i = 0; i < 6; i++) { const t = (z - S.eye[2]) / d[2]; x = S.eye[0] + d[0] * t; y = S.eye[1] + d[1] * t; if (!SIM.data.inBounds(x, y)) return; z = SIM.data.ground(x, y) * S.zs; }
     const o = s.orbit, q = { x, y, z: z / S.zs, dist: o.dist, az: o.az, el: o.el, zs: s.zsOverview }; SIM.travel.glide(q, { T: 0.8, then: () => { o.tx = x; o.ty = y; o.lift = null; } });
@@ -316,6 +316,7 @@ SIM.ui = (() => {
     };
     body.appendChild(el('h3', '', 'Ground'));
     const seg = el('div', 'tabs'); for (const [k, n] of [['photo', 'Satellite'], ['chart', 'Sectional chart']]) { const b = el('button', Sc.S.look === k ? 'on' : '', n); b.addEventListener('click', () => { if (Sc.S.look !== k) U.toggleLook(); U.sheet = null; U.openSheet('layers'); }); seg.appendChild(b); } body.appendChild(seg);
+    tog('Real neighborhoods', SIM.live.words(), () => SIM.live.on, (v) => { SIM.live.on = v; if (!v) for (const l of Object.values(SIM.live.lanes)) l.stop(); });
     body.appendChild(el('h3', '', 'Airspace'));
     const B = 'var(--blue)', M = 'var(--mag)';
     const SW = { B: 'border:2.5px solid ' + B, C: 'border:2.5px solid ' + M, D: 'border:2px dashed ' + B, E: 'border:2px dashed ' + M, MODEC: 'border:1px solid ' + M + ';border-radius:50%', R: 'border:3px dotted ' + B, MOA: 'border:3px dotted ' + M, SFRA: 'border:2px solid #12357f;background:rgba(18,53,127,.25)', SATR: 'border:2px dashed #4a5d8f', PARK: 'border:2px dotted ' + B };
@@ -326,6 +327,7 @@ SIM.ui = (() => {
     tog('Navaids', 'VOR, VORTAC, TACAN', () => H.show.navaids, (v) => { H.show.navaids = v; });
     tog('Cities, lakes and landmarks', 'Place names and spot elevations', () => H.show.places, (v) => { H.show.places = v; H.show.terrain = v; });
     tog('Obstructions', 'Masts and wind turbines on the chart, zoomed in', () => H.show.obst, (v) => { H.show.obst = v; });
+    tog('Street and shop names', 'Low over a town, from OpenStreetMap', () => H.show.streets, (v) => { H.show.streets = v; });
     tog('Contours', SIM.here.contourNote, () => Sc.S.opts.contours[Sc.S.look], (v) => { Sc.S.opts.contours[Sc.S.look] = v; });
     tog('Roads, rivers, borders', 'Drawn on the chart look; state lines in overview', () => Sc.show.roads, (v) => { Sc.show.roads = v; Sc.show.water = v; Sc.show.borders = v; });
     body.appendChild(el('h3', '', 'Controls'));
@@ -399,6 +401,8 @@ SIM.ui = (() => {
       '<h3>On the ground</h3>' +
       '<p>After you land, a card offers to taxi to the FBO, the business at an airport that parks and fuels small airplanes. The airplane steers itself there; touch the stick or the power to take over. Shut down, then <b>Get out</b>: push the stick to walk, drag to look, and go around the airplane part by part as a pilot does before a flight. Walk into the FBO to fill the tanks. To leave, get in, start the engine and let it taxi to the runway.</p>' +
       '<p><b>At the FBO</b> on the start screen begins there, parked with the engine off, at ' + SIM.ramps.sites.length + ' airports in ' + SIM.here.name + '.</p>' +
+      '<h3>Find your house</h3>' +
+      '<p>Type a street address and city on the start screen, or in <b>Travel</b>, Places. The airplane circles it at 1,000 feet and the house turns gold. <b>Look closer</b> brings the camera down to the roofs: drag to go round it, pinch or scroll to zoom. The search can land a few doors off; <b>Not this house</b> lets you tap the right one, and it is remembered in this browser. A link that ends in <kbd>#my-house</kbd> opens there.</p>' +
       '<h3>Looking</h3>' +
       '<p><b>View</b> cycles chase, cockpit and overview (<kbd>V</kbd>). In chase and cockpit, drag the scene to look around. In overview the flight pauses and the airspace card reads the stack above the crosshair: drag to orbit, pinch or scroll to zoom, two fingers or shift-drag to pan, and stretch the heights to read the shelves.</p>' +
       '<p><b>Height</b> stretches the vertical scale \u00d72 or \u00d73. At true scale the Class B is ' + SIM.here.cake + ', a pancake; stretched, the shelves stand up. Altitudes, speeds and distances stay real.</p>' +
@@ -415,6 +419,9 @@ SIM.ui = (() => {
       '<h3>How the airplanes fly</h3><p>' + (SIM.flight.real() ? 'By JSBSim, an open-source flight dynamics engine, at 120 steps a second: lift, drag and moments from every surface, a turning propeller and engine, wheels, wind and turbulence. The SR22T and SR20 were built for this page from the published handbook figures and checked against them; most speeds, climb rates and runway distances come out within a few percent.' : 'The full flight engine could not start in this browser, so a simpler one is in use: it holds the published speeds and climb rates, but not wind, stalls or trim.') + '</p>' +
       '<h3>The weather</h3><p>Surface reports come from the National Weather Service (weather.gov), upper winds, cloud tops and snow depth from Open-Meteo.com (CC BY 4.0). They are asked for by your browser, for the place you are flying over, and nothing else is sent. Between stations it is a good guess, not a briefing.</p>' +
       '<h3>FBOs</h3><p>Names come from two public directories as they stood in December 2026; businesses change hands, so call ahead. Each stands at a real ramp of its airport, placed from OpenStreetMap (\u00a9 OpenStreetMap contributors, ODbL), though at a field with several ramps it may be the wrong one. The buildings, trucks and parked airplanes are stock.</p>' +
+      '<h3>Houses, streets and photographs</h3><p>Below about 5,000 feet your browser asks public map services for what is really there. <b>Buildings</b>: the USA Structures outlines of the Federal Emergency Management Agency (FEMA) and Oak Ridge National Laboratory, CC BY 4.0. <b>Streets, names and ramps</b>: © OpenStreetMap contributors (ODbL), by way of © OpenMapTiles and OpenFreeMap. <b>Photographs</b>: the U.S. Geological Survey, and close to the ground the U.S. Department of Agriculture’s NAIP, by way of Microsoft’s Planetary Computer.</p>' +
+      '<p>Where a building stands, its outline and its kind come from those data, and roof colors from the photograph. Walls, windows and the shape of the roof are guesses, and so is the height where none is on file: ' + (SIM.here.key === 'mi' ? 'most of Michigan' : 'about one in ten here') + '. Anything built or torn down lately can be wrong. Trees stand where the photograph shows them.</p>' +
+      '<p>An address you look up goes only to OpenStreetMap’s search and stays in this browser. The map services can tell which area you fly over, as with any map on the web. <b>Real neighborhoods</b> in Layers turns all of it off.</p>' +
       '<h3>Sources</h3><ul style="padding-left:18px;line-height:1.45">' + W.meta.sources.map((s) => '<li>' + esc(s) + '</li>').join('') + '</ul>' +
       '<h3>What is real and what is filled in</h3><p>' + T.real + '</p>' +
       '<h3>Limits to know about</h3><p>' + T.limits + '</p>' +
@@ -495,7 +502,7 @@ SIM.ui = (() => {
     $('stPrev').addEventListener('click', () => { SIM.travel.play = false; SIM.travel.next(-1); }); $('stNext').addEventListener('click', () => { SIM.travel.play = false; SIM.travel.next(1); });
     $('stPlay').addEventListener('click', () => { const T = SIM.travel; T.play = !T.play; T.dwell = T.play ? 99 : 0; $('stPlay').textContent = T.play ? 'Pause' : 'Play'; });
     $('stFly').addEventListener('click', () => SIM.travel.flyStop()); $('stList').addEventListener('click', () => U.openSheet('travel')); $('stClose').addEventListener('click', () => SIM.travel.stop()); $('rtStop').addEventListener('click', () => SIM.travel.skip());
-    $('bSun').addEventListener('click', () => { const p = $('sunPop'); p.hidden = !p.hidden; if (!p.hidden) sunPanel(); }); $('bLook').addEventListener('click', U.toggleLook); U.setHour(SIM.scene.S.hour, SIM.sim.live); U.syncLook();
+    $('bSun').addEventListener('click', () => { const p = $('sunPop'); p.hidden = !p.hidden; if (!p.hidden) sunPanel(); }); $('bLook').addEventListener('click', U.toggleLook); $('cred').addEventListener('click', () => { U._guideTab = 'About the data'; U.sheet = null; U.openSheet('guide'); }); U.setHour(SIM.scene.S.hour, SIM.sim.live); U.syncLook();
     $('sunS').addEventListener('input', (e) => U.setHour(+e.target.value));
     $('zs').addEventListener('input', (e) => { SIM.sim.zsOverview = +e.target.value; $('zsTxt').textContent = e.target.value; });
     window.addEventListener('resize', () => { U.fit(); U.drawThrottle(); U.drawChart(); });

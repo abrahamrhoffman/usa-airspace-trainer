@@ -91,7 +91,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--cyan);outl
 #mini{position:absolute;top:calc(74px + var(--st));right:calc(6px + var(--sr));width:var(--mm);height:var(--mm);overflow:hidden;padding:0}
 #side{position:absolute;top:calc(80px + var(--mm) + var(--st));right:calc(6px + var(--sr));display:flex;flex-direction:column;align-items:flex-end;gap:5px}
 #side button{height:32px;padding:0 10px;font-size:11.5px;white-space:nowrap;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-#side b{font-weight:700;color:var(--cyan)}
+#side b{font-weight:700;color:var(--cyan)}#side #cred{height:auto;padding:2px 3px;border:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;color:#f4f6fa;font:400 9.5px/1.3 "B612",sans-serif;text-align:right;white-space:pre;text-shadow:0 0 3px #0b1220,0 0 3px #0b1220,0 1px 2px #0b1220}#side #cred[hidden]{display:none}
 #side button.on{background:#f7f4ea;color:var(--ink);border-color:var(--ink)}#side button.on b{color:var(--blue)}
 body.overview #bZs{display:none}
 #sunPop{--pt:max(calc(8px + var(--st)),min(calc(192px + var(--mm) + var(--st)),calc(100vh - 660px)));box-sizing:border-box;position:absolute;z-index:4;top:var(--pt);right:calc(6px + var(--sr));width:min(312px,calc(100vw - 12px));max-height:calc(100vh - var(--pt) - 8px - var(--sb));overflow:auto;overscroll-behavior:contain;padding:10px 12px 12px}
@@ -169,7 +169,7 @@ body.overview #prof,body.overview #stick,body.overview #thr,body.overview #tip,b
 #xh{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;display:none;pointer-events:none}
 #xh::before,#xh::after{content:"";position:absolute;background:var(--ink);box-shadow:0 0 0 1px rgba(255,255,255,.85)}
 #xh::before{left:14px;top:0;width:2px;height:30px}#xh::after{top:14px;left:0;height:2px;width:30px}
-body.overview #xh{display:block}
+body.overview #xh{display:block}body.near #xh,body.near #ovBar,body.near #left{display:none!important}
 body.overview #left,body.overview #mini{top:calc(6px + var(--st))}
 
 /* ---- travel panel ---- */
@@ -199,7 +199,7 @@ body.overview #left,body.overview #mini{top:calc(6px + var(--st))}
 .tabs button{border:1px solid var(--ink);background:#fff;border-radius:4px;padding:8px 11px;font-size:12.5px}
 .tabs button.on{background:var(--ink);color:#fff}
 .tabs.sub{margin-bottom:7px}.tabs.sub button{padding:6px 9px;font-size:12px;border-color:#8b94a6}
-.rows{display:flex;flex-direction:column;gap:5px}
+.rows{display:flex;flex-direction:column;gap:5px}.ask{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin:0 0 8px}.ask .find{margin:0}.ask button{min-width:72px}.kept{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px}
 .row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;border:1px solid var(--rule);background:#fff;border-radius:4px;padding:8px 10px;text-align:left;width:100%}
 .row b{display:block;font-size:13px}.row span{display:block;font-size:11.5px;color:#44536e;line-height:1.3}
 .fresh{margin:0 0 10px;border-color:var(--blue)}
@@ -373,6 +373,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--ink);border-bo
     <button id="bZs" class="glass" aria-label="Vertical scale of the 3D view">Height <b id="bZsTxt">&times;1</b></button>
     <button id="bSun" class="glass" aria-label="Weather and time of day">Sky <b id="sunTxt">9:30 am</b></button>
     <button id="bLook" class="glass" aria-label="Switch between satellite imagery and chart tints"><b id="lookTxt">Satellite</b></button>
+    <button id="cred" type="button" title="About the data" hidden></button>
   </div>
   <section id="sunPop" class="paper" aria-label="Weather and time of day" hidden><h2>Weather <span id="wxCat"></span></h2><div id="wxNow"></div><div id="cloudChips" class="chips"></div><h2>Time</h2><input id="sunS" type="range" min="0" max="23.9" step="0.1" value="9.5" aria-label="Local time"><div id="sunChips" class="chips"></div><h2>Date</h2><div id="dateChips" class="chips"></div><p id="sunNote"></p></section>
   <section id="prof" class="paper" aria-label="Terrain and airspace ahead"><canvas id="pf"></canvas><div class="ptitle">Ahead on this track</div></section>
@@ -415,7 +416,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--ink);border-bo
     <div id="sMap"><canvas id="sCv" role="img" aria-label="Satellite map of the airports. Tap one to start there."></canvas><p id="sCred"></p><div id="sReg"></div></div>
     <div id="sSide">
       <header id="sHead"><button id="sUp" aria-label="Back to the states">&#9666;</button><div><h1 id="sTitle">USA Airspace Trainer</h1><p id="sSub">Pick a state, or just press Fly.</p></div><button id="sBack" hidden>Back to the flight</button></header>
-      <div id="sFind"><input id="sQ" type="search" placeholder="Airport, city or place" aria-label="Find an airport, city or place" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"><div id="sHits" hidden></div></div>
+      <div id="sFind"><input id="sQ" type="search" placeholder="Airport, place or street address" aria-label="Find an airport, a place or a street address" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"><div id="sHits" hidden></div></div>
       <div id="sPick" aria-live="polite"><div><b id="sName"></b><span id="sInfo"></span></div><div id="sRw" class="seg" role="radiogroup" aria-label="Runway"></div><div id="sHow" class="seg" role="radiogroup" aria-label="How to begin"></div><p id="sWx"></p></div>
       <div id="sGo"><button id="sFly" type="button"><i id="sFill"></i><b id="sFlyT">Fly</b><span id="sGoing"></span></button><p id="sNote">A study aid, not for navigation. Imagery: EOX, NASA.</p></div>
       <div id="sPlaces" role="group" aria-label="Places to start from"></div>
@@ -1586,7 +1587,7 @@ uniform sampler2D uSB, uSI;                     // sun visibility: state, active
 uniform highp sampler2DArray uPat3;              // close-up patterns: 0 suburb + street lights, 1 meadow + rock, 2 woods + crop rows, 3 parcels, 4 farmland + kind of field
 uniform sampler2D uCov; uniform vec4 uCl;       // cloud cover map; shade depth, base height, drift x, y
 uniform vec4 uMisc; uniform vec2 uRot;          // survey grid origin x, y; night 0..1; seconds; direction of the grid's east axis
-uniform vec2 uOpt;                              // contours, close-up pattern strength
+uniform vec2 uOpt; uniform float uLit;          // contours, close-up pattern strength; real street lamps stand over the photographs as far as this, m
 in vec2 vP; in vec3 vWP; in float vSn; out vec4 o;
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 void main(){
@@ -1673,7 +1674,7 @@ ${K.glsl.rock || ''}
   if (uMisc.z > 0.0) {
     float lr = h21(floor(mi * 2.0)); vec3 lamp = ${K.glsl.lamp};   // sodium in some districts, white LED in others
     float la = dC.a, px = max(length(gx), length(gy)) * 1024.0, pin = mix(la * 2.1, pow(la, 7.0) * 3.6 + la * la * 0.055, smoothstep(5.0, 0.9, px));   // points of light with faint pools close by, a glow along the arterials far away
-    L += lamp * pin * smoothstep(0.10, 0.55, k.r) * (1.0 - wk * 0.75) * (1.0 - wat) * uMisc.z * 0.85 / uAirM.w;
+    L += lamp * pin * smoothstep(0.10, 0.55, k.r) * (1.0 - wk * (1.0 - smoothstep(uLit * 0.8, uLit, length(vP - uEye.xy)))) * (1.0 - wat) * uMisc.z * 0.85 / uAirM.w;
     vec2 ym = mi * 7.0, yc = floor(ym); float yr = h21(yc + 3.7), yd = length((ym - yc - 0.25 - 0.5 * vec2(h21(yc + 11.3), h21(yc + 27.9))) * 230.0), ys = 5.0 + foot * 1.2;   // a yard light at the odd farm or cabin
     L += vec3(1.0, 0.86, 0.66) * step(yr, ${K.glsl.yard}) * (1.0 - smoothstep(0.05, 0.3, k.r)) * (1.0 - wat) * exp(-yd * yd / (ys * ys)) * (30.0 / (ys * ys) + 0.02) * uMisc.z * 1.1 / uAirM.w;
   }
@@ -1898,7 +1899,7 @@ void main(){ ivec2 q = ivec2(gl_FragCoord.xy); float d = dec(texelFetch(uT, q, 0
       gl.uniform4fv(u.uC1b, a ? a.box : none); gl.uniform4fv(u.uC2b, b ? b.box : none); gl.uniform2f(u.uCs, S.pairW[0], S.pairW[1]);
       G.bind(12, base.shade || white1, u.uSB); G.bind(13, I && I.shade ? I.shade : base.shade || white1, u.uSI);
       G.bind(14, S.det3 || grey3, u.uPat3, gl.TEXTURE_2D_ARRAY); G.bind(15, C.cover(), u.uCov);
-      gl.uniform4f(u.uCl, C.shade(), C.base(), C.drift[0], C.drift[1]); gl.uniform4f(u.uMisc, S.survey[0], S.survey[1], SIM.sky.night, (SIM.sim ? SIM.sim.time : 0) % 3600); gl.uniform2f(u.uRot, S.rot[0], S.rot[1]);
+      gl.uniform4f(u.uCl, C.shade(), C.base(), C.drift[0], C.drift[1]); gl.uniform4f(u.uMisc, S.survey[0], S.survey[1], SIM.sky.night, (SIM.sim ? SIM.sim.time : 0) % 3600); gl.uniform2f(u.uRot, S.rot[0], S.rot[1]); gl.uniform1f(u.uLit, Math.max(1, SIM.streets.reach));
     }
     gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, inst.subarray(0, nInst * 3));
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
@@ -2688,17 +2689,17 @@ void main(){
     SIM.gl.bind(3, C.cover(), u.uCov); gl.uniform4f(u.uCi, S.far ? 0 : C.now.high, C.drift[0] / 9e5, C.drift[1] / 9e5, SIM.sky.night); gl.uniform1f(u.uZS, S.zs); gl.uniform1f(u.uEyeZ, S.eye[2]);
     { const K = SIM.sky, m = K.moon, v = Math.max(0, 1 - K.over * 1.1); gl.uniform4f(u.uMoon, m.dir[0], m.dir[1], m.dir[2], photo && m.el > -0.01 ? lerp(0.030, 0.0042, K.night) * v : 0); gl.uniform3fv(u.uSunS, K.sunEl > -0.02 ? K.E0.map((q) => q * (K.sunEl > -0.105 ? K.thru : 0)) : [0, 0, 0]); } SIM.gl.fullTri();
     C.stars(S);
-    SIM.terrain.draw(S); SIM.ships.draw(S); SIM.town.draw(S); SIM.homes.draw(S); SIM.groves.draw(S); SIM.field.draw(S); SIM.ramps.draw(S); if (mode !== 'overview') SIM.airplane.groundShadow(S, ac);
+    SIM.terrain.draw(S); SIM.ships.draw(S); SIM.town.draw(S); SIM.homes.draw(S); SIM.groves.draw(S); SIM.streets.draw(S); SIM.field.draw(S); SIM.ramps.draw(S); if (mode !== 'overview') SIM.airplane.groundShadow(S, ac);
     C.compose(S); if (mode === 'cockpit') SIM.precip.draw(S, dt || 0.016);
     // base-map lines: all of them on the chart, only state borders over the imagery
-    if (mode !== 'walk') { SIM.lines.begin(S);
+    if (mode !== 'walk' && !SIM.finder.near) { SIM.lines.begin(S);
     if (!photo) {
       if (Sc.show.water) SIM.lines.draw(batches.rivers, { col: [0.22, 0.50, 0.82], a: 0.85, w: 1.5, bias: 0.004, far: 260000 });
       if (Sc.show.roads) { SIM.lines.draw(batches.roads1, { col: [0.42, 0.36, 0.36], a: 0.55, w: 1.0, bias: 0.004, far: 110000 }); SIM.lines.draw(batches.roads0, { col: [0.36, 0.28, 0.30], a: 0.9, w: 1.8, bias: 0.004, far: 320000 }); }
       if (Sc.show.borders) { SIM.lines.draw(batches.borders1, { col: [0.30, 0.32, 0.38], a: 0.7, w: 1.3, dash: [9000, 0.72], bias: 0.004 }); SIM.lines.draw(batches.borders0, { col: [0.22, 0.24, 0.30], a: 0.85, w: 1.8, dash: [9000, 0.85], bias: 0.004 }); }
     } else if (Sc.show.borders && S.far) SIM.lines.draw(batches.borders1, { col: [1, 1, 1], a: 0.55, w: 1.2, dash: [9000, 0.72], bias: 0.004 }), SIM.lines.draw(batches.borders0, { col: [1, 1, 1], a: 0.7, w: 1.6, dash: [9000, 0.85], bias: 0.004 });
     SIM.lines.end();
-    SIM.airspace.draw(S); }                 // on foot the sky is left clear
+    SIM.airspace.draw(S); }                 // on foot, and close to a house, the sky is left clear
     if (ac) SIM.airplane.draw(S, ac, mode, dt || 0.016);
     if (mode !== 'cockpit') SIM.precip.draw(S, dt || 0.016);
     gl.bindVertexArray(null);
@@ -3708,7 +3709,17 @@ SIM.live = (() => {
     let x = S.eye[0], y = S.eye[1], agl = S.eye[2] / S.zs - SIM.data.ground(x, y), vx = 0, vy = 0; if (s.view !== 'overview' && !SIM.ground.on && !s.paused && !ac.onGround) { vx = Math.sin(ac.psi) * ac.gs; vy = Math.cos(ac.psi) * ac.gs; }
     if (g) { x = g.b.x; y = g.b.y; agl = Math.max(300, g.b.dist * Math.sin(g.b.el * D2R)); } else if (S.far) agl = 1e5;                          // on the way somewhere: get the far end ready
     V.at = { x, y, agl, vx, vy }; const calm = V.on && !V.blocked && S.look === 'photo' && s.warp <= 2 && !SIM.travel.dash && !SIM.travel.exp && !s.lost; V.calm = calm;
-    SIM.photos.tick(V.at, calm); SIM.homes.tick(V.at, calm); SIM.groves.tick(V.at, calm);
+    SIM.photos.tick(V.at, calm); SIM.homes.tick(V.at, calm); SIM.groves.tick(V.at, calm); SIM.streets.tick(V.at, calm); credit();
+  };
+  /* The credits these maps ask for, on the screen for as long as they are. */
+  let told = null; const credit = () => {
+    const c = document.getElementById('cred'), S = SIM.scene.S, far = S.far || S.look !== 'photo', a = [], home = !far && SIM.homes.ring().r > 60, map = !far && (home || SIM.streets.n), photo = !far && SIM.photos.on(); if (map) a.push('\u00a9 OpenStreetMap contributors', '\u00a9 OpenMapTiles' + (home ? ' \u00b7 FEMA' : '') + (photo ? ' \u00b7 USGS' : '')); else if (photo) a.push('Photos: USGS');
+    const t = a.join('\n'); if (t !== told) { told = t; c.textContent = t; c.hidden = !t; }
+  };
+  /* One line for the Layers panel. */
+  V.words = () => {
+    const a = 'Houses, shops, trees and streets as they are, below about 5,000 feet. '; if (V.blocked) return a + 'Only in the web version: this copy may not reach other sites.'; if (!V.on) return a + 'Off.'; if (V.saver) return a + 'Off while this device saves data.'; if (!SIM.homes) return a;
+    const c = SIM.homes.count(), l = V.lanes, down = Object.values(l).filter((k) => k.down()).map((k) => k.name); return a + (c.n ? fmtInt(c.n) + ' buildings here now.' : 'Uses about 5 MB for each new area.') + (down.length ? ' Not answering: ' + down.join(', ') + '.' : '');
   };
   return V;
 })();
@@ -3888,6 +3899,35 @@ SIM.outline = function () {
     for (let i = P.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)), p = P[i]; P[i] = P[j]; P[j] = p; }
     const buf = new ArrayBuffer(P.length * 12), s16 = new Int16Array(buf), u8 = new Uint8Array(buf); P.forEach((p, i) => { s16[i * 6] = clamp(Math.round(p.u * 16), -32768, 32767); s16[i * 6 + 1] = clamp(Math.round(p.v * 16), -32768, 32767); const k = i * 12; u8[k + 4] = clamp(p.r * 16, 8, 255); u8[k + 5] = clamp(p.tall * 8, 8, 255); u8[k + 6] = p.s * 255; u8[k + 7] = p.pine; u8[k + 8] = p.c[0]; u8[k + 9] = p.c[1]; u8[k + 10] = p.c[2]; u8[k + 11] = 255; });
     return { inst: buf, n: P.length };
+  };
+
+  /* ---------------- the street map ---------------- */
+  const RANK = { motorway: 0, trunk: 1, primary: 2, secondary: 3, tertiary: 4, minor: 5 }, WORTH = { stadium: 9, hospital: 8, college: 8, school: 6, grocery: 6, town_hall: 6, library: 5, museum: 5, attraction: 5, aerialway: 0, golf: 5, zoo: 7, place_of_worship: 4, shop: 3, lodging: 3, cinema: 4, fire_station: 4, police: 4, post: 3, fuel: 2, bank: 2, restaurant: 1, fast_food: 1, cafe: 1, bar: 1, beer: 1, pharmacy: 2, theatre: 4 };
+  /* One OpenMapTiles vector tile: where lamps stand along the streets, street and business names, taxiways and ramps, tall buildings and
+     house numbers. o: { proj, z, i, j, x, y }. Places are metres from the origin. */
+  O.map = (buf, o) => {
+    const b = new Uint8Array(buf), dv = new DataView(buf), dec = new TextDecoder(), fwd = O.projector(o.proj), n2 = Math.pow(2, o.z), out = { lamps: [], names: [], taxi: [], apron: [], tall: [], nums: [], poi: [] };
+    const V = (c) => { let r = 0, s = 1, x; do { x = b[c.p++]; r += (x & 127) * s; s *= 128; } while (x > 127); return r; }, each = (s, e, f) => { const c = { p: s }; while (c.p < e) { const t = V(c), w = t & 7, k = Math.floor(t / 8); if (w === 2) { const l = V(c); f(k, c.p, c.p + l); c.p += l; } else if (w === 0) f(k, V(c)); else { f(k, c.p, c.p, w); c.p += w === 5 ? 4 : 8; } } }, str = (s, e) => dec.decode(b.subarray(s, e));
+    const NEED = { transportation: 1, transportation_name: 1, aeroway: 1, building: 1, housenumber: 1, poi: 1 };
+    each(0, b.length, (f, s, e) => {
+      if (f !== 3) return; let name = '', ext = 4096; const F = [], K = [], W = []; each(s, e, (g, p, q) => { if (g === 1) name = str(p, q); else if (g === 2) F.push(p, q); else if (g === 3) K.push([p, q]); else if (g === 4) W.push([p, q]); else if (g === 5) ext = p; }); if (!NEED[name]) return;
+      const key = K.map(([p, q]) => str(p, q)), val = W.map(([p, q]) => { let v = null; each(p, q, (g, c, d, w) => { v = g === 1 ? str(c, d) : g === 2 ? dv.getFloat32(c, true) : g === 3 ? dv.getFloat64(c, true) : g === 6 ? (c % 2 ? -(c + 1) / 2 : c / 2) : c; }); return v; }), P = (x, y) => { const q = fwd(((o.i + x / ext) / n2 - 0.5) * 360, Math.atan(Math.sinh(Math.PI * (1 - 2 * (o.j + y / ext) / n2))) / D2R); return [q[0] - o.x, q[1] - o.y]; };
+      for (let i = 0; i < F.length; i += 2) {
+        const A = {}, G = []; let type = 0; each(F[i], F[i + 1], (g, p, q) => { if (g === 3) type = p; else if (g === 2) { const c = { p }; while (c.p < q) { const a = V(c), v = V(c); A[key[a]] = val[v]; } } else if (g === 4) { const c = { p }; let x = 0, y = 0, l = null; while (c.p < q) { const h = V(c), m = h & 7; if (m === 7) continue; for (let z = h >> 3; z > 0; z--) { const a = V(c), v = V(c); x += a % 2 ? -(a + 1) / 2 : a / 2; y += v % 2 ? -(v + 1) / 2 : v / 2; if (m === 1) G.push(l = []); if (l) l.push([x, y]); } } } });
+        const inn = (p) => p[0] >= 0 && p[1] >= 0 && p[0] < ext && p[1] < ext, title = A['name:en'] || A['name:latin'] || A.name;
+        if (name === 'transportation' || name === 'transportation_name') {
+          const c = RANK[A.class]; if (c === undefined || A.brunnel === 'tunnel') continue; for (const l of G) {
+            const q = l.map((p) => P(p[0], p[1])), L = [0]; for (let k = 1; k < q.length; k++) L.push(L[k - 1] + Math.hypot(q[k][0] - q[k - 1][0], q[k][1] - q[k - 1][1])); const len = L[L.length - 1]; if (len < 8) continue; const at = (d) => { let k = 1; while (k < L.length - 1 && L[k] < d) k++; const t = (d - L[k - 1]) / (L[k] - L[k - 1] || 1), dx = q[k][0] - q[k - 1][0], dy = q[k][1] - q[k - 1][1], m = Math.hypot(dx, dy) || 1; return { x: q[k - 1][0] + dx * t, y: q[k - 1][1] + dy * t, nx: -dy / m, ny: dx / m, in: inn([l[k - 1][0] + (l[k][0] - l[k - 1][0]) * t, l[k - 1][1] + (l[k][1] - l[k - 1][1]) * t]) }; };
+            if (name === 'transportation') { if (A.ramp) continue; const gap = c < 2 ? 58 : c < 5 ? 44 : 64, off = c < 2 ? 15 : c < 5 ? 8 : 5.6; let side = hash(Math.round(q[0][0]), Math.round(q[0][1]), 3) < 0.5 ? 1 : -1; for (let d = gap * 0.5; d < len; d += gap) { const p = at(d); if (p.in) out.lamps.push(p.x + p.nx * off * side, p.y + p.ny * off * side, c < 2 ? 2 : c < 5 ? 1 : 0); if (c < 5) side = -side; } }
+            else { const t = c < 2 && A.ref ? String(A.ref).replace(/^(I|US|M|SR|AZ)\s*/, '$1-').replace('US-', 'US ').split(';')[0] : title || A.ref; if (!t) continue; for (let d = Math.min(len / 2, 190); d < len; d += 380) { const p = at(d); if (p.in) out.names.push([String(t), c, p.x, p.y]); } }
+          }
+        } else if (name === 'aeroway') { if (A.class === 'taxiway' && type === 2) for (const l of G) out.taxi.push([A.ref || '', l.map((p) => P(p[0], p[1]))]); else if (A.class === 'apron' && type === 3 && G[0]) out.apron.push(G[0].map((p) => P(p[0], p[1]))); }
+        else if (name === 'building') { const h = +A.render_height || 0; if (h > 9 && G[0] && G[0].length > 2) { const m = middle(G[0]); if (inn(m)) { const p = P(m[0], m[1]); out.tall.push([p[0] + o.x, p[1] + o.y, h]); } } }
+        else if (name === 'housenumber') { if (G[0] && inn(G[0][0])) { const p = P(G[0][0][0], G[0][0][1]); out.nums.push([String(A.housenumber), p[0], p[1]]); } }
+        else if (name === 'poi' && title && WORTH[A.class] && G[0] && inn(G[0][0])) { const p = P(G[0][0][0], G[0][0][1]); out.poi.push([String(title), WORTH[A.class] - Math.min(+A.rank || 0, 60) / 20, p[0], p[1], A.class]); }
+      }
+    });
+    out.poi.sort((a, b) => b[1] - a[1]); out.poi.length = Math.min(out.poi.length, 240); out.lamps = new Float32Array(out.lamps); return out;
   };
   return O;
 };
@@ -4133,16 +4173,19 @@ SIM.homes = (() => {
     tint();
   };
   H.ring = () => ring;
+  /* Stadiums, round towers, water tanks and the like have models of their own (062-field.js): no outline and no tree may stand on them. c: the middle of a square. */
+  const KEPT = { G: 44, U: 132, D: 108, P: 10, C: 9, Y: 62, E: 22 };
+  H.kept = (c, within) => { const o = [], W = SIM.data.world.obst; for (const k in KEPT) { const L = W[k] || []; for (let n = 0; n < L.length; n += 3) if (Math.abs(L[n] - c[0]) < within && Math.abs(L[n + 1] - c[1]) < within) o.push([L[n], L[n + 1], 1, 0, KEPT[k], KEPT[k]]); } return o; };
   H.busy = () => making > 0 || !!(lane && lane.busy.size);
   async function take(k, i, j, c, box, r) {
     const q = { k, i, j, x: c[0], y: c[1], st: 'busy', up: 0, tone: 0 }; tiles.set(k, q);
     try {
       const text = await r.text(), W = SIM.data.world, near = (x, y) => Math.abs(x - c[0]) < 900 && Math.abs(y - c[1]) < 900, tall = [], B = W.obst.B || []; if (SIM.streets && SIM.streets.settled) await SIM.streets.settled(c[0], c[1], 5e3);
       for (let n = 0; n < B.length; n += 3) if (near(B[n], B[n + 1])) tall.push([B[n], B[n + 1], B[n + 2] * FT]); if (SIM.streets && SIM.streets.tall) for (const t of SIM.streets.tall) if (near(t[0], t[1])) tall.push(t);
-      const skip = SIM.ramps.sites.filter((s) => near(s.x, s.y)).map((s) => { const m = s.at(0, -17); return [m[0], m[1], s.e[0], s.e[1], s.L / 2 + 14, 54]; });
+      const skip = SIM.ramps.sites.filter((s) => near(s.x, s.y)).map((s) => { const m = s.at(0, -17); return [m[0], m[1], s.e[0], s.e[1], s.L / 2 + 14, 54]; }).concat(H.kept(c, 1100));
       making++; let g; try { g = await U.work('squareText', [text, { proj: H.proj(), x: c[0], y: c[1], box, st: SIM.here.key, tall, skip }]); } finally { making--; } if (tiles.get(k) !== q || SIM.sim.lost) return;
       Object.assign(q, { st: 'ok', n: g.n, nv: g.nv, info: g.info, rects: g.rects, adr: g.adr, count: g.all, homes: g.homes, inst: new Uint8Array(g.inst) }); H.n += g.all; upload(q, g);
-    } catch (e) { q.st = 'bad'; q.again = performance.now() + 60e3; console.warn('buildings', k, e); }
+    } catch (e) { if (e.name === 'AbortError') { tiles.delete(k); return; } q.st = 'bad'; q.again = performance.now() + 60e3; console.warn('buildings', k, e); }
   }
 
   /* ---------------- on the graphics card ---------------- */
@@ -4304,6 +4347,7 @@ SIM.groves = (() => {
     const A = SIM.data.world.airports, skip = [], lat = U.lat(j, Z); for (const a of A) if (Math.abs(a.x - c[0]) < 5000 && Math.abs(a.y - c[1]) < 5000) for (const r of a.rw) { const dx = r.p[2] - r.p[0], dy = r.p[3] - r.p[1], l = Math.hypot(dx, dy) || 1; skip.push([(r.p[0] + r.p[2]) / 2, (r.p[1] + r.p[3]) / 2, dx / l, dy / l, l / 2 + 260, 55]); }
     for (const s of SIM.ramps.sites) if (Math.abs(s.x - c[0]) < 900 && Math.abs(s.y - c[1]) < 900) { const m = s.at(0, -8); skip.push([m[0], m[1], s.e[0], s.e[1], s.L / 2 + 12, s.D / 2 + 32]); const p = [(s.front[0] + s.join.x) / 2, (s.front[1] + s.join.y) / 2], dx = s.join.x - s.front[0], dy = s.join.y - s.front[1], l = Math.hypot(dx, dy) || 1; skip.push([p[0], p[1], dx / l, dy / l, l / 2, s.hw + 8]); }
     const az = SIM.here.key === 'az', high = az && SIM.data.ground(c[0], c[1]) > 1850;
+    skip.push(...SIM.homes.kept(c, 700));
     try { const g = await U.work('trees', [px, 256, { proj: SIM.homes.proj(), z: Z, i, j, x: c[0], y: c[1], cell: SIM.gl.caps.small ? 5.6 : 5, az, high, north: az ? 0 : clamp((lat - 43.6) * 0.11, 0, 0.32), skip }], [px.buffer]); if (tiles.get(k) !== t || SIM.sim.lost) return; t.raw = new Uint8Array(g.inst); t.m = g.n; wet(t); t.st = 'ok'; upload(t); }
     catch (e) { tiles.delete(k); console.warn('trees', k, e); }
   };
@@ -4390,6 +4434,82 @@ void main(){
   };
   V.tiles = tiles;
   return V;
+})();
+</script>
+<script>
+/* ---- 0643-streets.js ---- */
+'use strict';
+/* The street map around you, from OpenStreetMap by way of OpenFreeMap's vector tiles: names on street signs, the names of shops and
+   schools, lamps that light the real streets at night, taxiways and ramps, and the heights of tall buildings for 0641-homes.js. */
+SIM.streets = (() => {
+  const T = { n: 0, tall: [], reach: 0 }, U = SIM.live, Z = 14, tiles = new Map(); let lane, form = '', P = null, quad, shown = { signs: [], shops: [] }, waits = [];
+  const key = (x, y) => { const t = U.tile(x, y, Z); return Math.floor(t[0]) + '/' + Math.floor(t[1]); }, free = (q) => { const gl = SIM.gl.gl; if (q.vao) gl.deleteVertexArray(q.vao); if (q.buf) gl.deleteBuffer(q.buf); q.vao = q.buf = null; };
+  /* Resolves when the map around a place is here, or is not coming. */
+  T.settled = (x, y, ms) => new Promise((ok) => { const k = key(x, y), q = tiles.get(k); if (!lane || !lane.ok() || (q && q.st !== 'busy')) ok(); else waits.push({ k, ok, until: performance.now() + ms }); });
+
+  const FAR = () => (SIM.gl.caps.small ? 1700 : 3300);   // how far the lamps are drawn, m
+  T.tick = (at, calm) => {
+    if (!lane) { if (!calm || U.saver || !SIM.ready) return; lane = U.lane('streets', 3, 20e3); }
+    const night = SIM.sky.night > 0.02, R = Math.max(SIM.homes.radius(), 1500, night ? FAR() : 0) + 200, use = calm && at.agl < R + 500, t = U.tile(at.x, at.y, Z), a = U.affine(at.x, at.y, Z), m = 1 / Math.hypot(a[0], a[1]), w = Math.ceil(R / m), away = (i, j) => Math.hypot(Math.max(i - t[0], 0, t[0] - i - 1), Math.max(j - t[1], 0, t[1] - j - 1)) * m, now = performance.now(), want = [];
+    for (const [k, q] of tiles) if (away(q.i, q.j) > R * 1.5 + 1200 && q.st !== 'busy') { free(q); tiles.delete(k); }
+    if (use && !form) lane.fill([{ k: 'index', url: 'https://tiles.openfreemap.org/planet', go: async (r) => { form = (await r.json()).tiles[0]; } }]);
+    else if (use) { for (let j = Math.floor(t[1]) - w; j <= Math.floor(t[1]) + w; j++) for (let i = Math.floor(t[0]) - w; i <= Math.floor(t[0]) + w; i++) { const d = away(i, j), k = i + '/' + j, q = tiles.get(k); if (d > R || (q && (q.st !== 'bad' || now < q.again))) continue; want.push({ k, d, url: form.replace('{z}', Z).replace('{x}', i).replace('{y}', j), go: (r) => take(k, i, j, r), no: () => { tiles.set(k, { k, i, j, st: 'bad', again: now + 30e3 }); } }); } want.sort((p, q) => p.d - q.d); lane.fill(want, () => true); }
+    waits = waits.filter((v) => { const q = tiles.get(v.k); if (now > v.until || !lane.ok() || (q && q.st !== 'busy')) { v.ok(); return false; } return true; }); T.n = 0; for (const q of tiles.values()) if (q.st === 'ok') T.n++; pick(at);
+    { const e = SIM.scene.S.eye, c = U.tile(e[0], e[1], Z), n = Math.ceil(FAR() / m); let r = night && T.n ? FAR() : 0; for (let j = Math.floor(c[1]) - n; r && j <= Math.floor(c[1]) + n; j++) for (let i = Math.floor(c[0]) - n; i <= Math.floor(c[0]) + n; i++) { const q = tiles.get(i + '/' + j); if (!q || q.st !== 'ok') r = Math.min(r, Math.hypot(Math.max(i - c[0], 0, c[0] - i - 1), Math.max(j - c[1], 0, c[1] - j - 1)) * m); } T.reach = r < T.reach ? r : Math.min(r, T.reach + 260); }   // real lamps to here, the drawn ones beyond
+  };
+  async function take(k, i, j, r) {
+    const c = SIM.proj.fwd(U.lon(i + 0.5, Z), U.lat(j + 0.5, Z)), q = { k, i, j, x: c[0], y: c[1], st: 'busy' }; tiles.set(k, q);
+    try {
+      const buf = await r.arrayBuffer(), g = await U.work('map', [buf, { proj: SIM.homes.proj(), z: Z, i, j, x: c[0], y: c[1] }], [buf]); if (tiles.get(k) !== q || SIM.sim.lost) return; Object.assign(q, g, { st: 'ok' });
+      const L = g.lamps, o = new Int16Array(L.length / 3 * 4); let n = 0; for (let s = 0; s < L.length; s += 3) if (SIM.data.landAt(c[0] + L[s], c[1] + L[s + 1], 0) > 0.20) { o[n * 4] = L[s] * 8; o[n * 4 + 1] = L[s + 1] * 8; o[n * 4 + 2] = L[s + 2]; o[n * 4 + 3] = (s * 7919) % 256; n++; } q.lit = n; q.data = o.subarray(0, n * 4); q.lamps = null;   // country roads are dark
+      T.tall = []; for (const v of tiles.values()) if (v.st === 'ok') T.tall.push(...v.tall);
+    } catch (e) { if (e.name === 'AbortError') { tiles.delete(k); return; } q.st = 'bad'; q.again = performance.now() + 60e3; console.warn('streets', k, e); }
+  }
+  /* Is this point on a mapped taxiway or ramp? */
+  T.paved = (x, y) => { const q = tiles.get(key(x, y)); if (!q || q.st !== 'ok') return false; const u = x - q.x, v = y - q.y; if (q.apron.some((p) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[i], b = p[j]; if (a[1] > v !== b[1] > v && u < (b[0] - a[0]) * (v - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; })) return true; return q.taxi.some(([, l]) => l.some((b, i) => { if (!i) return false; const a = l[i - 1], dx = b[0] - a[0], dy = b[1] - a[1], s = clamp(((u - a[0]) * dx + (v - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(u - a[0] - dx * s, v - a[1] - dy * s) < 7; })); };
+  /* House numbers near a point: [number, x, y, distance]. */
+  T.numbers = (x, y, within) => { const o = []; for (const q of tiles.values()) if (q.st === 'ok' && Math.abs(q.x - x) < 1400 + within && Math.abs(q.y - y) < 1400 + within) for (const [n, u, v] of q.nums) { const d = Math.hypot(q.x + u - x, q.y + v - y); if (d < within) o.push([n, q.x + u, q.y + v, d]); } return o.sort((a, b) => a[3] - b[3]); };
+
+  /* ---------------- names in the view ---------------- */
+  /* The signs worth showing now: each street once, where it passes nearest to what you look at. */
+  function pick(at) {
+    const S = SIM.scene.S, agl = S.eye[2] / S.zs - SIM.data.ground(S.eye[0], S.eye[1]); shown = { signs: [], shops: [] }; if (!S.basis || S.far || agl > 1000 || S.look !== 'photo') return; const f = S.basis.f, h = Math.hypot(f[0], f[1]) || 1, L = clamp(agl * 2.0, 90, 800), x = S.eye[0] + f[0] / h * L, y = S.eye[1] + f[1] / h * L, best = new Map(), shops = [];
+    for (const q of tiles.values()) { if (q.st !== 'ok') continue; const u = x - q.x, v = y - q.y; for (const [n, c, a, b] of q.names) { const d = Math.hypot(a - u, b - v); if (d > (c < 3 ? 2300 : c < 5 ? 1500 : 800)) continue; const o = best.get(n), k = d + c * 90; if (!o || k < o.k) best.set(n, { n, c, k, x: q.x + a, y: q.y + b }); } for (const p of q.poi) { const d = Math.hypot(p[2] - u, p[3] - v); if (d < 1300) shops.push({ n: p[0], k: d - p[1] * 150, x: q.x + p[2], y: q.y + p[3], w: p[1] }); } }
+    shown.signs = [...best.values()].sort((a, b) => a.k - b.k).slice(0, 14); shown.shops = shops.sort((a, b) => a.k - b.k).slice(0, 9); for (const s of shown.shops) { const b = SIM.homes.at(s.x, s.y, 12); s.z = (b ? b.h : 6) + 3; }
+  }
+  T.labels = (put, sign, shop) => { const D = SIM.data; for (const s of shown.signs) put(s.x, s.y, D.ground(s.x, s.y) + 4, 38 - s.c * 1.5, s.c < 3 ? 3400 : 2300, () => sign(s.n)); for (const s of shown.shops) put(s.x, s.y, D.ground(s.x, s.y) + s.z, 27 + s.w * 0.6, 2100, () => shop(s.n)); };
+
+  /* ---------------- street lamps ---------------- */
+  function setup() {
+    const G = SIM.gl; quad = G.buffer(new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]));
+    P = G.program(`#version 300 es
+precision highp float; layout(location=0) in vec2 aV; layout(location=1) in vec4 aP;   // corner; place (1/8 m), kind of road, seed
+uniform mat4 uVP; uniform vec2 uO; uniform vec3 uOE; uniform vec4 uS; ${G.COMMON}${G.RTE}   // uS: 0 light on the ground, 1 the lamp itself; reach; pixels across a metre at one metre; screen height
+out vec2 vU; out vec3 vWP; flat out vec4 vC;
+float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+void main(){
+  vec2 c = aP.xy / 8.0; float d = length(uOE.xy + c), k = aP.z, big = k > 0.5 ? 1.0 : 0.0; vec3 col = h21(floor((uO + c) / 1700.0) + k) < 0.45 ? vec3(1.0, 0.60, 0.27) : vec3(0.92, 0.95, 1.0); vU = aV; vC = vec4(col, 1.0 - smoothstep(uS.y * 0.8, uS.y, d));
+  if (uS.x < 0.5) { vec2 p = c + aV * (14.0 + 6.0 * big); vWP = vec3(uO + p, terrainH(uO + p) * uZS + 0.1); gl_Position = uVP * vec4(uOE.xy + p, vWP.z - uEye.z, 1.0); nudge(gl_Position, 0.0045); }
+  else { vWP = vec3(uO + c, (terrainH(uO + c) + (k > 1.5 ? 13.0 : k > 0.5 ? 9.5 : 7.5)) * uZS); gl_Position = uVP * vec4(uOE.xy + c, vWP.z - uEye.z, 1.0); float px = max(uS.z * 1.3 / max(gl_Position.w, 1.0), 2.1 + big * 0.7) * 2.0; gl_Position.xy += aV * px / vec2(uView.x, uView.y) * gl_Position.w; vC.a *= clamp(700.0 / max(d, 1.0), 0.35, 1.0); }
+  if (vC.a < 0.01) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+}`.replace('uniform vec4 uS;', 'uniform vec4 uS; uniform vec2 uView;'), `#version 300 es
+precision highp float;
+${G.COMMON}${G.AIR}
+uniform vec3 uEye; uniform vec2 uN; in vec2 vU; in vec3 vWP; flat in vec4 vC; out vec4 o;   // uN: night, 0 ground or 1 lamp
+void main(){ float r = dot(vU, vU); if (r > 1.0) discard; float a = uN.y < 0.5 ? exp(-r * 2.6) * (1.0 - r) * 0.55 : smoothstep(1.0, 0.1, r); vec3 T = airT(uEye.z / uZS, vWP.z / uZS, length(vWP - uEye)); vec3 c = uN.y < 0.5 ? vC.rgb : mix(vC.rgb, vec3(1.0), 0.5 * (1.0 - r)); o = vec4(c * a * vC.a * uN.x * T, 0.0); }`, 'street lamps');
+  }
+  T.draw = (S) => {
+    const K = SIM.sky; if (K.night < 0.03 || S.look !== 'photo' || S.far || !tiles.size || !SIM.photos.on()) return; const R = T.reach, gl = SIM.gl.gl, G = SIM.gl; if (R < 60) return; if (!P) setup();
+    G.setCommon(P, S); const u = P.u; gl.uniform2fv(u.uView, S.viewport); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.disable(gl.CULL_FACE);
+    for (const pass of [0, 1]) for (const q of tiles.values()) {
+      if (q.st !== 'ok' || !q.lit) continue; const d = Math.hypot(q.x - S.eye[0], q.y - S.eye[1]) - 1300, far = pass ? R : Math.min(R, 1500); if (d > far) continue;
+      if (!q.vao) { q.vao = gl.createVertexArray(); gl.bindVertexArray(q.vao); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); q.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, q.buf); gl.bufferData(gl.ARRAY_BUFFER, q.data, gl.STATIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.SHORT, false, 0, 0); gl.vertexAttribDivisor(1, 1); }
+      gl.uniform4f(u.uS, pass, far, S.viewport[1] / (2 * S.tan[1]), 0); gl.uniform2f(u.uN, K.night, pass); gl.uniform2f(u.uO, q.x, q.y); gl.uniform3f(u.uOE, q.x - S.eye32[0], q.y - S.eye32[1], 0); gl.bindVertexArray(q.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, q.lit);
+    }
+    gl.bindVertexArray(null); gl.depthMask(true); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.BLEND);
+  };
+  T.tiles = tiles;
+  return T;
 })();
 </script>
 <script>
@@ -4833,13 +4953,14 @@ SIM.pilot = (() => {
     k.brk = 0;
 
     /* ---- roll */
-    if (x) { ac.selHdg = null; ac.track = null; }
-    const free = !easy && ac.selHdg === null && !ac.track;
+    if (x) { ac.selHdg = null; ac.track = null; } if (x || y || ac.selHdg !== null) ac.ring = null;
+    const free = !easy && ac.selHdg === null && !ac.track && !ac.ring;
     if (free) { if (!x) k.ia = clamp(k.ia - s.p * 0.22 * dt, -0.25, 0.25); out.ail = clamp(x * (0.35 + 0.65 * Math.abs(x)) * clamp(1.25 - s.kias / 400, 0.6, 1) + k.ia, -1, 1); }   // hands off, the roll trim takes out what the engine's torque puts in
     else {
       let pc = 0;
       if (x) pc = x * 42 * d;
       else if (ac.track) { const r = ac.track, off = (ac.x - r.x) * Math.cos(r.psi) - (ac.y - r.y) * Math.sin(r.psi), want = r.psi - clamp(off * 0.0030, -0.45, 0.45), have = Math.atan2(ac.gvx, ac.gvy); pc = clamp(Math.atan(wrap180((want - have) * R2D) * d * 0.55 / W), -22 * d, 22 * d); }
+      else if (ac.ring) { const r = ac.ring, dx = ac.x - r.x, dy = ac.y - r.y, d0 = Math.hypot(dx, dy) || 1, gs = Math.max(ac.gs, 25), want = Math.atan2(-dy, dx) - clamp((d0 - r.r) * 0.0040, -0.9, 0.9), have = Math.atan2(ac.gvx, ac.gvy); pc = clamp(-Math.atan(gs * gs / (G0 * r.r)) * clamp(2 - d0 / r.r, 0, 1) + wrap180((want - have) * R2D) * d * 0.9, -34 * d, 20 * d); }   // a turn around a point, to the left, allowing for the wind
       else if (ac.selHdg !== null) pc = clamp(wrap180(ac.selHdg - ac.hdgMag) * 1.5, -25, 25) * d;
       if (agl < 9) pc = clamp(pc, -6 * d, 6 * d);
       roll(clamp((pc - s.phi) * 2.4, -42 * d, 42 * d));
@@ -5541,6 +5662,10 @@ SIM.hud = (() => {
       return Object.assign(mk(w, h, (x) => { halo(x, main, w / 2, size / 2 + 4, f, col); if (sub) halo(x, sub, w / 2, size + 6 + size / 2, fs, col, 'center', 2.6); }), { ax: 0.5, ay: 0.5 });
     });
   }
+  /* The pin over the house that was looked for. */
+  function spPin(n) { return sprite('h|' + n, () => { const f = '700 12px ' + FONT, w = measure(n, f) + 18, h = 34; return Object.assign(mk(w, h, (x) => { x.fillStyle = '#ffd21f'; x.strokeStyle = '#14213a'; x.lineWidth = 1.5; x.beginPath(); x.roundRect(1, 1, w - 2, 22, 5); x.fill(); x.stroke(); x.beginPath(); x.moveTo(w / 2 - 6, 22.4); x.lineTo(w / 2, 33); x.lineTo(w / 2 + 6, 22.4); x.closePath(); x.fill(); x.stroke(); x.fillRect(w / 2 - 5, 20, 10, 3); x.font = f; x.textAlign = 'center'; x.fillStyle = '#14213a'; x.fillText(n, w / 2, 12.6); }), { ax: 0.5, ay: 1 }); }); }
+  /* A street sign: white on green, as they are here. */
+  function spSign(n) { return sprite('s|' + n, () => { const f = '700 10px ' + FONT, w = measure(n, f) + 14, h = 17; return Object.assign(mk(w, h, (x) => { x.fillStyle = '#fff'; x.beginPath(); x.roundRect(0.5, 0.5, w - 1, h - 1, 3); x.fill(); x.fillStyle = '#0b6438'; x.beginPath(); x.roundRect(1.6, 1.6, w - 3.2, h - 3.2, 2.2); x.fill(); x.font = f; x.textAlign = 'center'; x.fillStyle = '#fff'; x.fillText(n, w / 2, h / 2 + 0.6); }), { ax: 0.5, ay: 1 }); }); }
   function drawAptSymbol(x, cx, cy, a, r) {
     const col = a.twr ? BLUE : MAG;
     x.fillStyle = '#fff'; x.beginPath(); x.arc(cx, cy, r + 1.6, 0, 7); x.fill();
@@ -5610,7 +5735,7 @@ SIM.hud = (() => {
       list.push({ x: p[0], y: p[1], d: p[2], pri, range: range * rangeK, spr, k: k || 1 });
     };
     const foc = A.focus ? [].concat(A.focus) : null;
-    if (!H.gliding) for (const f of A.feats) {
+    if (!H.gliding && !SIM.finder.near) for (const f of A.feats) {
       if (!A.show[f.st.layer] || (foc && !foc.includes(f) && f.c !== 'B')) continue;
       const g = D.ground(f.lab[0], f.lab[1]);
       let z;
@@ -5634,7 +5759,8 @@ SIM.hud = (() => {
     }
     if (H.show.places) for (const p of W.places) put(p.x, p.y, D.ground(p.x, p.y) + 20, p.k === 0 ? 86 : p.k === 1 ? 58 : 28, p.k === 0 ? 210e3 : p.k === 1 ? 110e3 : 46e3, () => spText(p.n.toUpperCase(), INK, p.k === 0 ? 13 : p.k === 1 ? 11 : 10, '', p.k === 2 ? 400 : 700));
     if (H.show.navaids && !H.gliding) for (const n of W.navaids) put(n.x, n.y, D.ground(n.x, n.y) + 15, 24, 60e3, () => spNav(n));
-    list.sort((p, q) => q.pri - p.pri || p.d - q.d);
+    if (!H.gliding) SIM.finder.pin(put, (n) => spPin(n)); if (H.show.streets && !H.gliding) SIM.streets.labels(put, (n) => spSign(n), (n) => spText(n, '#3b2a5c', 10, '', 700));
+    list.sort((p, q) => q.pri - p.pri || p.d - q.d); if (sprites.size > 900) sprites.clear();
     const placed = H.avoid ? H.avoid.slice() : [];
     let n = 0;
     for (const l of list) {
@@ -5652,7 +5778,7 @@ SIM.hud = (() => {
     }
     ctx.globalAlpha = 1;
   };
-  H.show = { airports: true, terrain: true, places: true, navaids: true, obst: true };
+  H.show = { airports: true, terrain: true, places: true, navaids: true, obst: true, streets: true };
 
   /* ---------------- shaded-relief chart image for the moving map ---------------- */
   function tintJS(ft) {
@@ -6004,7 +6130,7 @@ SIM.ui = (() => {
         } else { sim.look.az = clamp(sim.look.az - dx * 0.4, -170, 170); sim.look.el = clamp(sim.look.el + dy * 0.25, -35, 60); sim.look.t = sim.time + 2.5; sim.look.held = true; }
       } else if (pts.size === 2 && sim.view === 'overview') {
         const a = [...pts.values()], d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]);
-        if (pinch) sim.orbit.dist = clamp(sim.orbit.dist * pinch / d, 6e3, 900e3);
+        if (pinch) sim.orbit.dist = clamp(sim.orbit.dist * pinch / d, SIM.finder.near ? 32 : 6e3, SIM.finder.near ? 1500 : 900e3);
         pinch = d; U.panOrbit(dx * 0.5, dy * 0.5);
       }
     });
@@ -6014,12 +6140,12 @@ SIM.ui = (() => {
     };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
     c.addEventListener('contextmenu', (e) => e.preventDefault());
-    c.addEventListener('wheel', (e) => { const sim = SIM.sim; if (sim.view === 'overview') { sim.orbit.dist = clamp(sim.orbit.dist * Math.exp(e.deltaY * 0.0012), 6e3, 900e3); e.preventDefault(); } }, { passive: false });
+    c.addEventListener('wheel', (e) => { const sim = SIM.sim; if (sim.view === 'overview') { sim.orbit.dist = clamp(sim.orbit.dist * Math.exp(e.deltaY * 0.0012), SIM.finder.near ? 32 : 6e3, SIM.finder.near ? 1500 : 900e3); e.preventDefault(); } }, { passive: false });
   }
   /* A tap hides or shows the panels in flight; in overview it brings the tapped ground to the middle. */
   function tapScene(px, py) {
     const s = SIM.sim, S = SIM.scene.S; if (SIM.travel.g) { SIM.travel.g.t = Math.max(SIM.travel.g.t, 0.86); return; }
-    if (SIM.ground.on) { SIM.ground.tap(px, py); return; } if (s.view !== 'overview') { document.body.classList.toggle('clean'); return; }
+    if (SIM.ground.on) { SIM.ground.tap(px, py); return; } if (SIM.finder.tap(px, py)) return; if (s.view !== 'overview') { document.body.classList.toggle('clean'); return; }
     const u = (px / U.w * 2 - 1) * S.tan[0], v = (1 - py / U.h * 2) * S.tan[1], b = S.basis, d = V3.norm(V3.add(b.f, V3.add(V3.scale(b.r, u), V3.scale(b.u, v)))); if (d[2] > -0.02) return;
     let z = SIM.data.ground(s.orbit.tx, s.orbit.ty) * S.zs, x = 0, y = 0; for (let i = 0; i < 6; i++) { const t = (z - S.eye[2]) / d[2]; x = S.eye[0] + d[0] * t; y = S.eye[1] + d[1] * t; if (!SIM.data.inBounds(x, y)) return; z = SIM.data.ground(x, y) * S.zs; }
     const o = s.orbit, q = { x, y, z: z / S.zs, dist: o.dist, az: o.az, el: o.el, zs: s.zsOverview }; SIM.travel.glide(q, { T: 0.8, then: () => { o.tx = x; o.ty = y; o.lift = null; } });
@@ -6199,6 +6325,7 @@ SIM.ui = (() => {
     };
     body.appendChild(el('h3', '', 'Ground'));
     const seg = el('div', 'tabs'); for (const [k, n] of [['photo', 'Satellite'], ['chart', 'Sectional chart']]) { const b = el('button', Sc.S.look === k ? 'on' : '', n); b.addEventListener('click', () => { if (Sc.S.look !== k) U.toggleLook(); U.sheet = null; U.openSheet('layers'); }); seg.appendChild(b); } body.appendChild(seg);
+    tog('Real neighborhoods', SIM.live.words(), () => SIM.live.on, (v) => { SIM.live.on = v; if (!v) for (const l of Object.values(SIM.live.lanes)) l.stop(); });
     body.appendChild(el('h3', '', 'Airspace'));
     const B = 'var(--blue)', M = 'var(--mag)';
     const SW = { B: 'border:2.5px solid ' + B, C: 'border:2.5px solid ' + M, D: 'border:2px dashed ' + B, E: 'border:2px dashed ' + M, MODEC: 'border:1px solid ' + M + ';border-radius:50%', R: 'border:3px dotted ' + B, MOA: 'border:3px dotted ' + M, SFRA: 'border:2px solid #12357f;background:rgba(18,53,127,.25)', SATR: 'border:2px dashed #4a5d8f', PARK: 'border:2px dotted ' + B };
@@ -6209,6 +6336,7 @@ SIM.ui = (() => {
     tog('Navaids', 'VOR, VORTAC, TACAN', () => H.show.navaids, (v) => { H.show.navaids = v; });
     tog('Cities, lakes and landmarks', 'Place names and spot elevations', () => H.show.places, (v) => { H.show.places = v; H.show.terrain = v; });
     tog('Obstructions', 'Masts and wind turbines on the chart, zoomed in', () => H.show.obst, (v) => { H.show.obst = v; });
+    tog('Street and shop names', 'Low over a town, from OpenStreetMap', () => H.show.streets, (v) => { H.show.streets = v; });
     tog('Contours', SIM.here.contourNote, () => Sc.S.opts.contours[Sc.S.look], (v) => { Sc.S.opts.contours[Sc.S.look] = v; });
     tog('Roads, rivers, borders', 'Drawn on the chart look; state lines in overview', () => Sc.show.roads, (v) => { Sc.show.roads = v; Sc.show.water = v; Sc.show.borders = v; });
     body.appendChild(el('h3', '', 'Controls'));
@@ -6282,6 +6410,8 @@ SIM.ui = (() => {
       '<h3>On the ground</h3>' +
       '<p>After you land, a card offers to taxi to the FBO, the business at an airport that parks and fuels small airplanes. The airplane steers itself there; touch the stick or the power to take over. Shut down, then <b>Get out</b>: push the stick to walk, drag to look, and go around the airplane part by part as a pilot does before a flight. Walk into the FBO to fill the tanks. To leave, get in, start the engine and let it taxi to the runway.</p>' +
       '<p><b>At the FBO</b> on the start screen begins there, parked with the engine off, at ' + SIM.ramps.sites.length + ' airports in ' + SIM.here.name + '.</p>' +
+      '<h3>Find your house</h3>' +
+      '<p>Type a street address and city on the start screen, or in <b>Travel</b>, Places. The airplane circles it at 1,000 feet and the house turns gold. <b>Look closer</b> brings the camera down to the roofs: drag to go round it, pinch or scroll to zoom. The search can land a few doors off; <b>Not this house</b> lets you tap the right one, and it is remembered in this browser. A link that ends in <kbd>#my-house</kbd> opens there.</p>' +
       '<h3>Looking</h3>' +
       '<p><b>View</b> cycles chase, cockpit and overview (<kbd>V</kbd>). In chase and cockpit, drag the scene to look around. In overview the flight pauses and the airspace card reads the stack above the crosshair: drag to orbit, pinch or scroll to zoom, two fingers or shift-drag to pan, and stretch the heights to read the shelves.</p>' +
       '<p><b>Height</b> stretches the vertical scale \u00d72 or \u00d73. At true scale the Class B is ' + SIM.here.cake + ', a pancake; stretched, the shelves stand up. Altitudes, speeds and distances stay real.</p>' +
@@ -6298,6 +6428,9 @@ SIM.ui = (() => {
       '<h3>How the airplanes fly</h3><p>' + (SIM.flight.real() ? 'By JSBSim, an open-source flight dynamics engine, at 120 steps a second: lift, drag and moments from every surface, a turning propeller and engine, wheels, wind and turbulence. The SR22T and SR20 were built for this page from the published handbook figures and checked against them; most speeds, climb rates and runway distances come out within a few percent.' : 'The full flight engine could not start in this browser, so a simpler one is in use: it holds the published speeds and climb rates, but not wind, stalls or trim.') + '</p>' +
       '<h3>The weather</h3><p>Surface reports come from the National Weather Service (weather.gov), upper winds, cloud tops and snow depth from Open-Meteo.com (CC BY 4.0). They are asked for by your browser, for the place you are flying over, and nothing else is sent. Between stations it is a good guess, not a briefing.</p>' +
       '<h3>FBOs</h3><p>Names come from two public directories as they stood in December 2026; businesses change hands, so call ahead. Each stands at a real ramp of its airport, placed from OpenStreetMap (\u00a9 OpenStreetMap contributors, ODbL), though at a field with several ramps it may be the wrong one. The buildings, trucks and parked airplanes are stock.</p>' +
+      '<h3>Houses, streets and photographs</h3><p>Below about 5,000 feet your browser asks public map services for what is really there. <b>Buildings</b>: the USA Structures outlines of the Federal Emergency Management Agency (FEMA) and Oak Ridge National Laboratory, CC BY 4.0. <b>Streets, names and ramps</b>: © OpenStreetMap contributors (ODbL), by way of © OpenMapTiles and OpenFreeMap. <b>Photographs</b>: the U.S. Geological Survey, and close to the ground the U.S. Department of Agriculture’s NAIP, by way of Microsoft’s Planetary Computer.</p>' +
+      '<p>Where a building stands, its outline and its kind come from those data, and roof colors from the photograph. Walls, windows and the shape of the roof are guesses, and so is the height where none is on file: ' + (SIM.here.key === 'mi' ? 'most of Michigan' : 'about one in ten here') + '. Anything built or torn down lately can be wrong. Trees stand where the photograph shows them.</p>' +
+      '<p>An address you look up goes only to OpenStreetMap’s search and stays in this browser. The map services can tell which area you fly over, as with any map on the web. <b>Real neighborhoods</b> in Layers turns all of it off.</p>' +
       '<h3>Sources</h3><ul style="padding-left:18px;line-height:1.45">' + W.meta.sources.map((s) => '<li>' + esc(s) + '</li>').join('') + '</ul>' +
       '<h3>What is real and what is filled in</h3><p>' + T.real + '</p>' +
       '<h3>Limits to know about</h3><p>' + T.limits + '</p>' +
@@ -6378,7 +6511,7 @@ SIM.ui = (() => {
     $('stPrev').addEventListener('click', () => { SIM.travel.play = false; SIM.travel.next(-1); }); $('stNext').addEventListener('click', () => { SIM.travel.play = false; SIM.travel.next(1); });
     $('stPlay').addEventListener('click', () => { const T = SIM.travel; T.play = !T.play; T.dwell = T.play ? 99 : 0; $('stPlay').textContent = T.play ? 'Pause' : 'Play'; });
     $('stFly').addEventListener('click', () => SIM.travel.flyStop()); $('stList').addEventListener('click', () => U.openSheet('travel')); $('stClose').addEventListener('click', () => SIM.travel.stop()); $('rtStop').addEventListener('click', () => SIM.travel.skip());
-    $('bSun').addEventListener('click', () => { const p = $('sunPop'); p.hidden = !p.hidden; if (!p.hidden) sunPanel(); }); $('bLook').addEventListener('click', U.toggleLook); U.setHour(SIM.scene.S.hour, SIM.sim.live); U.syncLook();
+    $('bSun').addEventListener('click', () => { const p = $('sunPop'); p.hidden = !p.hidden; if (!p.hidden) sunPanel(); }); $('bLook').addEventListener('click', U.toggleLook); $('cred').addEventListener('click', () => { U._guideTab = 'About the data'; U.sheet = null; U.openSheet('guide'); }); U.setHour(SIM.scene.S.hour, SIM.sim.live); U.syncLook();
     $('sunS').addEventListener('input', (e) => U.setHour(+e.target.value));
     $('zs').addEventListener('input', (e) => { SIM.sim.zsOverview = +e.target.value; $('zsTxt').textContent = e.target.value; });
     window.addEventListener('resize', () => { U.fit(); U.drawThrottle(); U.drawChart(); });
@@ -6662,7 +6795,7 @@ SIM.travel.sheet = (body) => {
       const r = c.getBoundingClientRect(), mx = (e.clientX - r.left) * w / r.width, my = (e.clientY - r.top) * h / r.height; let best = null; for (const q of marks) { const d = Math.hypot(q.a - mx, q.b - my); if (d < 17 && (!best || d < best.d)) best = { d, q: q.q }; }
       if (best) { Tv.go(best.q); return; } const gx = cx + (mx - w / 2) / s, gy = cy - (my - h / 2) / s; if (SIM.data.inBounds(gx, gy)) Tv.go({ x: gx, y: gy, psi: sim.ac.psi, altFt: U.startAlt(gx, gy), tip: 'Level at ' + fmtInt(U.startAlt(gx, gy)) + ' ft. ' + SIM.travel.near(gx, gy) });
     });
-    const grid = el('div', 'cards'); for (const q of Tv.places) { const b = el('button', 'card'); b.appendChild(q.pic); b.appendChild(el('span', 'ct', '<b>' + esc(q.n) + '</b><small>' + esc(q.d) + '</small>')); b.addEventListener('click', () => Tv.go(q)); grid.appendChild(b); } p.appendChild(grid);
+    SIM.finder.box(p); p.appendChild(el('h3', '', 'Places')); const grid = el('div', 'cards'); for (const q of Tv.places) { const b = el('button', 'card'); b.appendChild(q.pic); b.appendChild(el('span', 'ct', '<b>' + esc(q.n) + '</b><small>' + esc(q.d) + '</small>')); b.addEventListener('click', () => Tv.go(q)); grid.appendChild(b); } p.appendChild(grid);
   }
 
   function airspace(p) {
@@ -6814,11 +6947,12 @@ SIM.ground = (() => {
   };
   Gd.reset = (parked) => { if (Gd.on) Gd.in(true); Gd.auto = null; Gd.landed = !!parked; still = parked ? 5 : 0; starting = 0; card = ''; };
   function show() {
-    const s = SIM.sim, ac = s.ac, box = $('gnd'); if (!ac || !SIM.flight.real()) { box.hidden = true; return; } let key = '', ttl = '', txt = '', B = []; const f = Gd.site(), far = f ? null : SIM.ramps.nearest(ac.x, ac.y, 4200), here = f && Math.hypot(ac.x - f.x, ac.y - f.y) < 75, feet = (d) => (d > 1600 ? (d / 1852).toFixed(1) + ' miles' : fmtInt(Math.round(d / FT / 50) * 50) + ' ft');
+    const s = SIM.sim, ac = s.ac, box = $('gnd'); if (!ac || !SIM.flight.real()) { box.hidden = true; return; } let key = '', ttl = '', txt = '', B = [], ask = null; const f = Gd.site(), far = f ? null : SIM.ramps.nearest(ac.x, ac.y, 4200), here = f && Math.hypot(ac.x - f.x, ac.y - f.y) < 75, feet = (d) => (d > 1600 ? (d / 1852).toFixed(1) + ' miles' : fmtInt(Math.round(d / FT / 50) * 50) + ' ft');
     if (Gd.on) {
       if (pt >= 0) { const q = POINTS[pt]; key = 'p' + pt + Math.round(ac.fuel); ttl = q.n; txt = q.t(ac); } else if (w.near && f) { key = 'door'; ttl = f.names[0]; txt = f.ap.id + ' ' + f.ap.n + '.'; } else { key = 'walk' + (f ? f.id : ''); ttl = 'Look around'; txt = 'Push the stick to walk, drag to look. The rings mark what a pilot checks before a flight.'; }
       if (w.near && f && pt < 0) B.push(['Go inside', () => SIM.ui.openSheet('fbo'), 1]); else { if (pt >= 0) B.push(['\u2039', () => Gd.goTo(pt - 1), 0, 'Previous part']); B.push([pt >= 0 ? 'Next' : 'Start the walk-around', () => Gd.goTo(pt + 1), 1]); if (f) B.push([f.self ? 'Fuel' : 'FBO', Gd.toDoor]); } B.push(['Get in', () => Gd.in()]);
     } else if (Gd.auto) { key = 'auto' + Gd.auto.name; ttl = 'Taxiing to ' + Gd.auto.name; txt = 'Move the stick or the power to take over.'; B = [['Stop', () => { Gd.auto = null; s.ctl.thr = 0; s.ctl.brake = 0; ac.taxi = false; SIM.ui.drawThrottle(); show(); }]]; }
+    else if ((ask = SIM.finder.card(ac))) { key = ask.key; ttl = ask.ttl; txt = ask.txt; B = ask.B; }
     else if (!ac.onGround || !Gd.landed || s.view === 'overview' || SIM.travel.g || SIM.start.on) key = '';
     else if (ac.off) { key = 'off' + (f ? f.id : ''); ttl = here ? 'Parked at ' + f.names[0] : 'Engine off'; txt = here ? f.ap.id + ' ' + f.ap.n : ''; B = [['Get out', Gd.out, 1], ['Start engine', Gd.start]]; }
     else if (starting) { key = 'start'; ttl = 'Starting\u2026'; }
@@ -6842,6 +6976,91 @@ SIM.ground = (() => {
 })();
 </script>
 <script>
+/* ---- 108-finder.js ---- */
+'use strict';
+/* Find a house. An address is looked up once with OpenStreetMap's search (Nominatim), the airplane circles the place at a thousand feet,
+   and the house is lit up. The address goes nowhere else and is kept, if at all, only in this browser. */
+SIM.finder = (() => {
+  const F = { spot: null, near: false, picking: false }, U = SIM.live, KEY = 'as3d.home', el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; return e; }, esc = (s) => String(s).replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+  let open = false, was = 3, last = 0; const asked = new Map();
+
+  /* ---------------- looking up ---------------- */
+  const STATE = { Michigan: 'mi', Arizona: 'az' };
+  /* Resolves to a list of { st, n, d, lon, lat, num, road }; throws when the search cannot be reached. st: the state to prefer. */
+  F.ask = async (text, st) => {
+    const q = text.trim().replace(/\s+/g, ' '), k = st + '|' + q.toLowerCase(); if (asked.has(k)) return asked.get(k); if (U.blocked) throw new Error('blocked'); const wait = last + 1100 - Date.now(); last = Date.now() + Math.max(wait, 0); if (wait > 0) await new Promise((r) => setTimeout(r, wait));   // at most one search a second
+    const named = /\b(mi|mich|michigan|az|ariz|arizona)\b/i.test(q), box = { mi: '-90.6,48.3,-82.0,41.6', az: '-115.0,37.1,-108.9,31.2' }[st], c = new AbortController(), t = setTimeout(() => c.abort(), 15e3);
+    try {
+      const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&countrycodes=us&q=' + encodeURIComponent(q) + (named ? '' : '&bounded=1&viewbox=' + box), { signal: c.signal, credentials: 'omit' }); if (!r.ok) throw new Error('status ' + r.status);
+      const o = []; for (const p of await r.json()) { const a = p.address || {}, s = STATE[a.state]; if (!s) continue; const road = a.road || '', n = (a.house_number ? a.house_number + ' ' : '') + (road || p.name || String(p.display_name).split(',')[0]), d = [a.city || a.town || a.village || a.hamlet || a.municipality || a.county, a.state].filter(Boolean).join(', '); if (o.some((v) => v.n === n && v.d === d)) continue; o.push({ st: s, n, d, lon: +p.lon, lat: +p.lat, num: a.house_number || '', road }); } asked.set(k, o); return o;
+    } finally { clearTimeout(t); }
+  };
+  /* Where this device is, if it says so. */
+  F.here = () => new Promise((ok, no) => { if (!navigator.geolocation) { no(new Error('This browser does not share a location.')); return; } navigator.geolocation.getCurrentPosition((p) => { const lon = p.coords.longitude, lat = p.coords.latitude, st = lat > 41.6 && lat < 48.3 && lon > -90.6 && lon < -82 ? 'mi' : lat > 31.2 && lat < 37.1 && lon > -115 && lon < -108.9 ? 'az' : ''; if (st) ok({ st, n: 'Your location', d: SIM.states[st].name, lon, lat, num: '', road: '' }); else no(new Error('That is outside Michigan and Arizona.')); }, (e) => no(new Error(e.code === 1 ? 'Location is turned off for this page.' : 'The location could not be found.')), { enableHighAccuracy: true, timeout: 12000, maximumAge: 6e4 }); });
+  F.saved = () => { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); return s && SIM.states[s.st] && s.lon ? s : null; } catch (e) { return null; } };
+  F.save = (s) => { try { if (s) localStorage.setItem(KEY, JSON.stringify(s)); else localStorage.removeItem(KEY); } catch (e) { /* storage may be unavailable */ } };
+  F.why = (e) => (e && e.message === 'blocked' ? 'Address search needs the web version of this simulator.' : 'The address search did not answer. Try again in a moment.');
+
+  /* ---------------- going there ---------------- */
+  const RING = 620;
+  /* A start that circles the place to the left, a thousand feet above the ground, slow enough to look. */
+  F.start = (s) => {
+    const p = SIM.proj.fwd(s.lon, s.lat), D = SIM.data; let g = 0; for (let i = 0; i < 12; i++) g = Math.max(g, D.ground(p[0] + Math.sin(i / 6 * Math.PI) * RING, p[1] + Math.cos(i / 6 * Math.PI) * RING)); const alt = Math.round((g / FT + 1000) / 50) * 50, a = 2.5;
+    return { x: p[0] + Math.sin(a) * RING, y: p[1] + Math.cos(a) * RING, psi: a - Math.PI / 2, altFt: alt, kias: 100, ring: { x: p[0], y: p[1], r: RING, alt }, spot: s, tip: s.n + ' is off the left wing. Move the stick to fly on.' };
+  };
+  F.go = (s) => { SIM.ui.closeSheet(); SIM.travel.go(F.start(s)); };
+  /* The airplane was put somewhere: remember what it circles, if anything. */
+  F.arrive = (o) => { if (F.near) F.leave(true); if (!o.spot) return; F.spot = o.spot; open = true; const p = SIM.proj.fwd(o.spot.lon, o.spot.lat); SIM.homes.mark = { x: p[0], y: p[1], house: false, since: performance.now() }; F.save(o.spot); for (const q of SIM.airspace.stackAt(o.x, o.y, SIM.data.ground(o.x, o.y) / FT)) if (/^[BCD]$/.test(q.f.c)) SIM.aware.clear(q.f); };
+
+  /* Which of the real buildings is it? By its address where the data has one, then by the house number on the street map, then the nearest home. */
+  const short = (t) => t.toUpperCase().replace(/[.,]/g, '').replace(/\b(NORTH|SOUTH|EAST|WEST)\b/g, (m) => m[0]).replace(/\b(STREET|AVENUE|DRIVE|ROAD|LANE|COURT|PLACE|BOULEVARD|CIRCLE|TRAIL|PARKWAY|TERRACE)\b/g, (m) => ({ STREET: 'ST', AVENUE: 'AVE', DRIVE: 'DR', ROAD: 'RD', LANE: 'LN', COURT: 'CT', PLACE: 'PL', BOULEVARD: 'BLVD', CIRCLE: 'CIR', TRAIL: 'TRL', PARKWAY: 'PKWY', TERRACE: 'TER' }[m])).replace(/\s+/g, ' ').trim();
+  function settle() {
+    const m = SIM.homes.mark, s = F.spot, H = SIM.homes; if (!m || m.house || !s || !H.ready(m.x, m.y)) return; if (SIM.streets.tiles.size && !SIM.streets.n && performance.now() - m.since < 9e3) return; let b = null;
+    if (s.num && s.road && !s.fixed) { const want = short(s.num + ' ' + s.road); for (const q of H.tiles.values()) { if (q.st !== 'ok' || !q.adr) continue; const i = q.adr.findIndex((a) => a && short(a) === want); if (i >= 0) { const x = q.x + q.info[i * 6], y = q.y + q.info[i * 6 + 1]; if (Math.hypot(x - m.x, y - m.y) < 900) b = { x, y }; } } }
+    if (!b && s.num && !s.fixed) { const n = SIM.streets.numbers(m.x, m.y, 130).find((v) => v[0] === s.num); if (n) b = H.at(n[1], n[2], 14); }
+    if (!b) { const all = []; for (const r of [0, 12, 28, 55]) { const q = H.at(m.x, m.y, r); if (q) all.push(q); } b = all.find((q) => q.a > 55) || all[0]; } if (b) set(b);
+  }
+  function set(b) { const m = SIM.homes.mark, ac = SIM.sim.ac; m.x = b.x; m.y = b.y; m.house = true; if (ac.ring) { ac.ring.x = b.x; ac.ring.y = b.y; } if (F.near && !F.picking) { SIM.sim.orbit.tx = b.x; SIM.sim.orbit.ty = b.y; } }
+
+  /* ---------------- closer ---------------- */
+  /* A slow turn around the house from just above the roofs. */
+  F.closer = (o) => { const m = SIM.homes.mark, s = SIM.sim, S = SIM.scene.S; if (!m) return; const q = Object.assign({ x: m.x, y: m.y, z: SIM.data.ground(m.x, m.y) + 3, dist: SIM.ui.w < SIM.ui.h ? 88 : 105, az: deg(Math.atan2(S.eye[0] - m.x, S.eye[1] - m.y)), el: 24, zs: 1 }, o || {}); if (!F.near) was = s.zsOverview; F.near = true; document.body.classList.add('near'); s.zsOverview = 1; SIM.travel.glide(q, { T: 2.2, then: () => { Object.assign(s.orbit, { tx: q.x, ty: q.y, dist: q.dist, az: q.az, el: q.el, lift: null }); } }); s.view = 'overview'; SIM.ui.syncView(); SIM.ground.show(); };
+  const deg = (r) => r * R2D;
+  F.leave = (cut) => { if (!F.near) return; F.near = F.picking = false; document.body.classList.remove('near'); SIM.sim.zsOverview = was; if (!cut) SIM.travel.stop(false, 'chase'); SIM.ground.show(); };
+  /* The ground point under a place on the screen. */
+  F.under = (px, py) => {
+    const S = SIM.scene.S, B = S.basis, u = (px / SIM.ui.w * 2 - 1) * S.tan[0], v = (1 - py / SIM.ui.h * 2) * S.tan[1], d = V3.norm(V3.add(B.f, V3.add(V3.scale(B.r, u), V3.scale(B.u, v)))); if (d[2] > -0.01) return null; let t = 0, x = S.eye[0], y = S.eye[1]; for (let i = 0; i < 8; i++) { t = (S.eye[2] - (SIM.data.ground(x, y) + 2.6) * S.zs) / -d[2]; x = S.eye[0] + d[0] * t; y = S.eye[1] + d[1] * t; } return t > 0 && t < 4000 ? [x, y] : null;
+  };
+  /* True if the tap was for us. */
+  F.tap = (px, py) => {
+    if (!F.picking) return false; const g = F.under(px, py), b = g && SIM.homes.at(g[0], g[1], 9); if (!b) { SIM.ui.tip('No building there. Tap a roof.', 2500); return true; }
+    F.picking = false; const q = SIM.proj.inv(b.x, b.y); Object.assign(F.spot, { lon: q[0], lat: q[1], fixed: true }); set(b); F.save(F.spot); F.closer(); return true;
+  };
+
+  const TYPE = ['', 'A home', 'An apartment building', 'A farm building', 'A shop, office or public building', 'An industrial building'];
+  /* The card under the view: what is circled and what can be done next. */
+  F.card = (ac) => {
+    if (!F.spot || !open || SIM.travel.g || SIM.start.on || !SIM.homes.mark) return null; const m = SIM.homes.mark, s = F.spot, off = Math.hypot(ac.x - m.x, ac.y - m.y); if (!F.near && (off > 5200 || SIM.sim.view === 'overview')) return null;
+    const b = m.house && SIM.homes.at(m.x, m.y, 6), done = () => { open = false; ac.ring = null; if (F.near) F.leave(); SIM.ground.show(); }, ask = () => { F.picking = true; F.closer({ dist: 210, el: 58 }); };
+    if (F.picking) return { key: 'pick', ttl: 'Which one is it?', txt: 'Drag to turn, pinch to zoom, then tap the right roof.', B: [['Cancel', () => { F.picking = false; F.closer(); }]] };
+    const say = b ? (TYPE[b.kind] || 'A building') + ', ' + fmtInt(Math.round(b.a * 10.764 / 10) * 10) + ' sq ft on the ground.' : U.blocked || !U.on ? 'Real houses are only in the web version.' : 'Looking for the house\u2026';
+    return { key: 'home' + F.near + (b ? b.x : say), ttl: s.n, txt: (F.near ? say : s.d), B: F.near ? [['Fly on', done, 1], ['Not this house', ask]] : [['Look closer', () => F.closer(), 1], ['Fly on', done]].concat(b ? [['Not this house', ask]] : []) };
+  };
+  let t0 = 0; F.tick = (now) => { if (now - t0 < 300) return; t0 = now; settle(); if (F.near && SIM.sim.view !== 'overview') { F.near = F.picking = false; document.body.classList.remove('near'); SIM.sim.zsOverview = was; } };
+  /* The pin over the house. */
+  F.pin = (put, sprite) => { const m = SIM.homes.mark, s = F.spot; if (!m || !s) return; const b = m.house ? SIM.homes.at(m.x, m.y, 6) : null; put(m.x, m.y, SIM.data.ground(m.x, m.y) + (b ? b.h : 8) + 2, 120, 9e4, () => sprite(s.n)); };
+
+  /* ---------------- the search box in the Travel panel ---------------- */
+  F.box = (p) => {
+    p.appendChild(el('h3', '', 'Find a house')); const f = el('form', 'ask'), i = el('input', 'find'), b = el('button', 'pri', 'Find'), out = el('div', 'rows'), say = (t) => { out.innerHTML = t ? '<p class="note">' + esc(t) + '</p>' : ''; }; i.type = 'search'; i.placeholder = 'Street address and city'; i.setAttribute('aria-label', 'Street address and city'); i.autocomplete = 'street-address'; b.type = 'submit'; f.append(i, b); p.append(f, out);
+    const row = (s, tag) => { const r = el('button', 'row', '<div><b>' + esc(s.n) + '</b><span>' + esc(s.d) + '</span></div><em>' + tag + '</em>'); r.type = 'button'; r.addEventListener('click', () => { if (s.st === SIM.here.key) F.go(s); else { SIM.ui.closeSheet(); SIM.start.show({ st: s.st, spot: s }); } }); return r; };
+    const idle = () => { out.textContent = ''; const s = F.saved(); if (s) { const w = el('div', 'kept'); w.append(row(s, 'saved')); const x = el('button', '', 'Forget'); x.type = 'button'; x.addEventListener('click', () => { F.save(null); F.spot = null; SIM.homes.mark = null; idle(); }); w.append(x); out.append(w); } const g = el('button', '', 'Use my location'); g.type = 'button'; g.addEventListener('click', async () => { say('Asking this device\u2026'); try { const s = await F.here(); out.textContent = ''; out.append(row(s, 'go')); } catch (e) { say(e.message); } }); out.append(g, el('p', 'note', 'An address goes only to OpenStreetMap\u2019s search, and is kept only in this browser.')); };
+    f.addEventListener('submit', async (e) => { e.preventDefault(); if (i.value.trim().length < 4) return; i.blur(); say('Looking\u2026'); try { const l = await F.ask(i.value, SIM.here.key); if (!l.length) say('No such address in Michigan or Arizona. Add the city, and check the spelling.'); else { out.textContent = ''; for (const s of l) out.append(row(s, 'go')); out.append(el('p', 'note', 'Search by © OpenStreetMap contributors')); } } catch (q) { say(F.why(q)); } }); i.addEventListener('input', () => { if (!i.value) idle(); }); i.addEventListener('keydown', (e) => e.stopPropagation()); idle();
+  };
+  return F;
+})();
+</script>
+<script>
 /* ---- 11-main.js ---- */
 'use strict';
 /* Simulation state, cameras, flying starts and the frame loop. */
@@ -6860,7 +7079,7 @@ SIM.sim = (() => {
   sim.put = (o) => {
     const psi = o.psi !== undefined ? o.psi * R2D : (o.hdgTrue || 0) - SIM.proj.conv(o.x, o.y);
     if (o.clear) SIM.aware.clear(o.clear);
-    sim.ctl.thr = Fl.place(sim.ac, { x: o.x, y: o.y, altFt: o.altFt, hdg: psi, kias: o.kias, ground: o.ground, descend: o.descend, climbTo: o.climbTo, stopped: o.stopped }); SIM.ground.reset(o.stopped); sim.ac._ph = 0; sim.rush = 0;
+    sim.ctl.thr = Fl.place(sim.ac, { x: o.x, y: o.y, altFt: o.altFt, hdg: psi, kias: o.kias, ground: o.ground, descend: o.descend, climbTo: o.climbTo, stopped: o.stopped }); SIM.ground.reset(o.stopped); sim.ac.ring = o.ring || null; if (o.ring) sim.ac.selAlt = o.ring.alt; SIM.finder.arrive(o); sim.ac._ph = 0; sim.rush = 0;
     sim.camPsi = sim.ac.psi; sim.camZ = 0; sim.look.az = 0; sim.look.el = 0; sim.paused = false; sim.last = Object.assign({}, o);
     SIM.ui.drawThrottle(); SIM.ui.syncAircraft(); SIM.ui.setRate(1); $('bPause').textContent = 'Pause'; $('bPause').classList.remove('on');
     SIM.aware.update(sim.ac, sim.varAt(sim.ac.x, sim.ac.y));
@@ -6896,7 +7115,7 @@ SIM.sim = (() => {
   /* Go to what was picked on the start screen: { at, rw, how }, { place } or { flight }. */
   sim.begin = (p, cut) => {
     if (p.flight) { const f = SIM.here.flights.find((q) => q.t === p.flight); if (cut && f.overview) sim.put(sim.startAt(SIM.here.first.at, SIM.here.first.rw, 'air')); sim.runScenario(f, cut); return; }
-    const o = p.place ? SIM.travel.places.find((q) => q.n === p.place) : sim.startAt(p.at, p.rw, p.how);
+    const o = p.spot ? SIM.finder.start(p.spot) : p.place ? SIM.travel.places.find((q) => q.n === p.place) : sim.startAt(p.at, p.rw, p.how);
     if (cut) { sim.jump(o); if (o.stopped) SIM.ui.hideTip(); else SIM.ui.tip(o.tip || o.n + '. ' + o.d + '.', 9000); } else SIM.travel.go(o);
   };
   /* cut: change scene at once instead of gliding there. */
@@ -6929,7 +7148,7 @@ SIM.sim = (() => {
   };
   let kept = {};   // layer choices, state by state
   sim.saveOpts = () => {
-    try { localStorage.setItem('as3d.opts', JSON.stringify({ v: 3, invert: sim.opts.invert, zs: sim.zsFlight, ac: sim.ac.type.key, show: Object.assign({}, kept, { [SIM.here.key]: SIM.airspace.show }), labels: SIM.hud.showLabels, hud: SIM.hud.show, contours: SIM.scene.S.opts.contours, yoke: SIM.pilot.mode, look: SIM.scene.S.look, wx: SIM.wx.mode })); } catch (e) { /* storage may be unavailable */ }
+    try { localStorage.setItem('as3d.opts', JSON.stringify({ v: 3, invert: sim.opts.invert, zs: sim.zsFlight, ac: sim.ac.type.key, show: Object.assign({}, kept, { [SIM.here.key]: SIM.airspace.show }), labels: SIM.hud.showLabels, hud: SIM.hud.show, contours: SIM.scene.S.opts.contours, yoke: SIM.pilot.mode, look: SIM.scene.S.look, wx: SIM.wx.mode, live: SIM.live.on })); } catch (e) { /* storage may be unavailable */ }
   };
   function loadOpts() {
     try {
@@ -6937,7 +7156,7 @@ SIM.sim = (() => {
       sim.opts.invert = !!o.invert; if (o.yoke === 'real') SIM.pilot.mode = 'real'; if (o.zs === 2 || o.zs === 3) sim.zsFlight = o.zs; kept = o.show || {}; Object.assign(SIM.airspace.show, kept[SIM.here.key] || {}); Object.assign(SIM.hud.show, o.hud || {});
       if (o.labels !== undefined) SIM.hud.showLabels = o.labels;
       if (o.contours) Object.assign(S.opts.contours, o.contours);
-      if (o.look === 'chart') S.look = 'chart'; if (o.wx >= 0 && o.wx < 5) SIM.wx.mode = o.wx;
+      if (o.look === 'chart') S.look = 'chart'; if (o.live === false) SIM.live.on = false; if (o.wx >= 0 && o.wx < 5) SIM.wx.mode = o.wx;
       return o;
     } catch (e) { return null; }
   }
@@ -6950,8 +7169,8 @@ SIM.sim = (() => {
   };
   function camera(dt) {
     if (sim.view === 'walk') return SIM.ground.camera(); const Sc = SIM.scene, S = Sc.S, ac = sim.ac, D = SIM.data, aspect = S.viewport[0] / S.viewport[1], tv = SIM.travel.camera(Math.max(dt, Math.min(sim.gap || 0, 0.5))); if (tv !== null) return tv;   // a glide keeps to the clock even when frames are slow
-    if (!sim.look.held && sim.time > sim.look.t) { const k = Math.exp(-dt * 3.5); sim.look.az *= k; sim.look.el *= k; }
-    if (sim.view === 'overview') { const o = sim.orbit; SIM.travel.look({ x: o.tx, y: o.ty, z: o.lift ? o.lift : D.ground(o.tx, o.ty), dist: o.dist, az: o.az, el: o.el, zs: sim.zsOverview }); return Math.max(1, o.dist / 55e3); }
+    if (!sim.look.held && sim.time > sim.look.t) { const k = Math.exp(-dt * (ac.ring ? 2 : 3.5)), r = ac.ring, az = r && sim.view !== 'walk' ? wrap180((Math.atan2(r.x - ac.x, r.y - ac.y) - (sim.view === 'cockpit' ? ac.psi : sim.camPsi)) * R2D) * 0.86 : 0, up = r ? (sim.view === 'cockpit' ? -14 : 9) : 0; sim.look.az = az + (sim.look.az - az) * k; sim.look.el = up + (sim.look.el - up) * k; }   // while circling a house, look at it
+    if (sim.view === 'overview') { const o = sim.orbit; if (SIM.finder.near && !SIM.finder.picking && !sim.touching && !matchMedia('(prefers-reduced-motion:reduce)').matches) o.az += dt * 3; SIM.travel.look({ x: o.tx, y: o.ty, z: o.lift ? o.lift : D.ground(o.tx, o.ty), dist: o.dist, az: o.az, el: o.el, zs: sim.zsOverview }); return Math.max(1, o.dist / 55e3); }
     S.zs = sim.zsFlight; S.far = false; S.clear = lerp(lerp(0.58, 0.36, sstep(600, 3200, ac.z - D.ground(ac.x, ac.y))), 1, SIM.wx.thick || 0); S.vis = 175e3; S.det = 16e3; ac.drawScale = 1;
     const rush = sim.rush || 0;
     if (sim.view === 'cockpit') {
@@ -7028,6 +7247,7 @@ SIM.sim = (() => {
     if (now - tAware > 240) { tAware = now; SIM.aware.update(ac, sim.magVar); slow(); if (sim.view !== 'overview') { const [px, pw, ph] = U.ctx2('pf'); SIM.hud.drawProfile(px, pw, ph, ac, SIM.aware.now); } }
     if (now - tText > 95) { SIM.ground.tick(Math.min((now - tText) / 1000, 0.5) * (sim.paused ? 0 : 1)); tText = now; U.updateText(); }
     if (now - tLive > 220) { tLive = now; SIM.live.tick(); }
+    SIM.finder.tick(now);
     if (now - tLoad > 500) { tLoad = now; sim.clock(); SIM.wx.tick(); const S = SIM.scene.S; L.tick(S.far ? S.target[0] : ac.x, S.far ? S.target[1] : ac.y); }
     if (now - tMap > 160) {
       tMap = now; const [mx, mw, mh] = U.ctx2('mm'), far = sim.view === 'overview' || Tv.g, p = Tv.g ? Tv.g.now : null;
@@ -7138,7 +7358,7 @@ SIM.sim = (() => {
     }
   }
   /* About where a picked start is, for loading its surroundings before anything else. */
-  const whereIs = (p) => { if (p.place) return SIM.travel.places.find((q) => q.n === p.place); if (p.flight) { const f = SIM.here.flights.find((q) => q.t === p.flight); return f.overview ? airport(f.overview.at) : f.rwy ? airport(f.at) : sim.startOf(f); } return airport(p.at); };
+  const whereIs = (p) => { if (p.spot) { const q = SIM.proj.fwd(p.spot.lon, p.spot.lat); return { x: q[0], y: q[1] }; } if (p.place) return SIM.travel.places.find((q) => q.n === p.place); if (p.flight) { const f = SIM.here.flights.find((q) => q.t === p.flight); return f.overview ? airport(f.overview.at) : f.rwy ? airport(f.at) : sim.startOf(f); } return airport(p.at); };
   sim.load = (st, want) => boot(st, want, null);
   sim.start = () => {
     const hot = window.claude && window.claude.hot, kept = recall(), St = SIM.start, link = St.fromLink(); St.init();
@@ -7170,21 +7390,22 @@ SIM.start = (() => {
     const S = SIM.states[k], I = X[k], P = Object.assign(Object.create(SIM.proj), I.proj), apt = I.apt.map((a) => ({ id: a[0], n: a[1], c: a[2], s: a[3], twr: a[4], el: a[5], x: a[6] * 1e3, y: a[7] * 1e3, rw: a[8] })), at = (id) => apt.find((a) => a.id === id);
     const places = S.places.map((p, i) => { const s = P.fwd(p[8], p[7]), q = p[9] ? null : P.fwd(p[4], p[3]); return { n: p[0], d: p[2], alt: p[5], i, x: s[0], y: s[1], fx: q ? q[0] : s[0], fy: q ? q[1] : s[1], psi: q ? (p[6] - P.conv(q[0], q[1])) * D2R : 0 }; });
     const flights = S.flights.map((f) => { const a = at(f.at || (f.overview && f.overview.at) || (f.final && f.final.at)), g = places.find((p) => p.n.startsWith('Grand Canyon')), b = a && f.nm ? (f.brg - P.conv(a.x, a.y)) * D2R : 0, o = a ? { x: a.x + Math.sin(b) * (f.nm || 0) * NM, y: a.y + Math.cos(b) * (f.nm || 0) * NM } : { x: g.x, y: g.y }; const r = a && (f.final || f.rwy) && (a.rw.find((k) => f.final && (k[0] === f.final.rw || k[1] === f.final.rw)) || a.rw[0]), turn = r ? (r[4] + (f.final && r[1] === f.final.rw ? 180 : 0)) * D2R : 0; if (f.final) { o.x -= Math.sin(turn) * f.final.nm * NM; o.y -= Math.cos(turn) * f.final.nm * NM; } return { t: f.t, d: f.d, x: o.x, y: o.y, psi: r ? turn : f.hdg !== undefined ? (f.hdg - P.conv(o.x, o.y)) * D2R : f.corridor ? (f.dir === 'N' ? 0 : Math.PI) : null }; });
-    DATA[k] = { S, I, apt, at, places, flights };
+    DATA[k] = { S, I, P, apt, at, places, flights };
   }
   const D = () => DATA[pick.st], one = () => $('start').classList.contains('first'), last = {};   // last: what was picked in each state
   /* Position and heading of a start, near enough for the map and for choosing what to fetch first. */
   function spot(p) {
-    const d = DATA[p.st]; if (p.place) { const q = d.places.find((k) => k.n === p.place); return { x: q.fx, y: q.fy, psi: q.psi }; } if (p.flight) return d.flights.find((k) => k.t === p.flight);
+    const d = DATA[p.st]; if (p.spot) { const q = d.P.fwd(p.spot.lon, p.spot.lat); return { x: q[0], y: q[1], psi: 0 }; } if (p.place) { const q = d.places.find((k) => k.n === p.place); return { x: q.fx, y: q.fy, psi: q.psi }; } if (p.flight) return d.flights.find((k) => k.t === p.flight);
     const a = d.at(p.at), r = a.rw.find((k) => k[0] === p.rw || k[1] === p.rw) || a.rw[0], psi = (r[4] + (r[1] === p.rw ? 180 : 0)) * D2R, go = p.how === 'air' ? r[2] * FT / 2 + 500 : p.how === 'final' ? -3 * NM : 0; return { x: a.x + Math.sin(psi) * go, y: a.y + Math.cos(psi) * go, psi };
   }
   /* The end of the longest runway that points into the usual westerly wind. */
   const usual = (a) => { const r = a.rw[0], off = (d) => Math.abs(wrap180(d - 240)); return off(r[4]) <= off(r[4] + 180) ? r[0] : r[1]; };
 
   /* ---------------- links ---------------- */
-  St.link = (p) => (p.place ? slug(p.place) : p.flight ? slug(p.flight) : slug(p.at) + '-' + slug(p.rw) + (p.how === 'air' ? '' : '-' + p.how));
+  const KEEP = 'as3d.spot';   // an address is never put into a link
+  St.link = (p) => (p.spot ? (() => { try { sessionStorage.setItem(KEEP, JSON.stringify(p.spot)); } catch (e) { /* the saved one is used */ } return 'my-house'; })() : p.place ? slug(p.place) : p.flight ? slug(p.flight) : slug(p.at) + '-' + slug(p.rw) + (p.how === 'air' ? '' : '-' + p.how));
   St.fromLink = (h) => {
-    h = slug(decodeURIComponent(h || location.hash.slice(1))); if (!h) return null; const m = /^([a-z0-9]{3,4})(?:-(\d{1,2}[lcr]?))?(?:-(rwy|final|air|ramp))?$/.exec(h);
+    h = slug(decodeURIComponent(h || location.hash.slice(1))); if (!h) return null; if (h === 'my-house') { let s = null; try { s = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); sessionStorage.removeItem(KEEP); } catch (e) { /* none */ } s = s || SIM.finder.saved(); return s && DATA[s.st] ? { st: s.st, spot: s } : null; } const m = /^([a-z0-9]{3,4})(?:-(\d{1,2}[lcr]?))?(?:-(rwy|final|air|ramp))?$/.exec(h);
     for (const st of KEYS) {
       const d = DATA[st], p = d.places.find((k) => slug(k.n) === h), f = d.flights.find((k) => slug(k.t) === h); if (p) return { st, place: p.n }; if (f) return { st, flight: f.t }; if (!m) continue;
       const a = d.at(m[1].toUpperCase()); if (a) { const rw = (m[2] || '').toUpperCase().padStart(/[LCR]$/i.test(m[2] || '') ? 3 : 2, '0'); return { st, at: a.id, rw: a.rw.some((r) => r[0] === rw || r[1] === rw) ? rw : usual(a), how: m[3] || 'air' }; }
@@ -7233,7 +7454,7 @@ SIM.start = (() => {
     }
     x.setLineDash([]); x.textBaseline = 'middle'; const used = [], q = spot(pick), qx = PX(q.x), qy = PY(q.y), word = (t, a, b, al, col) => { x.textAlign = al; x.strokeStyle = 'rgba(8,14,26,.85)'; x.lineWidth = 3; x.strokeText(t, a, b); x.fillStyle = col; x.fillText(t, a, b); };
     // the picked start: an airplane pointing the way it will fly, with a flag that names it
-    const name = pick.place || pick.flight || pick.at + ' ' + pick.rw; x.font = '700 13px "B612",sans-serif'; const nw = x.measureText(name).width + 14, fx = clamp(qx - nw / 2, 4, V.w - nw - 4), fy = qy > 52 ? qy - 40 : qy + 18; used.push([fx - 3, fy - 3, fx + nw + 3, fy + 25], [qx - 13, qy - 13, qx + 13, qy + 13]);
+    const name = pick.spot ? pick.spot.n : pick.place || pick.flight || pick.at + ' ' + pick.rw; x.font = '700 13px "B612",sans-serif'; const nw = x.measureText(name).width + 14, fx = clamp(qx - nw / 2, 4, V.w - nw - 4), fy = qy > 52 ? qy - 40 : qy + 18; used.push([fx - 3, fy - 3, fx + nw + 3, fy + 25], [qx - 13, qy - 13, qx + 13, qy + 13]);
     if (mpp <= 560) for (const a of d.apt) if (a.twr) { const u = PX(a.x), v = PY(a.y); used.push([u - 5, v - 5, u + 5, v + 5]); }
     for (const a of d.apt) {
       const u = PX(a.x), v = PY(a.y), here = a.s === S.code; if (u < -5 || v < -5 || u > V.w + 5 || v > V.h + 5 || (!a.twr && mpp > 1100) || (!here && mpp > 900)) continue; const r = a.twr ? (mpp > 900 ? 3 : 4.2) : mpp > 600 ? 1.8 : 2.8;
@@ -7291,7 +7512,7 @@ SIM.start = (() => {
       const a = d.at(pick.at), r = a.rw.find((k) => k[0] === pick.rw || k[1] === pick.rw); $('sName').textContent = a.n; $('sInfo').textContent = a.id + ' \u00b7 ' + (a.twr ? 'control tower' : 'no tower') + ' \u00b7 ' + fmtInt(a.el) + ' ft \u00b7 runway ' + fmtInt(r[2]) + ' ft' + (r[3] ? '' : ', unpaved');
       seg(rw, a.rw.flatMap((k) => [k[0], k[1]]).map((e) => [e, e, 'Runway ' + e]), pick.rw, (e) => St.choose(Object.assign({}, pick, { rw: e }), true)); if (pick.how === 'ramp' && !fbo(pick.st, a.id)) pick.how = 'air'; seg(how, Object.entries(HOW).filter(([k]) => k !== 'ramp' || fbo(pick.st, a.id)), pick.how, (k) => St.choose(Object.assign({}, pick, { how: k }), true));
       const on = rw.querySelector('.on'); if (on) rw.scrollLeft = on.offsetLeft - rw.clientWidth / 2 + on.offsetWidth / 2; go = pick.how === 'ramp' ? a.id + ', parked at ' + fbo(pick.st, a.id)[1][0] : a.id + ' runway ' + pick.rw + ', ' + SIM.sim.HOW[pick.how];
-    } else { const q = pick.place ? d.places.find((k) => k.n === pick.place) : d.flights.find((k) => k.t === pick.flight); $('sName').textContent = pick.place || pick.flight; $('sInfo').textContent = q.d.replace(/\.?$/, '.') + (pick.place ? ' In the air at ' + fmtInt(q.alt) + ' ft.' : ''); go = pick.place || pick.flight; }
+    } else if (pick.spot) { $('sName').textContent = pick.spot.n; $('sInfo').textContent = pick.spot.d + '. You circle it at 1,000 feet.'; go = 'circling ' + pick.spot.n; } else { const q = pick.place ? d.places.find((k) => k.n === pick.place) : d.flights.find((k) => k.t === pick.flight); $('sName').textContent = pick.place || pick.flight; $('sInfo').textContent = q.d.replace(/\.?$/, '.') + (pick.place ? ' In the air at ' + fmtInt(q.alt) + ' ft.' : ''); go = pick.place || pick.flight; }
     $('sGoing').textContent = go; if (pick.at && !one()) report(d.at(pick.at)); else { $('sWx').textContent = ''; $('sWx')._id = ''; }
   }
   function places() {
@@ -7301,14 +7522,24 @@ SIM.start = (() => {
 
   /* ---------------- search across both states ---------------- */
   function hits(open) {
-    const box = $('sHits'), q = $('sQ').value.trim().toLowerCase(); box.textContent = ''; box.hidden = !open || !q; if (box.hidden) { if (!open) $('sQ').value = ''; return; }
+    const box = $('sHits'), q = $('sQ').value.trim().toLowerCase(); box.textContent = ''; box.hidden = !open; if (!open) { $('sQ').value = ''; return; } if (!q) { offer(box); return; }
     const out = []; for (const st of KEYS) {
       const d = DATA[st], home = st === pick.st ? 0 : 1; for (const a of d.apt) { const id = a.id.toLowerCase(), s = (a.n + ' ' + a.c).toLowerCase(), k = id === q || id === 'k' + q ? 0 : id.startsWith(q) || id.startsWith('k' + q) ? 1 : s.startsWith(q) ? 2 : s.includes(' ' + q) ? 3 : s.includes(q) ? 5 : -1; if (k >= 0) out.push({ k: k + home * 0.5 + (a.twr ? 0 : 0.3) + (a.s === d.S.code ? 0 : 0.6), t: a.id + ' ' + a.n, d: a.c + ', ' + (a.s === 'ON' ? 'Ontario' : a.s), kind: 'Airport', p: { st, at: a.id, rw: usual(a), how: 'air' } }); }
       for (const p of d.places) { const s = p.n.toLowerCase(), k = s.startsWith(q) ? 1.8 : s.includes(q) ? 2.6 : -1; if (k >= 0) out.push({ k: k + home * 0.5, t: p.n, d: d.S.name, kind: 'Place', p: { st, place: p.n } }); }
       for (const f of d.flights) { const s = (f.t + ' ' + f.d).toLowerCase(), k = f.t.toLowerCase().includes(q) ? 3.2 : s.includes(q) ? 5.5 : -1; if (k >= 0) out.push({ k: k + home * 0.5, t: f.t, d: d.S.name, kind: 'Flight', p: { st, flight: f.t } }); }
     }
     out.sort((a, b) => a.k - b.k); for (const o of out.slice(0, 12)) { const b = el('button', 'hit', '<b>' + esc(o.t) + '</b><span>' + esc(o.d) + '</span><em>' + o.kind + '</em>'); b.type = 'button'; b.addEventListener('click', () => { $('sQ').blur(); St.choose(o.p); }); box.appendChild(b); }
-    if (!out.length) box.appendChild(el('p', 'note', 'Nothing by that name in Michigan or Arizona. Try an identifier such as KTVC, or a city.')); box.scrollTop = 0;
+    const text = $('sQ').value.trim(); if (text.length > 5 && (/\d+\s+\S/.test(text) || !out.length)) box.insertBefore(look(text), /^\d+\s/.test(text) ? box.firstChild : null); else if (!out.length) box.appendChild(el('p', 'note', 'Nothing by that name in Michigan or Arizona. Try an identifier such as KTVC, a city, or a street address.')); box.scrollTop = 0;
+  }
+  const hit = (s, kind) => { const b = el('button', 'hit', '<b>' + esc(s.n) + '</b><span>' + esc(s.d) + '</span><em>' + kind + '</em>'); b.type = 'button'; b.addEventListener('click', () => { $('sQ').blur(); St.choose({ st: s.st, spot: s }); }); return b; };
+  /* A street address is looked up only when asked for. */
+  function look(text) {
+    const b = el('button', 'hit', '<b>Look up \u201c' + esc(text) + '\u201d</b><span>as a street address</span><em>Address</em>'); b.type = 'button';
+    b.addEventListener('click', async () => { const box = $('sHits'), say = (t) => { box.innerHTML = '<p class="note">' + esc(t) + '</p>'; }; $('sQ').blur(); say('Looking\u2026'); try { const l = await SIM.finder.ask(text, pick.st); if (!l.length) say('No such address in Michigan or Arizona. Add the city, and check the spelling.'); else { box.textContent = ''; for (const s of l) box.appendChild(hit(s, 'Address')); box.appendChild(el('p', 'note', 'Search by © OpenStreetMap contributors')); } } catch (e) { say(SIM.finder.why(e)); } }); return b;
+  }
+  /* What to offer before anything is typed: the house that was found last time, and this device's own location. */
+  function offer(box) {
+    const s = SIM.finder.saved(); if (s) box.appendChild(hit(s, 'My house')); const b = el('button', 'hit', '<b>Use my location</b><span>and circle it</span><em>Location</em>'); b.type = 'button'; b.addEventListener('click', async () => { box.innerHTML = '<p class="note">Asking this device\u2026</p>'; try { const q = await SIM.finder.here(); $('sQ').blur(); St.choose({ st: q.st, spot: q }); } catch (e) { box.innerHTML = '<p class="note">' + esc(e.message) + '</p>'; } }); box.appendChild(b);
   }
 
   /* ---------------- opening, loading, closing ---------------- */

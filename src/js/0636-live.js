@@ -52,7 +52,17 @@ SIM.live = (() => {
     let x = S.eye[0], y = S.eye[1], agl = S.eye[2] / S.zs - SIM.data.ground(x, y), vx = 0, vy = 0; if (s.view !== 'overview' && !SIM.ground.on && !s.paused && !ac.onGround) { vx = Math.sin(ac.psi) * ac.gs; vy = Math.cos(ac.psi) * ac.gs; }
     if (g) { x = g.b.x; y = g.b.y; agl = Math.max(300, g.b.dist * Math.sin(g.b.el * D2R)); } else if (S.far) agl = 1e5;                          // on the way somewhere: get the far end ready
     V.at = { x, y, agl, vx, vy }; const calm = V.on && !V.blocked && S.look === 'photo' && s.warp <= 2 && !SIM.travel.dash && !SIM.travel.exp && !s.lost; V.calm = calm;
-    SIM.photos.tick(V.at, calm); SIM.homes.tick(V.at, calm); SIM.groves.tick(V.at, calm);
+    SIM.photos.tick(V.at, calm); SIM.homes.tick(V.at, calm); SIM.groves.tick(V.at, calm); SIM.streets.tick(V.at, calm); credit();
+  };
+  /* The credits these maps ask for, on the screen for as long as they are. */
+  let told = null; const credit = () => {
+    const c = document.getElementById('cred'), S = SIM.scene.S, far = S.far || S.look !== 'photo', a = [], home = !far && SIM.homes.ring().r > 60, map = !far && (home || SIM.streets.n), photo = !far && SIM.photos.on(); if (map) a.push('\u00a9 OpenStreetMap contributors', '\u00a9 OpenMapTiles' + (home ? ' \u00b7 FEMA' : '') + (photo ? ' \u00b7 USGS' : '')); else if (photo) a.push('Photos: USGS');
+    const t = a.join('\n'); if (t !== told) { told = t; c.textContent = t; c.hidden = !t; }
+  };
+  /* One line for the Layers panel. */
+  V.words = () => {
+    const a = 'Houses, shops, trees and streets as they are, below about 5,000 feet. '; if (V.blocked) return a + 'Only in the web version: this copy may not reach other sites.'; if (!V.on) return a + 'Off.'; if (V.saver) return a + 'Off while this device saves data.'; if (!SIM.homes) return a;
+    const c = SIM.homes.count(), l = V.lanes, down = Object.values(l).filter((k) => k.down()).map((k) => k.name); return a + (c.n ? fmtInt(c.n) + ' buildings here now.' : 'Uses about 5 MB for each new area.') + (down.length ? ' Not answering: ' + down.join(', ') + '.' : '');
   };
   return V;
 })();

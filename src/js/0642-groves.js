@@ -12,6 +12,7 @@ SIM.groves = (() => {
     const A = SIM.data.world.airports, skip = [], lat = U.lat(j, Z); for (const a of A) if (Math.abs(a.x - c[0]) < 5000 && Math.abs(a.y - c[1]) < 5000) for (const r of a.rw) { const dx = r.p[2] - r.p[0], dy = r.p[3] - r.p[1], l = Math.hypot(dx, dy) || 1; skip.push([(r.p[0] + r.p[2]) / 2, (r.p[1] + r.p[3]) / 2, dx / l, dy / l, l / 2 + 260, 55]); }
     for (const s of SIM.ramps.sites) if (Math.abs(s.x - c[0]) < 900 && Math.abs(s.y - c[1]) < 900) { const m = s.at(0, -8); skip.push([m[0], m[1], s.e[0], s.e[1], s.L / 2 + 12, s.D / 2 + 32]); const p = [(s.front[0] + s.join.x) / 2, (s.front[1] + s.join.y) / 2], dx = s.join.x - s.front[0], dy = s.join.y - s.front[1], l = Math.hypot(dx, dy) || 1; skip.push([p[0], p[1], dx / l, dy / l, l / 2, s.hw + 8]); }
     const az = SIM.here.key === 'az', high = az && SIM.data.ground(c[0], c[1]) > 1850;
+    skip.push(...SIM.homes.kept(c, 700));
     try { const g = await U.work('trees', [px, 256, { proj: SIM.homes.proj(), z: Z, i, j, x: c[0], y: c[1], cell: SIM.gl.caps.small ? 5.6 : 5, az, high, north: az ? 0 : clamp((lat - 43.6) * 0.11, 0, 0.32), skip }], [px.buffer]); if (tiles.get(k) !== t || SIM.sim.lost) return; t.raw = new Uint8Array(g.inst); t.m = g.n; wet(t); t.st = 'ok'; upload(t); }
     catch (e) { tiles.delete(k); console.warn('trees', k, e); }
   };

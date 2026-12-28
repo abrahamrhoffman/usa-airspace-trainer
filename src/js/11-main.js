@@ -15,7 +15,7 @@ SIM.sim = (() => {
   sim.put = (o) => {
     const psi = o.psi !== undefined ? o.psi * R2D : (o.hdgTrue || 0) - SIM.proj.conv(o.x, o.y);
     if (o.clear) SIM.aware.clear(o.clear);
-    sim.ctl.thr = Fl.place(sim.ac, { x: o.x, y: o.y, altFt: o.altFt, hdg: psi, kias: o.kias, ground: o.ground, descend: o.descend, climbTo: o.climbTo, stopped: o.stopped }); SIM.ground.reset(o.stopped); sim.ac._ph = 0; sim.rush = 0;
+    sim.ctl.thr = Fl.place(sim.ac, { x: o.x, y: o.y, altFt: o.altFt, hdg: psi, kias: o.kias, ground: o.ground, descend: o.descend, climbTo: o.climbTo, stopped: o.stopped }); SIM.ground.reset(o.stopped); sim.ac.ring = o.ring || null; if (o.ring) sim.ac.selAlt = o.ring.alt; SIM.finder.arrive(o); sim.ac._ph = 0; sim.rush = 0;
     sim.camPsi = sim.ac.psi; sim.camZ = 0; sim.look.az = 0; sim.look.el = 0; sim.paused = false; sim.last = Object.assign({}, o);
     SIM.ui.drawThrottle(); SIM.ui.syncAircraft(); SIM.ui.setRate(1); $('bPause').textContent = 'Pause'; $('bPause').classList.remove('on');
     SIM.aware.update(sim.ac, sim.varAt(sim.ac.x, sim.ac.y));
@@ -51,7 +51,7 @@ SIM.sim = (() => {
   /* Go to what was picked on the start screen: { at, rw, how }, { place } or { flight }. */
   sim.begin = (p, cut) => {
     if (p.flight) { const f = SIM.here.flights.find((q) => q.t === p.flight); if (cut && f.overview) sim.put(sim.startAt(SIM.here.first.at, SIM.here.first.rw, 'air')); sim.runScenario(f, cut); return; }
-    const o = p.place ? SIM.travel.places.find((q) => q.n === p.place) : sim.startAt(p.at, p.rw, p.how);
+    const o = p.spot ? SIM.finder.start(p.spot) : p.place ? SIM.travel.places.find((q) => q.n === p.place) : sim.startAt(p.at, p.rw, p.how);
     if (cut) { sim.jump(o); if (o.stopped) SIM.ui.hideTip(); else SIM.ui.tip(o.tip || o.n + '. ' + o.d + '.', 9000); } else SIM.travel.go(o);
   };
   /* cut: change scene at once instead of gliding there. */
@@ -84,7 +84,7 @@ SIM.sim = (() => {
   };
   let kept = {};   // layer choices, state by state
   sim.saveOpts = () => {
-    try { localStorage.setItem('as3d.opts', JSON.stringify({ v: 3, invert: sim.opts.invert, zs: sim.zsFlight, ac: sim.ac.type.key, show: Object.assign({}, kept, { [SIM.here.key]: SIM.airspace.show }), labels: SIM.hud.showLabels, hud: SIM.hud.show, contours: SIM.scene.S.opts.contours, yoke: SIM.pilot.mode, look: SIM.scene.S.look, wx: SIM.wx.mode })); } catch (e) { /* storage may be unavailable */ }
+    try { localStorage.setItem('as3d.opts', JSON.stringify({ v: 3, invert: sim.opts.invert, zs: sim.zsFlight, ac: sim.ac.type.key, show: Object.assign({}, kept, { [SIM.here.key]: SIM.airspace.show }), labels: SIM.hud.showLabels, hud: SIM.hud.show, contours: SIM.scene.S.opts.contours, yoke: SIM.pilot.mode, look: SIM.scene.S.look, wx: SIM.wx.mode, live: SIM.live.on })); } catch (e) { /* storage may be unavailable */ }
   };
   function loadOpts() {
     try {
@@ -92,7 +92,7 @@ SIM.sim = (() => {
       sim.opts.invert = !!o.invert; if (o.yoke === 'real') SIM.pilot.mode = 'real'; if (o.zs === 2 || o.zs === 3) sim.zsFlight = o.zs; kept = o.show || {}; Object.assign(SIM.airspace.show, kept[SIM.here.key] || {}); Object.assign(SIM.hud.show, o.hud || {});
       if (o.labels !== undefined) SIM.hud.showLabels = o.labels;
       if (o.contours) Object.assign(S.opts.contours, o.contours);
-      if (o.look === 'chart') S.look = 'chart'; if (o.wx >= 0 && o.wx < 5) SIM.wx.mode = o.wx;
+      if (o.look === 'chart') S.look = 'chart'; if (o.live === false) SIM.live.on = false; if (o.wx >= 0 && o.wx < 5) SIM.wx.mode = o.wx;
       return o;
     } catch (e) { return null; }
   }
@@ -105,8 +105,8 @@ SIM.sim = (() => {
   };
   function camera(dt) {
     if (sim.view === 'walk') return SIM.ground.camera(); const Sc = SIM.scene, S = Sc.S, ac = sim.ac, D = SIM.data, aspect = S.viewport[0] / S.viewport[1], tv = SIM.travel.camera(Math.max(dt, Math.min(sim.gap || 0, 0.5))); if (tv !== null) return tv;   // a glide keeps to the clock even when frames are slow
-    if (!sim.look.held && sim.time > sim.look.t) { const k = Math.exp(-dt * 3.5); sim.look.az *= k; sim.look.el *= k; }
-    if (sim.view === 'overview') { const o = sim.orbit; SIM.travel.look({ x: o.tx, y: o.ty, z: o.lift ? o.lift : D.ground(o.tx, o.ty), dist: o.dist, az: o.az, el: o.el, zs: sim.zsOverview }); return Math.max(1, o.dist / 55e3); }
+    if (!sim.look.held && sim.time > sim.look.t) { const k = Math.exp(-dt * (ac.ring ? 2 : 3.5)), r = ac.ring, az = r && sim.view !== 'walk' ? wrap180((Math.atan2(r.x - ac.x, r.y - ac.y) - (sim.view === 'cockpit' ? ac.psi : sim.camPsi)) * R2D) * 0.86 : 0, up = r ? (sim.view === 'cockpit' ? -14 : 9) : 0; sim.look.az = az + (sim.look.az - az) * k; sim.look.el = up + (sim.look.el - up) * k; }   // while circling a house, look at it
+    if (sim.view === 'overview') { const o = sim.orbit; if (SIM.finder.near && !SIM.finder.picking && !sim.touching && !matchMedia('(prefers-reduced-motion:reduce)').matches) o.az += dt * 3; SIM.travel.look({ x: o.tx, y: o.ty, z: o.lift ? o.lift : D.ground(o.tx, o.ty), dist: o.dist, az: o.az, el: o.el, zs: sim.zsOverview }); return Math.max(1, o.dist / 55e3); }
     S.zs = sim.zsFlight; S.far = false; S.clear = lerp(lerp(0.58, 0.36, sstep(600, 3200, ac.z - D.ground(ac.x, ac.y))), 1, SIM.wx.thick || 0); S.vis = 175e3; S.det = 16e3; ac.drawScale = 1;
     const rush = sim.rush || 0;
     if (sim.view === 'cockpit') {
@@ -183,6 +183,7 @@ SIM.sim = (() => {
     if (now - tAware > 240) { tAware = now; SIM.aware.update(ac, sim.magVar); slow(); if (sim.view !== 'overview') { const [px, pw, ph] = U.ctx2('pf'); SIM.hud.drawProfile(px, pw, ph, ac, SIM.aware.now); } }
     if (now - tText > 95) { SIM.ground.tick(Math.min((now - tText) / 1000, 0.5) * (sim.paused ? 0 : 1)); tText = now; U.updateText(); }
     if (now - tLive > 220) { tLive = now; SIM.live.tick(); }
+    SIM.finder.tick(now);
     if (now - tLoad > 500) { tLoad = now; sim.clock(); SIM.wx.tick(); const S = SIM.scene.S; L.tick(S.far ? S.target[0] : ac.x, S.far ? S.target[1] : ac.y); }
     if (now - tMap > 160) {
       tMap = now; const [mx, mw, mh] = U.ctx2('mm'), far = sim.view === 'overview' || Tv.g, p = Tv.g ? Tv.g.now : null;
@@ -293,7 +294,7 @@ SIM.sim = (() => {
     }
   }
   /* About where a picked start is, for loading its surroundings before anything else. */
-  const whereIs = (p) => { if (p.place) return SIM.travel.places.find((q) => q.n === p.place); if (p.flight) { const f = SIM.here.flights.find((q) => q.t === p.flight); return f.overview ? airport(f.overview.at) : f.rwy ? airport(f.at) : sim.startOf(f); } return airport(p.at); };
+  const whereIs = (p) => { if (p.spot) { const q = SIM.proj.fwd(p.spot.lon, p.spot.lat); return { x: q[0], y: q[1] }; } if (p.place) return SIM.travel.places.find((q) => q.n === p.place); if (p.flight) { const f = SIM.here.flights.find((q) => q.t === p.flight); return f.overview ? airport(f.overview.at) : f.rwy ? airport(f.at) : sim.startOf(f); } return airport(p.at); };
   sim.load = (st, want) => boot(st, want, null);
   sim.start = () => {
     const hot = window.claude && window.claude.hot, kept = recall(), St = SIM.start, link = St.fromLink(); St.init();

@@ -52,6 +52,10 @@ SIM.hud = (() => {
       return Object.assign(mk(w, h, (x) => { halo(x, main, w / 2, size / 2 + 4, f, col); if (sub) halo(x, sub, w / 2, size + 6 + size / 2, fs, col, 'center', 2.6); }), { ax: 0.5, ay: 0.5 });
     });
   }
+  /* The pin over the house that was looked for. */
+  function spPin(n) { return sprite('h|' + n, () => { const f = '700 12px ' + FONT, w = measure(n, f) + 18, h = 34; return Object.assign(mk(w, h, (x) => { x.fillStyle = '#ffd21f'; x.strokeStyle = '#14213a'; x.lineWidth = 1.5; x.beginPath(); x.roundRect(1, 1, w - 2, 22, 5); x.fill(); x.stroke(); x.beginPath(); x.moveTo(w / 2 - 6, 22.4); x.lineTo(w / 2, 33); x.lineTo(w / 2 + 6, 22.4); x.closePath(); x.fill(); x.stroke(); x.fillRect(w / 2 - 5, 20, 10, 3); x.font = f; x.textAlign = 'center'; x.fillStyle = '#14213a'; x.fillText(n, w / 2, 12.6); }), { ax: 0.5, ay: 1 }); }); }
+  /* A street sign: white on green, as they are here. */
+  function spSign(n) { return sprite('s|' + n, () => { const f = '700 10px ' + FONT, w = measure(n, f) + 14, h = 17; return Object.assign(mk(w, h, (x) => { x.fillStyle = '#fff'; x.beginPath(); x.roundRect(0.5, 0.5, w - 1, h - 1, 3); x.fill(); x.fillStyle = '#0b6438'; x.beginPath(); x.roundRect(1.6, 1.6, w - 3.2, h - 3.2, 2.2); x.fill(); x.font = f; x.textAlign = 'center'; x.fillStyle = '#fff'; x.fillText(n, w / 2, h / 2 + 0.6); }), { ax: 0.5, ay: 1 }); }); }
   function drawAptSymbol(x, cx, cy, a, r) {
     const col = a.twr ? BLUE : MAG;
     x.fillStyle = '#fff'; x.beginPath(); x.arc(cx, cy, r + 1.6, 0, 7); x.fill();
@@ -121,7 +125,7 @@ SIM.hud = (() => {
       list.push({ x: p[0], y: p[1], d: p[2], pri, range: range * rangeK, spr, k: k || 1 });
     };
     const foc = A.focus ? [].concat(A.focus) : null;
-    if (!H.gliding) for (const f of A.feats) {
+    if (!H.gliding && !SIM.finder.near) for (const f of A.feats) {
       if (!A.show[f.st.layer] || (foc && !foc.includes(f) && f.c !== 'B')) continue;
       const g = D.ground(f.lab[0], f.lab[1]);
       let z;
@@ -145,7 +149,8 @@ SIM.hud = (() => {
     }
     if (H.show.places) for (const p of W.places) put(p.x, p.y, D.ground(p.x, p.y) + 20, p.k === 0 ? 86 : p.k === 1 ? 58 : 28, p.k === 0 ? 210e3 : p.k === 1 ? 110e3 : 46e3, () => spText(p.n.toUpperCase(), INK, p.k === 0 ? 13 : p.k === 1 ? 11 : 10, '', p.k === 2 ? 400 : 700));
     if (H.show.navaids && !H.gliding) for (const n of W.navaids) put(n.x, n.y, D.ground(n.x, n.y) + 15, 24, 60e3, () => spNav(n));
-    list.sort((p, q) => q.pri - p.pri || p.d - q.d);
+    if (!H.gliding) SIM.finder.pin(put, (n) => spPin(n)); if (H.show.streets && !H.gliding) SIM.streets.labels(put, (n) => spSign(n), (n) => spText(n, '#3b2a5c', 10, '', 700));
+    list.sort((p, q) => q.pri - p.pri || p.d - q.d); if (sprites.size > 900) sprites.clear();
     const placed = H.avoid ? H.avoid.slice() : [];
     let n = 0;
     for (const l of list) {
@@ -163,7 +168,7 @@ SIM.hud = (() => {
     }
     ctx.globalAlpha = 1;
   };
-  H.show = { airports: true, terrain: true, places: true, navaids: true, obst: true };
+  H.show = { airports: true, terrain: true, places: true, navaids: true, obst: true, streets: true };
 
   /* ---------------- shaded-relief chart image for the moving map ---------------- */
   function tintJS(ft) {

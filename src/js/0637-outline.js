@@ -172,5 +172,34 @@ SIM.outline = function () {
     const buf = new ArrayBuffer(P.length * 12), s16 = new Int16Array(buf), u8 = new Uint8Array(buf); P.forEach((p, i) => { s16[i * 6] = clamp(Math.round(p.u * 16), -32768, 32767); s16[i * 6 + 1] = clamp(Math.round(p.v * 16), -32768, 32767); const k = i * 12; u8[k + 4] = clamp(p.r * 16, 8, 255); u8[k + 5] = clamp(p.tall * 8, 8, 255); u8[k + 6] = p.s * 255; u8[k + 7] = p.pine; u8[k + 8] = p.c[0]; u8[k + 9] = p.c[1]; u8[k + 10] = p.c[2]; u8[k + 11] = 255; });
     return { inst: buf, n: P.length };
   };
+
+  /* ---------------- the street map ---------------- */
+  const RANK = { motorway: 0, trunk: 1, primary: 2, secondary: 3, tertiary: 4, minor: 5 }, WORTH = { stadium: 9, hospital: 8, college: 8, school: 6, grocery: 6, town_hall: 6, library: 5, museum: 5, attraction: 5, aerialway: 0, golf: 5, zoo: 7, place_of_worship: 4, shop: 3, lodging: 3, cinema: 4, fire_station: 4, police: 4, post: 3, fuel: 2, bank: 2, restaurant: 1, fast_food: 1, cafe: 1, bar: 1, beer: 1, pharmacy: 2, theatre: 4 };
+  /* One OpenMapTiles vector tile: where lamps stand along the streets, street and business names, taxiways and ramps, tall buildings and
+     house numbers. o: { proj, z, i, j, x, y }. Places are metres from the origin. */
+  O.map = (buf, o) => {
+    const b = new Uint8Array(buf), dv = new DataView(buf), dec = new TextDecoder(), fwd = O.projector(o.proj), n2 = Math.pow(2, o.z), out = { lamps: [], names: [], taxi: [], apron: [], tall: [], nums: [], poi: [] };
+    const V = (c) => { let r = 0, s = 1, x; do { x = b[c.p++]; r += (x & 127) * s; s *= 128; } while (x > 127); return r; }, each = (s, e, f) => { const c = { p: s }; while (c.p < e) { const t = V(c), w = t & 7, k = Math.floor(t / 8); if (w === 2) { const l = V(c); f(k, c.p, c.p + l); c.p += l; } else if (w === 0) f(k, V(c)); else { f(k, c.p, c.p, w); c.p += w === 5 ? 4 : 8; } } }, str = (s, e) => dec.decode(b.subarray(s, e));
+    const NEED = { transportation: 1, transportation_name: 1, aeroway: 1, building: 1, housenumber: 1, poi: 1 };
+    each(0, b.length, (f, s, e) => {
+      if (f !== 3) return; let name = '', ext = 4096; const F = [], K = [], W = []; each(s, e, (g, p, q) => { if (g === 1) name = str(p, q); else if (g === 2) F.push(p, q); else if (g === 3) K.push([p, q]); else if (g === 4) W.push([p, q]); else if (g === 5) ext = p; }); if (!NEED[name]) return;
+      const key = K.map(([p, q]) => str(p, q)), val = W.map(([p, q]) => { let v = null; each(p, q, (g, c, d, w) => { v = g === 1 ? str(c, d) : g === 2 ? dv.getFloat32(c, true) : g === 3 ? dv.getFloat64(c, true) : g === 6 ? (c % 2 ? -(c + 1) / 2 : c / 2) : c; }); return v; }), P = (x, y) => { const q = fwd(((o.i + x / ext) / n2 - 0.5) * 360, Math.atan(Math.sinh(Math.PI * (1 - 2 * (o.j + y / ext) / n2))) / D2R); return [q[0] - o.x, q[1] - o.y]; };
+      for (let i = 0; i < F.length; i += 2) {
+        const A = {}, G = []; let type = 0; each(F[i], F[i + 1], (g, p, q) => { if (g === 3) type = p; else if (g === 2) { const c = { p }; while (c.p < q) { const a = V(c), v = V(c); A[key[a]] = val[v]; } } else if (g === 4) { const c = { p }; let x = 0, y = 0, l = null; while (c.p < q) { const h = V(c), m = h & 7; if (m === 7) continue; for (let z = h >> 3; z > 0; z--) { const a = V(c), v = V(c); x += a % 2 ? -(a + 1) / 2 : a / 2; y += v % 2 ? -(v + 1) / 2 : v / 2; if (m === 1) G.push(l = []); if (l) l.push([x, y]); } } } });
+        const inn = (p) => p[0] >= 0 && p[1] >= 0 && p[0] < ext && p[1] < ext, title = A['name:en'] || A['name:latin'] || A.name;
+        if (name === 'transportation' || name === 'transportation_name') {
+          const c = RANK[A.class]; if (c === undefined || A.brunnel === 'tunnel') continue; for (const l of G) {
+            const q = l.map((p) => P(p[0], p[1])), L = [0]; for (let k = 1; k < q.length; k++) L.push(L[k - 1] + Math.hypot(q[k][0] - q[k - 1][0], q[k][1] - q[k - 1][1])); const len = L[L.length - 1]; if (len < 8) continue; const at = (d) => { let k = 1; while (k < L.length - 1 && L[k] < d) k++; const t = (d - L[k - 1]) / (L[k] - L[k - 1] || 1), dx = q[k][0] - q[k - 1][0], dy = q[k][1] - q[k - 1][1], m = Math.hypot(dx, dy) || 1; return { x: q[k - 1][0] + dx * t, y: q[k - 1][1] + dy * t, nx: -dy / m, ny: dx / m, in: inn([l[k - 1][0] + (l[k][0] - l[k - 1][0]) * t, l[k - 1][1] + (l[k][1] - l[k - 1][1]) * t]) }; };
+            if (name === 'transportation') { if (A.ramp) continue; const gap = c < 2 ? 58 : c < 5 ? 44 : 64, off = c < 2 ? 15 : c < 5 ? 8 : 5.6; let side = hash(Math.round(q[0][0]), Math.round(q[0][1]), 3) < 0.5 ? 1 : -1; for (let d = gap * 0.5; d < len; d += gap) { const p = at(d); if (p.in) out.lamps.push(p.x + p.nx * off * side, p.y + p.ny * off * side, c < 2 ? 2 : c < 5 ? 1 : 0); if (c < 5) side = -side; } }
+            else { const t = c < 2 && A.ref ? String(A.ref).replace(/^(I|US|M|SR|AZ)\s*/, '$1-').replace('US-', 'US ').split(';')[0] : title || A.ref; if (!t) continue; for (let d = Math.min(len / 2, 190); d < len; d += 380) { const p = at(d); if (p.in) out.names.push([String(t), c, p.x, p.y]); } }
+          }
+        } else if (name === 'aeroway') { if (A.class === 'taxiway' && type === 2) for (const l of G) out.taxi.push([A.ref || '', l.map((p) => P(p[0], p[1]))]); else if (A.class === 'apron' && type === 3 && G[0]) out.apron.push(G[0].map((p) => P(p[0], p[1]))); }
+        else if (name === 'building') { const h = +A.render_height || 0; if (h > 9 && G[0] && G[0].length > 2) { const m = middle(G[0]); if (inn(m)) { const p = P(m[0], m[1]); out.tall.push([p[0] + o.x, p[1] + o.y, h]); } } }
+        else if (name === 'housenumber') { if (G[0] && inn(G[0][0])) { const p = P(G[0][0][0], G[0][0][1]); out.nums.push([String(A.housenumber), p[0], p[1]]); } }
+        else if (name === 'poi' && title && WORTH[A.class] && G[0] && inn(G[0][0])) { const p = P(G[0][0][0], G[0][0][1]); out.poi.push([String(title), WORTH[A.class] - Math.min(+A.rank || 0, 60) / 20, p[0], p[1], A.class]); }
+      }
+    });
+    out.poi.sort((a, b) => b[1] - a[1]); out.poi.length = Math.min(out.poi.length, 240); out.lamps = new Float32Array(out.lamps); return out;
+  };
   return O;
 };

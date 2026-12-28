@@ -26,16 +26,19 @@ SIM.homes = (() => {
     tint();
   };
   H.ring = () => ring;
+  /* Stadiums, round towers, water tanks and the like have models of their own (062-field.js): no outline and no tree may stand on them. c: the middle of a square. */
+  const KEPT = { G: 44, U: 132, D: 108, P: 10, C: 9, Y: 62, E: 22 };
+  H.kept = (c, within) => { const o = [], W = SIM.data.world.obst; for (const k in KEPT) { const L = W[k] || []; for (let n = 0; n < L.length; n += 3) if (Math.abs(L[n] - c[0]) < within && Math.abs(L[n + 1] - c[1]) < within) o.push([L[n], L[n + 1], 1, 0, KEPT[k], KEPT[k]]); } return o; };
   H.busy = () => making > 0 || !!(lane && lane.busy.size);
   async function take(k, i, j, c, box, r) {
     const q = { k, i, j, x: c[0], y: c[1], st: 'busy', up: 0, tone: 0 }; tiles.set(k, q);
     try {
       const text = await r.text(), W = SIM.data.world, near = (x, y) => Math.abs(x - c[0]) < 900 && Math.abs(y - c[1]) < 900, tall = [], B = W.obst.B || []; if (SIM.streets && SIM.streets.settled) await SIM.streets.settled(c[0], c[1], 5e3);
       for (let n = 0; n < B.length; n += 3) if (near(B[n], B[n + 1])) tall.push([B[n], B[n + 1], B[n + 2] * FT]); if (SIM.streets && SIM.streets.tall) for (const t of SIM.streets.tall) if (near(t[0], t[1])) tall.push(t);
-      const skip = SIM.ramps.sites.filter((s) => near(s.x, s.y)).map((s) => { const m = s.at(0, -17); return [m[0], m[1], s.e[0], s.e[1], s.L / 2 + 14, 54]; });
+      const skip = SIM.ramps.sites.filter((s) => near(s.x, s.y)).map((s) => { const m = s.at(0, -17); return [m[0], m[1], s.e[0], s.e[1], s.L / 2 + 14, 54]; }).concat(H.kept(c, 1100));
       making++; let g; try { g = await U.work('squareText', [text, { proj: H.proj(), x: c[0], y: c[1], box, st: SIM.here.key, tall, skip }]); } finally { making--; } if (tiles.get(k) !== q || SIM.sim.lost) return;
       Object.assign(q, { st: 'ok', n: g.n, nv: g.nv, info: g.info, rects: g.rects, adr: g.adr, count: g.all, homes: g.homes, inst: new Uint8Array(g.inst) }); H.n += g.all; upload(q, g);
-    } catch (e) { q.st = 'bad'; q.again = performance.now() + 60e3; console.warn('buildings', k, e); }
+    } catch (e) { if (e.name === 'AbortError') { tiles.delete(k); return; } q.st = 'bad'; q.again = performance.now() + 60e3; console.warn('buildings', k, e); }
   }
 
   /* ---------------- on the graphics card ---------------- */

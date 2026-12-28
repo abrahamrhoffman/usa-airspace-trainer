@@ -41,7 +41,7 @@ SIM.travel.sheet = (body) => {
       const r = c.getBoundingClientRect(), mx = (e.clientX - r.left) * w / r.width, my = (e.clientY - r.top) * h / r.height; let best = null; for (const q of marks) { const d = Math.hypot(q.a - mx, q.b - my); if (d < 17 && (!best || d < best.d)) best = { d, q: q.q }; }
       if (best) { Tv.go(best.q); return; } const gx = cx + (mx - w / 2) / s, gy = cy - (my - h / 2) / s; if (SIM.data.inBounds(gx, gy)) Tv.go({ x: gx, y: gy, psi: sim.ac.psi, altFt: U.startAlt(gx, gy), tip: 'Level at ' + fmtInt(U.startAlt(gx, gy)) + ' ft. ' + SIM.travel.near(gx, gy) });
     });
-    const grid = el('div', 'cards'); for (const q of Tv.places) { const b = el('button', 'card'); b.appendChild(q.pic); b.appendChild(el('span', 'ct', '<b>' + esc(q.n) + '</b><small>' + esc(q.d) + '</small>')); b.addEventListener('click', () => Tv.go(q)); grid.appendChild(b); } p.appendChild(grid);
+    SIM.finder.box(p); p.appendChild(el('h3', '', 'Places')); const grid = el('div', 'cards'); for (const q of Tv.places) { const b = el('button', 'card'); b.appendChild(q.pic); b.appendChild(el('span', 'ct', '<b>' + esc(q.n) + '</b><small>' + esc(q.d) + '</small>')); b.addEventListener('click', () => Tv.go(q)); grid.appendChild(b); } p.appendChild(grid);
   }
 
   function airspace(p) {

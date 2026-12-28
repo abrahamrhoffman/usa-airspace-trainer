@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Live map check</title>
+<style>body{margin:12px;font:13px/1.45 system-ui,sans-serif;color:#14213a;background:#f7f4ea}pre{white-space:pre-wrap;margin:0 0 10px}canvas{max-width:100%;border:1px solid #14213a}</style>
+</head>
+<body>
+<pre id="say">Asking the map services…
+</pre>
+<canvas id="c" width="1000" height="1000"></canvas>
+<script>const SIM = {};</script>
+<script src="../src/js/0637-outline.js"></script>
+<script src="live-check.js"></script>
+<script>
+const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? +q.get(k) : d), say = document.getElementById('say'); say.textContent = '';
+liveCheck({ lon: num('lon', -83.7449), lat: num('lat', 42.2682), st: q.get('st') === 'az' ? 'az' : 'mi', span: num('span', 220), sharp: q.get('sharp') !== '0', high: q.has('high'), canvas: document.getElementById('c'), say: (t) => { say.textContent += t + '\n'; } });
+</script>
+<p>Yellow and blue: the blocks a house is built from. Orange: larger and odd-shaped buildings. Green rings: trees. White dots: street lamps. Pink: house numbers.<br>
+© OpenStreetMap contributors, OpenMapTiles, OpenFreeMap; USGS; USDA NAIP by way of Microsoft Planetary Computer; USA Structures by FEMA and ORNL (CC BY 4.0).</p>
+</body>
+</html>

@@ -35,13 +35,14 @@ SIM.pilot = (() => {
     k.brk = 0;
 
     /* ---- roll */
-    if (x) { ac.selHdg = null; ac.track = null; }
-    const free = !easy && ac.selHdg === null && !ac.track;
+    if (x) { ac.selHdg = null; ac.track = null; } if (x || y || ac.selHdg !== null) ac.ring = null;
+    const free = !easy && ac.selHdg === null && !ac.track && !ac.ring;
     if (free) { if (!x) k.ia = clamp(k.ia - s.p * 0.22 * dt, -0.25, 0.25); out.ail = clamp(x * (0.35 + 0.65 * Math.abs(x)) * clamp(1.25 - s.kias / 400, 0.6, 1) + k.ia, -1, 1); }   // hands off, the roll trim takes out what the engine's torque puts in
     else {
       let pc = 0;
       if (x) pc = x * 42 * d;
       else if (ac.track) { const r = ac.track, off = (ac.x - r.x) * Math.cos(r.psi) - (ac.y - r.y) * Math.sin(r.psi), want = r.psi - clamp(off * 0.0030, -0.45, 0.45), have = Math.atan2(ac.gvx, ac.gvy); pc = clamp(Math.atan(wrap180((want - have) * R2D) * d * 0.55 / W), -22 * d, 22 * d); }
+      else if (ac.ring) { const r = ac.ring, dx = ac.x - r.x, dy = ac.y - r.y, d0 = Math.hypot(dx, dy) || 1, gs = Math.max(ac.gs, 25), want = Math.atan2(-dy, dx) - clamp((d0 - r.r) * 0.0040, -0.9, 0.9), have = Math.atan2(ac.gvx, ac.gvy); pc = clamp(-Math.atan(gs * gs / (G0 * r.r)) * clamp(2 - d0 / r.r, 0, 1) + wrap180((want - have) * R2D) * d * 0.9, -34 * d, 20 * d); }   // a turn around a point, to the left, allowing for the wind
       else if (ac.selHdg !== null) pc = clamp(wrap180(ac.selHdg - ac.hdgMag) * 1.5, -25, 25) * d;
       if (agl < 9) pc = clamp(pc, -6 * d, 6 * d);
       roll(clamp((pc - s.phi) * 2.4, -42 * d, 42 * d));

@@ -87,17 +87,17 @@ void main(){
     SIM.gl.bind(3, C.cover(), u.uCov); gl.uniform4f(u.uCi, S.far ? 0 : C.now.high, C.drift[0] / 9e5, C.drift[1] / 9e5, SIM.sky.night); gl.uniform1f(u.uZS, S.zs); gl.uniform1f(u.uEyeZ, S.eye[2]);
     { const K = SIM.sky, m = K.moon, v = Math.max(0, 1 - K.over * 1.1); gl.uniform4f(u.uMoon, m.dir[0], m.dir[1], m.dir[2], photo && m.el > -0.01 ? lerp(0.030, 0.0042, K.night) * v : 0); gl.uniform3fv(u.uSunS, K.sunEl > -0.02 ? K.E0.map((q) => q * (K.sunEl > -0.105 ? K.thru : 0)) : [0, 0, 0]); } SIM.gl.fullTri();
     C.stars(S);
-    SIM.terrain.draw(S); SIM.ships.draw(S); SIM.town.draw(S); SIM.homes.draw(S); SIM.groves.draw(S); SIM.field.draw(S); SIM.ramps.draw(S); if (mode !== 'overview') SIM.airplane.groundShadow(S, ac);
+    SIM.terrain.draw(S); SIM.ships.draw(S); SIM.town.draw(S); SIM.homes.draw(S); SIM.groves.draw(S); SIM.streets.draw(S); SIM.field.draw(S); SIM.ramps.draw(S); if (mode !== 'overview') SIM.airplane.groundShadow(S, ac);
     C.compose(S); if (mode === 'cockpit') SIM.precip.draw(S, dt || 0.016);
     // base-map lines: all of them on the chart, only state borders over the imagery
-    if (mode !== 'walk') { SIM.lines.begin(S);
+    if (mode !== 'walk' && !SIM.finder.near) { SIM.lines.begin(S);
     if (!photo) {
       if (Sc.show.water) SIM.lines.draw(batches.rivers, { col: [0.22, 0.50, 0.82], a: 0.85, w: 1.5, bias: 0.004, far: 260000 });
       if (Sc.show.roads) { SIM.lines.draw(batches.roads1, { col: [0.42, 0.36, 0.36], a: 0.55, w: 1.0, bias: 0.004, far: 110000 }); SIM.lines.draw(batches.roads0, { col: [0.36, 0.28, 0.30], a: 0.9, w: 1.8, bias: 0.004, far: 320000 }); }
       if (Sc.show.borders) { SIM.lines.draw(batches.borders1, { col: [0.30, 0.32, 0.38], a: 0.7, w: 1.3, dash: [9000, 0.72], bias: 0.004 }); SIM.lines.draw(batches.borders0, { col: [0.22, 0.24, 0.30], a: 0.85, w: 1.8, dash: [9000, 0.85], bias: 0.004 }); }
     } else if (Sc.show.borders && S.far) SIM.lines.draw(batches.borders1, { col: [1, 1, 1], a: 0.55, w: 1.2, dash: [9000, 0.72], bias: 0.004 }), SIM.lines.draw(batches.borders0, { col: [1, 1, 1], a: 0.7, w: 1.6, dash: [9000, 0.85], bias: 0.004 });
     SIM.lines.end();
-    SIM.airspace.draw(S); }                 // on foot the sky is left clear
+    SIM.airspace.draw(S); }                 // on foot, and close to a house, the sky is left clear
     if (ac) SIM.airplane.draw(S, ac, mode, dt || 0.016);
     if (mode !== 'cockpit') SIM.precip.draw(S, dt || 0.016);
     gl.bindVertexArray(null);

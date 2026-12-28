@@ -104,11 +104,12 @@ SIM.ground = (() => {
   };
   Gd.reset = (parked) => { if (Gd.on) Gd.in(true); Gd.auto = null; Gd.landed = !!parked; still = parked ? 5 : 0; starting = 0; card = ''; };
   function show() {
-    const s = SIM.sim, ac = s.ac, box = $('gnd'); if (!ac || !SIM.flight.real()) { box.hidden = true; return; } let key = '', ttl = '', txt = '', B = []; const f = Gd.site(), far = f ? null : SIM.ramps.nearest(ac.x, ac.y, 4200), here = f && Math.hypot(ac.x - f.x, ac.y - f.y) < 75, feet = (d) => (d > 1600 ? (d / 1852).toFixed(1) + ' miles' : fmtInt(Math.round(d / FT / 50) * 50) + ' ft');
+    const s = SIM.sim, ac = s.ac, box = $('gnd'); if (!ac || !SIM.flight.real()) { box.hidden = true; return; } let key = '', ttl = '', txt = '', B = [], ask = null; const f = Gd.site(), far = f ? null : SIM.ramps.nearest(ac.x, ac.y, 4200), here = f && Math.hypot(ac.x - f.x, ac.y - f.y) < 75, feet = (d) => (d > 1600 ? (d / 1852).toFixed(1) + ' miles' : fmtInt(Math.round(d / FT / 50) * 50) + ' ft');
     if (Gd.on) {
       if (pt >= 0) { const q = POINTS[pt]; key = 'p' + pt + Math.round(ac.fuel); ttl = q.n; txt = q.t(ac); } else if (w.near && f) { key = 'door'; ttl = f.names[0]; txt = f.ap.id + ' ' + f.ap.n + '.'; } else { key = 'walk' + (f ? f.id : ''); ttl = 'Look around'; txt = 'Push the stick to walk, drag to look. The rings mark what a pilot checks before a flight.'; }
       if (w.near && f && pt < 0) B.push(['Go inside', () => SIM.ui.openSheet('fbo'), 1]); else { if (pt >= 0) B.push(['\u2039', () => Gd.goTo(pt - 1), 0, 'Previous part']); B.push([pt >= 0 ? 'Next' : 'Start the walk-around', () => Gd.goTo(pt + 1), 1]); if (f) B.push([f.self ? 'Fuel' : 'FBO', Gd.toDoor]); } B.push(['Get in', () => Gd.in()]);
     } else if (Gd.auto) { key = 'auto' + Gd.auto.name; ttl = 'Taxiing to ' + Gd.auto.name; txt = 'Move the stick or the power to take over.'; B = [['Stop', () => { Gd.auto = null; s.ctl.thr = 0; s.ctl.brake = 0; ac.taxi = false; SIM.ui.drawThrottle(); show(); }]]; }
+    else if ((ask = SIM.finder.card(ac))) { key = ask.key; ttl = ask.ttl; txt = ask.txt; B = ask.B; }
     else if (!ac.onGround || !Gd.landed || s.view === 'overview' || SIM.travel.g || SIM.start.on) key = '';
     else if (ac.off) { key = 'off' + (f ? f.id : ''); ttl = here ? 'Parked at ' + f.names[0] : 'Engine off'; txt = here ? f.ap.id + ' ' + f.ap.n : ''; B = [['Get out', Gd.out, 1], ['Start engine', Gd.start]]; }
     else if (starting) { key = 'start'; ttl = 'Starting\u2026'; }
