@@ -15,7 +15,7 @@ SIM.sim = (() => {
   sim.put = (o) => {
     const psi = o.psi !== undefined ? o.psi * R2D : (o.hdgTrue || 0) - SIM.proj.conv(o.x, o.y);
     if (o.clear) SIM.aware.clear(o.clear);
-    sim.ctl.thr = Fl.place(sim.ac, { x: o.x, y: o.y, altFt: o.altFt, hdg: psi, kias: o.kias, ground: o.ground, descend: o.descend, climbTo: o.climbTo }); sim.ac._ph = 0; sim.rush = 0;
+    sim.ctl.thr = Fl.place(sim.ac, { x: o.x, y: o.y, altFt: o.altFt, hdg: psi, kias: o.kias, ground: o.ground, descend: o.descend, climbTo: o.climbTo, stopped: o.stopped }); SIM.ground.reset(o.stopped); sim.ac._ph = 0; sim.rush = 0;
     sim.camPsi = sim.ac.psi; sim.camZ = 0; sim.look.az = 0; sim.look.el = 0; sim.paused = false; sim.last = Object.assign({}, o);
     SIM.ui.drawThrottle(); SIM.ui.syncAircraft(); SIM.ui.setRate(1); $('bPause').textContent = 'Pause'; $('bPause').classList.remove('on');
     SIM.aware.update(sim.ac, sim.varAt(sim.ac.x, sim.ac.y));
@@ -23,7 +23,7 @@ SIM.sim = (() => {
   sim.jump = (o) => { SIM.travel.stop(true); SIM.travel.cut(); sim.put(o); sim.setView(o.view || 'chase', true); };
   sim.rejump = () => { if (sim.last) SIM.travel.go(sim.last); };
   const longest = (a) => a.rw.reduce((p, q) => (q.len > p.len ? q : p), a.rw[0]);
-  sim.HOW = { air: 'just after takeoff', rwy: 'on the runway', final: 'three miles out on final' };
+  sim.HOW = { air: 'just after takeoff', rwy: 'on the runway', final: 'three miles out on final', ramp: 'parked at the FBO' };
   /* A start at an airport. how: air (just past the far end of the runway, climbing on the runway heading), rwy (lined up, engine idle)
      or final (on the glidepath, about three miles out). Without a runway, the longest one is used. */
   sim.startAt = (id, rw, how, nm) => {
@@ -34,6 +34,7 @@ SIM.sim = (() => {
       let d = (nm || 3) * NM; while (d > 1500 && !D.inBounds(...at(t0 - d))) d -= 250; const ga = (r.ga && r.ga[k]) || 3, g = D.ground(...at(t0 + 311)) + 0.1, [x, y] = at(t0 - d);   // the path from the pilot's eye to the PAPI, 311 m past the threshold
       return { x, y, psi, altFt: (g + (d + 311) * Math.tan(ga * D2R)) / FT, kias: 95, descend: ga, clear, pick, tip: a.id + ' runway ' + name + ' is ' + Math.max(1, Math.round(d / NM)) + (d < 1.5 * NM ? ' mile' : ' miles') + ' ahead. Two white and two red lights beside it mean you are on the glidepath.' };
     }
+    if (how === 'ramp') { const s = SIM.ramps.of(id); if (s) return { x: s.spot.x, y: s.spot.y, psi: s.spot.psi, ground: true, stopped: true, altFt: 0, clear, pick, tip: s.names[0] + ', ' + a.id + ' ' + a.n + '. Start the engine, or get out and look around first.' }; }
     if (how === 'rwy') { const [x, y] = at(45); return { x, y, psi, ground: true, altFt: 0, clear, pick, tip: a.id + ' runway ' + name + (clear ? ', cleared for takeoff' : '') + '. Push the power up, then pull at ' + (sim.ac.type.vr - 5) + ' knots.' }; }
     const past = L + 0.3 * NM, [x, y] = at(past); let top = 0, to = 0; for (let d = 0; d < 7 * NM; d += 400) top = Math.max(top, D.ground(...at(past + d)) / FT);
     to = Math.ceil(Math.max(a.el + 1500, Math.min(top + 1000, a.el + 6000)) / 500) * 500; const alt = Math.max(a.el + 450, D.ground(x, y) / FT + 350);
@@ -51,7 +52,7 @@ SIM.sim = (() => {
   sim.begin = (p, cut) => {
     if (p.flight) { const f = SIM.here.flights.find((q) => q.t === p.flight); if (cut && f.overview) sim.put(sim.startAt(SIM.here.first.at, SIM.here.first.rw, 'air')); sim.runScenario(f, cut); return; }
     const o = p.place ? SIM.travel.places.find((q) => q.n === p.place) : sim.startAt(p.at, p.rw, p.how);
-    if (cut) { sim.jump(o); SIM.ui.tip(o.tip || o.n + '. ' + o.d + '.', 9000); } else SIM.travel.go(o);
+    if (cut) { sim.jump(o); if (o.stopped) SIM.ui.hideTip(); else SIM.ui.tip(o.tip || o.n + '. ' + o.d + '.', 9000); } else SIM.travel.go(o);
   };
   /* cut: change scene at once instead of gliding there. */
   sim.runScenario = (sc, cut) => {
@@ -103,7 +104,7 @@ SIM.sim = (() => {
     eye[2] = Math.max(eye[2], SIM.data.ground(eye[0], eye[1]) * sim.zsFlight + 1.8); const lead = 14 * Math.max(0, 1 - Math.abs(la || 0) / 50); return { eye, tgt: [x + Math.sin(psi) * lead, y + Math.cos(psi) * lead, zd + 2.1] };
   };
   function camera(dt) {
-    const Sc = SIM.scene, S = Sc.S, ac = sim.ac, D = SIM.data, aspect = S.viewport[0] / S.viewport[1], tv = SIM.travel.camera(Math.max(dt, Math.min(sim.gap || 0, 0.5))); if (tv !== null) return tv;   // a glide keeps to the clock even when frames are slow
+    if (sim.view === 'walk') return SIM.ground.camera(); const Sc = SIM.scene, S = Sc.S, ac = sim.ac, D = SIM.data, aspect = S.viewport[0] / S.viewport[1], tv = SIM.travel.camera(Math.max(dt, Math.min(sim.gap || 0, 0.5))); if (tv !== null) return tv;   // a glide keeps to the clock even when frames are slow
     if (!sim.look.held && sim.time > sim.look.t) { const k = Math.exp(-dt * 3.5); sim.look.az *= k; sim.look.el *= k; }
     if (sim.view === 'overview') { const o = sim.orbit; SIM.travel.look({ x: o.tx, y: o.ty, z: o.lift ? o.lift : D.ground(o.tx, o.ty), dist: o.dist, az: o.az, el: o.el, zs: sim.zsOverview }); return Math.max(1, o.dist / 55e3); }
     S.zs = sim.zsFlight; S.far = false; S.clear = lerp(lerp(0.58, 0.36, sstep(600, 3200, ac.z - D.ground(ac.x, ac.y))), 1, SIM.wx.thick || 0); S.vis = 175e3; S.det = 16e3; ac.drawScale = 1;
@@ -142,7 +143,7 @@ SIM.sim = (() => {
       ac.V = (ac.type.key === 'SR22T' ? 150 : 125) * KT / Math.sqrt(isaRho(ac.z) / 1.225); sim.ctl.thr = Fl.levelThrottle(ac, ac.V); ac.thr = sim.ctl.thr; SIM.ui.drawThrottle();
       SIM.ui.tip(({ hard: 'Too hard: ' + fmtInt(ev.sink) + ' ft/min at touchdown.', water: 'That was water.', scrape: 'Something other than the wheels touched the ground.' }[ev.why] || 'Terrain contact.') + ' You are back at 1,500 ft above the ground on the same heading.');
     } else if (ev.k === 'touchdown') {
-      const r = nearestRunway(ac); sim.ctl.thr = 0; SIM.ui.drawThrottle();
+      const r = nearestRunway(ac); sim.ctl.thr = 0; SIM.ui.drawThrottle(); SIM.ground.landed = true;
       SIM.ui.tip(r ? 'Down at ' + r.a.id + ' runway ' + r.name + ', ' + fmtInt(ev.sink) + ' ft/min at touchdown. ' + (ev.sink < 120 ? 'Smooth. ' : '') + 'Add power to go again.' : 'Off-airport landing, ' + fmtInt(ev.sink) + ' ft/min at touchdown.');
     } else if (ev.k === 'edge') {
       ac.psi = (ac.psi + Math.PI) % (2 * Math.PI); ac.selHdg = null; ac.x += Math.sin(ac.psi) * 1500; ac.y += Math.cos(ac.psi) * 1500; sim.camPsi = ac.psi;
@@ -165,8 +166,9 @@ SIM.sim = (() => {
   sim.frame = (dtReal, now) => {
     const ac = sim.ac, U = SIM.ui, Tv = SIM.travel, busy = Tv.step(dtReal);
     if (busy) { sim.time += Tv.dash || Tv.exp ? 0 : dtReal; U.readStick(dtReal); if ((Tv.dash || Tv.exp) && U.stick.active) { Tv.stop(true); ac.holdAlt = ac.z; sim.rush = 0; } }
+    else if (SIM.ground.on) { sim.time += dtReal; SIM.ground.step(dtReal, U.readStick(dtReal)); }
     else if (!sim.paused && sim.view !== 'overview') {
-      const st = U.readStick(dtReal), was = sim.ctl.thr; sim.ctl.x = st.x; sim.ctl.y = st.y;
+      const st = U.readStick(dtReal), was = sim.ctl.thr; sim.ctl.x = st.x; sim.ctl.y = st.y; if (SIM.ground.auto) SIM.ground.drive(dtReal * sim.warp, st);
       const dt = dtReal * sim.warp, n = Math.max(1, Math.ceil(dt / 0.03));
       for (let i = 0; i < n; i++) { Fl.step(ac, sim.ctl, dt / n, sim.magVar); if (ac.event) break; }
       sim.time += dt; if (Math.abs(sim.ctl.thr - was) > 0.002) U.drawThrottle(); events();
@@ -177,9 +179,9 @@ SIM.sim = (() => {
     const rangeK = camera(dtReal);
     SIM.scene.draw(ac, Tv.g || sim.view === 'overview' ? 'overview' : sim.view, dtReal);
     const ov = $('ov').getContext('2d'); ov.setTransform(U.odpr, 0, 0, U.odpr, 0, 0);
-    SIM.hud.gliding = !!Tv.g; SIM.hud.drawLabels(ov, U.w, U.h, U.odpr, ac, rangeK);
+    SIM.hud.gliding = !!Tv.g; if (SIM.ground.on) { ov.clearRect(0, 0, U.w, U.h); SIM.ground.draw(ov, U.w, U.h); } else SIM.hud.drawLabels(ov, U.w, U.h, U.odpr, ac, rangeK);
     if (now - tAware > 240) { tAware = now; SIM.aware.update(ac, sim.magVar); slow(); if (sim.view !== 'overview') { const [px, pw, ph] = U.ctx2('pf'); SIM.hud.drawProfile(px, pw, ph, ac, SIM.aware.now); } }
-    if (now - tText > 95) { tText = now; U.updateText(); }
+    if (now - tText > 95) { SIM.ground.tick(Math.min((now - tText) / 1000, 0.5) * (sim.paused ? 0 : 1)); tText = now; U.updateText(); }
     if (now - tLoad > 500) { tLoad = now; sim.clock(); SIM.wx.tick(); const S = SIM.scene.S; L.tick(S.far ? S.target[0] : ac.x, S.far ? S.target[1] : ac.y); }
     if (now - tMap > 160) {
       tMap = now; const [mx, mw, mh] = U.ctx2('mm'), far = sim.view === 'overview' || Tv.g, p = Tv.g ? Tv.g.now : null;
@@ -270,7 +272,7 @@ SIM.sim = (() => {
       await msg('Preflight', 0.65);
       if (document.fonts && document.fonts.load) { try { await Promise.all([document.fonts.load('700 12px "B612"'), document.fonts.load('400 12px "B612"'), document.fonts.load('700 12px "B612 Mono"')]); } catch (e) { /* fall back to system fonts */ } }
       await Promise.race([sky, new Promise((r) => setTimeout(r, 3500))]);
-      SIM.scene.init(); SIM.field.init(); SIM.ships.init(); SIM.airplane.init(); SIM.clouds.init(); SIM.hud.buildMapImage();
+      SIM.scene.init(); SIM.field.init(); SIM.ramps.init(); SIM.ships.init(); SIM.airplane.init(); SIM.clouds.init(); SIM.hud.buildMapImage();
       SIM.ui.init(); SIM.ui.fit();
       await msg('Laying out the streets', 0.85); await SIM.detail.build(S);
       if (back) { sim.jump({ x: back.x, y: back.y, psi: back.psi, altFt: back.alt, ground: back.ground }); if (back.hour) SIM.ui.setHour(back.hour); } else sim.begin(want, true);
@@ -281,7 +283,7 @@ SIM.sim = (() => {
       if (SIM.gl.caps.small) level(1);
       clearInterval(tick); D.forget(need); SIM.ready = true; St.close(); try { if (location.hash) history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* a frame may not allow it */ }   // a reload shows the start screen again
       lastT = performance.now(); requestAnimationFrame(loop);
-      if (intro) { const first = sim.last; await new Promise((r) => setTimeout(r, 350)); if (sim.view === 'overview' && !SIM.travel.g && !SIM.travel.stops) { SIM.travel.stop(false, 'chase'); SIM.travel.g.T = 4.6; } for (let i = 0; i < 80 && SIM.travel.g; i++) await new Promise((r) => setTimeout(r, 120)); if (sim.last === first && !SIM.travel.stops && !SIM.ui.sheet && !St.on) SIM.ui.tip(tip, 9000); }
+      if (intro) { const first = sim.last; await new Promise((r) => setTimeout(r, 350)); if (sim.view === 'overview' && !SIM.travel.g && !SIM.travel.stops) { SIM.travel.stop(false, 'chase'); SIM.travel.g.T = 4.6; } for (let i = 0; i < 80 && SIM.travel.g; i++) await new Promise((r) => setTimeout(r, 120)); if (sim.last === first && !SIM.travel.stops && !SIM.ui.sheet && !St.on && !sim.ac.off) SIM.ui.tip(tip, 9000); }
       // the rest arrives while you fly
       L.ready = true; if (D.has('places.webp')) { try { SIM.travel.cards(await D.bitmap(await D.file('places.webp'))); } catch (e) { /* the cards keep their satellite pictures */ } }
       SIM.complete = true; setTimeout(L.idle, 6000);

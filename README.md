@@ -15,7 +15,7 @@ Made for phones and laptops; needs WebGL2.
 
 ## Choosing a start
 
-The page opens on two outlines, Michigan and Arizona. Press **Fly** to start just after takeoff from Ann Arbor (KARB) runway 24, or pick a state and then any airport, city or landmark in it, by map, picture or search. At an airport, choose the runway and whether to start after takeoff, on the runway, or three miles out on final. While flying, **Travel → New start** brings the map back.
+The page opens on two outlines, Michigan and Arizona. Press **Fly** to start just after takeoff from Ann Arbor (KARB) runway 24, or pick a state and then any airport, city or landmark in it, by map, picture or search. At an airport, choose the runway and whether to start parked at the FBO, on the runway, after takeoff, or three miles out on final. It shows the latest weather there and the runway the wind favors. While flying, **Travel → New start** brings the map back.
 
 A link can go straight to a start:
 
@@ -23,6 +23,7 @@ A link can go straight to a start:
 |---|---|
 | `#karb-24` | after takeoff |
 | `#kdvt-07r-rwy` | on the runway |
+| `#ktvc-28-ramp` | parked at the FBO, engine off |
 | `#kphx-25l-final` | on final |
 | `#mackinac-bridge` | at a place |
 
@@ -33,6 +34,7 @@ A link can go straight to a start:
 - **1× ▸▸**: how fast time runs. Each press goes to 2×, 4×, 8×, then skips ahead to half a mile before the next airspace change and returns to 1×.
 - **Sky**: the page opens on the real time and the real weather at your airport. Pick another hour, month or sky at any time.
 - **Yoke**: *Easy* asks the airplane for a climb and a bank; *Real* gives you the controls themselves, with trim and stalls.
+- **On the ground**: after landing, let it taxi to the FBO, shut down, get out, walk around the airplane and fill the tanks.
 - **Satellite / Chart** and **Layers** change the ground and what is drawn.
 
 The Guide inside the page has the chart key, VFR rules, keyboard shortcuts, and a list of what is real and what is filled in for each state.
@@ -41,6 +43,7 @@ The Guide inside the page has the chart key, VFR rules, keyboard shortcuts, and 
 
 - **Flight**: both airplanes fly on [JSBSim](https://github.com/JSBSim-Team/jsbsim), built from the published handbook figures and checked against 36 of them. See [docs/FLIGHT_MODEL.md](docs/FLIGHT_MODEL.md).
 - **Weather**: the nearest airport's latest report, with winds aloft, cloud layers, visibility, rain, snow, and snow on the ground. It comes from the National Weather Service and Open-Meteo, asked for by your browser.
+- **Airports**: 159 FBOs by name, each on a real ramp of its field. The buildings themselves are stock.
 - **Night**: sun, moon and stars stand where they really are.
 
 What comes next is in [docs/PLAN.md](docs/PLAN.md).

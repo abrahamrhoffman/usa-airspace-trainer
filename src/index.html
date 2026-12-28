@@ -140,6 +140,12 @@ body.overview #bZs{display:none}
 body.overview #ovBar{display:flex}
 /* in the cockpit the panel's own displays take the place of the profile strip */
 body.cockpit #prof{visibility:hidden}
+#gnd{position:absolute;z-index:2;left:calc(6px + var(--sl));right:calc(6px + var(--sr));bottom:calc(152px + var(--sb));max-width:540px;box-sizing:border-box;padding:9px 12px 11px}#gnd[hidden]{display:none}
+#gnd h2{margin:0;font-size:15px}#gnd p{margin:3px 0 0;font-size:12.5px;line-height:1.4;color:#33425c}#gnd .r{display:flex;gap:7px;margin-top:9px}
+#gnd button,#sheet .fbo button{height:40px;padding:0 14px;border-radius:6px;border:1px solid var(--ink);background:#fff;color:var(--ink);font-size:13.5px;font-weight:700;white-space:nowrap}#gnd button.pri,#sheet .fbo button.pri{background:var(--blue);border-color:var(--blue);color:#fff}#gnd button:active{filter:brightness(1.12)}#sheet .fbo button:disabled{opacity:.55}
+#sheet .fbo ul{margin:0;padding-left:18px;line-height:1.5}#sheet .fbo code{display:block;margin:7px 0;padding:6px 8px;border-radius:4px;background:rgba(20,33,58,.07);font:11.5px/1.45 "B612 Mono",ui-monospace,monospace;overflow-wrap:anywhere}#sheet .fbo>button:last-child{margin-top:16px}
+body.gnd #prof{visibility:hidden}body.walk #left,body.walk #pfd,body.walk #prof,body.walk #thr,body.walk #mid,body.walk #mini,body.walk #bZs,body.walk #bLook{visibility:hidden}body.walk #side{top:calc(6px + var(--st))}
+#fade{position:absolute;inset:0;z-index:3;background:#05080f;opacity:0;pointer-events:none;transition:opacity .22s}#fade.on{opacity:1}
 /* ---- clean view: only the instruments and the controls ---- */
 body.clean #left,body.clean #mini,body.clean #side,body.clean #prof,body.clean #tip{visibility:hidden}
 /* ---- touring: one stop card, the rest of the screen is the view ---- */
@@ -272,12 +278,13 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--ink);border-bo
 .pc.on{outline:3px solid var(--blue);outline-offset:-1px}
 #sPick{display:grid;gap:8px}#sName{display:block;font-size:17px;line-height:1.2}#sInfo{display:block;font-size:13px;color:#2b3a55}
 #sRw{overflow-x:auto;scrollbar-width:none;touch-action:pan-x}#sRw::-webkit-scrollbar{display:none}#sRw[hidden],#sHow[hidden]{display:none}#sRw button{font-family:var(--mono);font-size:15px;min-width:52px}
-#sHow button{flex:1 1 0;padding:0 6px;font-size:13px}
+#sHow button{flex:1 1 auto;padding:0 5px;font-size:12.5px}#sWx{margin:0;font-size:12.5px;line-height:1.35;color:#2b3a55}#sWx:empty{display:none}#sWx i{font-style:normal;font-weight:700;font-size:11px;color:#fff;background:#1c7a3c;border-radius:8px;padding:1px 7px;margin-right:4px}#sWx i[data-c="MVFR"]{background:#1f5fd0}#sWx i[data-c="IFR"]{background:#c02626}#sWx i[data-c="LIFR"]{background:#9b2fae}
 #sFly{position:relative;display:grid;align-content:center;width:100%;min-height:58px;border:1px solid var(--blue);border-radius:6px;background:var(--blue);color:#fff;overflow:hidden;padding:6px 14px;text-align:center}
 #sFly>*{position:relative}#sFlyT{font-size:18px;font-weight:700;line-height:1.2}#sGoing{font-size:12.5px;line-height:1.25;opacity:.95}#sFill{position:absolute;left:0;top:0;bottom:0;width:0;background:#4577df;transition:width .25s}
 #sFly:active{filter:brightness(1.12)}#sNote{margin:6px 0 0;font-size:12px;color:#44536e;text-align:center}
 #start.busy #sStates,#start.busy #sUp,#start.busy #sFind,#start.busy #sPlaces,#start.busy #sPick,#start.busy #sReg{opacity:.45;pointer-events:none}#start.busy #sFly{cursor:default}#start.err #sNote{color:var(--red);font-size:13px}
-@media (max-width:350px){#ctl{grid-template-columns:112px minmax(0,1fr) 50px;gap:6px}#stick{width:112px;height:112px;align-self:end}}   /* the narrowest phones: a smaller stick leaves room for the buttons */
+@media (max-width:350px){#sHow button{font-size:11px;padding:0 3px}#ctl{grid-template-columns:112px minmax(0,1fr) 50px;gap:6px}#stick{width:112px;height:112px;align-self:end}}   /* the narrowest phones: a smaller stick leaves room for the buttons */
+@media (max-aspect-ratio:1/1){body.gnd #tip{bottom:auto;top:calc(300px + var(--st))}body.walk #tip{top:calc(120px + var(--st))}}
 @media (max-aspect-ratio:1/1) and (max-height:770px){#tip{bottom:calc(158px + var(--sb));background:rgba(9,15,27,.93)}}
 @media (max-aspect-ratio:1/1) and (max-height:620px){#sHead p{display:none}.pc{height:58px}#start{gap:7px}}
 
@@ -297,6 +304,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--ink);border-bo
   #thr{grid-column:4}
   #prof{left:calc(160px + var(--sl));right:calc(272px + var(--sr));bottom:calc(6px + var(--sb));height:min(112px,26vh)}
   #tip{top:calc(76px + var(--st));bottom:auto;max-width:min(470px,42vw)}
+  #gnd{left:calc(160px + var(--sl));right:calc(272px + var(--sr));bottom:calc(6px + var(--sb))}body.walk #gnd{right:calc(6px + var(--sr))}
   #ovBar{left:calc(6px + var(--sl));transform:none;bottom:calc(6px + var(--sb))}
   #sheet{left:auto;top:0;width:min(430px,48vw);max-height:none;border-radius:0;border-width:0 0 0 1px}
 }
@@ -365,6 +373,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--ink);border-bo
   </div>
   <section id="sunPop" class="paper" aria-label="Weather and time of day" hidden><h2>Weather <span id="wxCat"></span></h2><div id="wxNow"></div><div id="cloudChips" class="chips"></div><h2>Time</h2><input id="sunS" type="range" min="0" max="23.9" step="0.1" value="9.5" aria-label="Local time"><div id="sunChips" class="chips"></div><h2>Date</h2><div id="dateChips" class="chips"></div><p id="sunNote"></p></section>
   <section id="prof" class="paper" aria-label="Terrain and airspace ahead"><canvas id="pf"></canvas><div class="ptitle">Ahead on this track</div></section>
+  <section id="gnd" class="paper" aria-live="polite" aria-label="On the ground" hidden></section><div id="fade"></div>
   <div id="tip" class="glass">Drag the stick to fly. Let go and the airplane holds its heading and altitude.</div>
   <div id="ovBar" class="paper">
     <button id="ovFly">Fly from here</button>
@@ -381,7 +390,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--ink);border-bo
   </section>
 
   <div id="ctl">
-    <div id="stick" role="application" aria-label="Control stick"><span class="hint t">DESCEND</span><div id="knob"></div><span class="hint b">CLIMB</span></div>
+    <div id="stick" role="application" aria-label="Control stick"><span class="hint t" id="hT">DESCEND</span><div id="knob"></div><span class="hint b" id="hB">CLIMB</span></div>
     <div id="mid">
       <div id="fc" role="group" aria-label="Flight controls"><button id="bAc" aria-label="Airplane"><i>Plane</i><b>SR22T</b></button><button id="bFlap" aria-label="Flaps"><i>Flaps</i><b>Up</b></button><button id="bBrk" aria-label="Brakes"><i>Brakes</i><b>Hold</b></button><button id="bYoke" aria-label="How the yoke works"><i>Yoke</i><b>Easy</b></button></div>
       <div id="btns">
@@ -404,7 +413,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--ink);border-bo
     <div id="sSide">
       <header id="sHead"><button id="sUp" aria-label="Back to the states">&#9666;</button><div><h1 id="sTitle">USA Airspace Trainer</h1><p id="sSub">Pick a state, or just press Fly.</p></div><button id="sBack" hidden>Back to the flight</button></header>
       <div id="sFind"><input id="sQ" type="search" placeholder="Airport, city or place" aria-label="Find an airport, city or place" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"><div id="sHits" hidden></div></div>
-      <div id="sPick" aria-live="polite"><div><b id="sName"></b><span id="sInfo"></span></div><div id="sRw" class="seg" role="radiogroup" aria-label="Runway"></div><div id="sHow" class="seg" role="radiogroup" aria-label="How to begin"></div></div>
+      <div id="sPick" aria-live="polite"><div><b id="sName"></b><span id="sInfo"></span></div><div id="sRw" class="seg" role="radiogroup" aria-label="Runway"></div><div id="sHow" class="seg" role="radiogroup" aria-label="How to begin"></div><p id="sWx"></p></div>
       <div id="sGo"><button id="sFly" type="button"><i id="sFill"></i><b id="sFlyT">Fly</b><span id="sGoing"></span></button><p id="sNote">A study aid, not for navigation. Imagery: EOX, NASA.</p></div>
       <div id="sPlaces" role="group" aria-label="Places to start from"></div>
     </div>

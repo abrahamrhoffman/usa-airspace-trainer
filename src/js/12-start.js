@@ -4,7 +4,7 @@
    It has two steps: the states as outlines, then the map of the one that was picked. Fly works from either.
    A start is { st, at, rw, how } at an airport, { st, place } or { st, flight }. The same thing in a link: #karb-24, #kdtw-21l-final. */
 SIM.start = (() => {
-  const St = { on: false }, X = SIM.index, KEYS = Object.keys(SIM.states), HOW = { air: 'After takeoff', rwy: 'On the runway', final: 'On final' };
+  const St = { on: false }, X = SIM.index, KEYS = Object.keys(SIM.states), HOW = { ramp: 'At the FBO', rwy: 'On the runway', air: 'After takeoff', final: 'On final' }, fbo = (st, id) => (SIM.fbo[st] || []).find((f) => f[0] === id);
   const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; return e; }, esc = (s) => String(s).replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
   const first = (st) => Object.assign({ st, how: 'air' }, SIM.states[st].first);
   let pick = first('mi'), busy = false, was = false, timer = 0;
@@ -29,7 +29,7 @@ SIM.start = (() => {
   /* ---------------- links ---------------- */
   St.link = (p) => (p.place ? slug(p.place) : p.flight ? slug(p.flight) : slug(p.at) + '-' + slug(p.rw) + (p.how === 'air' ? '' : '-' + p.how));
   St.fromLink = (h) => {
-    h = slug(decodeURIComponent(h || location.hash.slice(1))); if (!h) return null; const m = /^([a-z0-9]{3,4})(?:-(\d{1,2}[lcr]?))?(?:-(rwy|final|air))?$/.exec(h);
+    h = slug(decodeURIComponent(h || location.hash.slice(1))); if (!h) return null; const m = /^([a-z0-9]{3,4})(?:-(\d{1,2}[lcr]?))?(?:-(rwy|final|air|ramp))?$/.exec(h);
     for (const st of KEYS) {
       const d = DATA[st], p = d.places.find((k) => slug(k.n) === h), f = d.flights.find((k) => slug(k.t) === h); if (p) return { st, place: p.n }; if (f) return { st, flight: f.t }; if (!m) continue;
       const a = d.at(m[1].toUpperCase()); if (a) { const rw = (m[2] || '').toUpperCase().padStart(/[LCR]$/i.test(m[2] || '') ? 3 : 2, '0'); return { st, at: a.id, rw: a.rw.some((r) => r[0] === rw || r[1] === rw) ? rw : usual(a), how: m[3] || 'air' }; }
@@ -119,6 +119,13 @@ SIM.start = (() => {
 
   /* ---------------- choosing ---------------- */
   St.choose = (p, still) => { const other = p.st !== pick.st; pick = last[p.st] = p; if (other) places(); fill(); hits(false); if (!still || other) glide(V.w > 520 && V.h > 480 && !p.place ? Object.assign(spot(p), { s: Math.max(V.s, whole('wide').s) }) : local()); else draw(); ahead(); };
+  /* The latest report from the airport that is picked, and the runway end its wind favors. One small request, good for ten minutes. */
+  const heard = {};
+  async function report(a) {
+    const box = $('sWx'); if (box._id !== a.id) { box._id = a.id; box.textContent = ''; } if (!/^K[A-Z]{3}$/.test(a.id)) return; if (!heard[a.id] || Date.now() - heard[a.id].t > 6e5) heard[a.id] = { t: Date.now(), p: SIM.wx.peek({ id: a.id, n: a.n, el: a.el, x: a.x, y: a.y }).catch(() => null) };
+    const R = await heard[a.id].p; if (!R || pick.at !== a.id) return; const o = SIM.wx.say(R); let b = null; if (R.kt >= 4 && !R.vrb) for (const r of a.rw) for (const [n, h] of [[r[0], r[4]], [r[1], r[4] + 180]]) { const w = Math.cos((h - R.dir) * D2R) * R.kt + (r[3] ? 3 : 0) + r[2] / 4000; if (!b || w > b.w) b = { w, n }; }
+    box.innerHTML = '<i data-c="' + o.cat + '">' + o.cat + '</i>Wind ' + esc(o.wind) + (b ? ', favors runway ' + esc(b.n) : '') + '. ' + esc(o.vis.replace(/^./, (c) => c.toUpperCase())) + ', ' + esc(o.sky) + '.';
+  }
   const seg = (box, items, on, fn) => { box.textContent = ''; for (const [k, t, tip] of items) { const b = el('button', k === on ? 'on' : '', esc(t)); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', k === on); if (tip) b.setAttribute('aria-label', tip); b.addEventListener('click', () => { if (!busy) fn(k); }); box.appendChild(b); } };
   function fill() {
     const d = D(), S = d.S; if (!one()) $('sTitle').textContent = S.name;
@@ -127,10 +134,10 @@ SIM.start = (() => {
     const rw = $('sRw'), how = $('sHow'); rw.hidden = how.hidden = !pick.at; let go;
     if (pick.at) {
       const a = d.at(pick.at), r = a.rw.find((k) => k[0] === pick.rw || k[1] === pick.rw); $('sName').textContent = a.n; $('sInfo').textContent = a.id + ' \u00b7 ' + (a.twr ? 'control tower' : 'no tower') + ' \u00b7 ' + fmtInt(a.el) + ' ft \u00b7 runway ' + fmtInt(r[2]) + ' ft' + (r[3] ? '' : ', unpaved');
-      seg(rw, a.rw.flatMap((k) => [k[0], k[1]]).map((e) => [e, e, 'Runway ' + e]), pick.rw, (e) => St.choose(Object.assign({}, pick, { rw: e }), true)); seg(how, Object.entries(HOW).map(([k, t]) => [k, t]), pick.how, (k) => St.choose(Object.assign({}, pick, { how: k }), true));
-      const on = rw.querySelector('.on'); if (on) rw.scrollLeft = on.offsetLeft - rw.clientWidth / 2 + on.offsetWidth / 2; go = a.id + ' runway ' + pick.rw + ', ' + SIM.sim.HOW[pick.how];
+      seg(rw, a.rw.flatMap((k) => [k[0], k[1]]).map((e) => [e, e, 'Runway ' + e]), pick.rw, (e) => St.choose(Object.assign({}, pick, { rw: e }), true)); if (pick.how === 'ramp' && !fbo(pick.st, a.id)) pick.how = 'air'; seg(how, Object.entries(HOW).filter(([k]) => k !== 'ramp' || fbo(pick.st, a.id)), pick.how, (k) => St.choose(Object.assign({}, pick, { how: k }), true));
+      const on = rw.querySelector('.on'); if (on) rw.scrollLeft = on.offsetLeft - rw.clientWidth / 2 + on.offsetWidth / 2; go = pick.how === 'ramp' ? a.id + ', parked at ' + fbo(pick.st, a.id)[1][0] : a.id + ' runway ' + pick.rw + ', ' + SIM.sim.HOW[pick.how];
     } else { const q = pick.place ? d.places.find((k) => k.n === pick.place) : d.flights.find((k) => k.t === pick.flight); $('sName').textContent = pick.place || pick.flight; $('sInfo').textContent = q.d.replace(/\.?$/, '.') + (pick.place ? ' In the air at ' + fmtInt(q.alt) + ' ft.' : ''); go = pick.place || pick.flight; }
-    $('sGoing').textContent = go;
+    $('sGoing').textContent = go; if (pick.at && !one()) report(d.at(pick.at)); else { $('sWx').textContent = ''; $('sWx')._id = ''; }
   }
   function places() {
     const box = $('sPlaces'), d = D(), rows = Math.ceil(d.places.length / 5), url = 'data/' + d.S.dir + 'places.webp', has = SIM.files[d.S.dir + 'places.webp']; box.textContent = ''; box.scrollLeft = 0;

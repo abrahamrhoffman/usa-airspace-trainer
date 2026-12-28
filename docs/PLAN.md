@@ -11,8 +11,8 @@ live only after its own checks and the full regression pass.
 | 0 | Research and this plan | done |
 | 1 | Real flight dynamics for both airplanes | done: [results](FLIGHT_MODEL.md) |
 | 2 | The real moment and the real weather by default | done |
-| 3 | Taxi, park, shut down, get out, walk around | |
-| 4 | FBOs | |
+| 3 | Taxi, park, shut down, get out, walk around | done |
+| 4 | FBOs | done |
 | 5 | Real houses, shops, streets and aerial photos, address search | |
 | 6 | Full test in both states, documents, release | |
 
@@ -100,13 +100,13 @@ and says so. Everything else works in both.
 
 1. Rollout, brakes, taxi with differential braking, taxiways and ramps.
 2. When stopped: shut down, then get out. The propeller stops, the door opens.
-3. On foot: look and walk within about 250 m of the airplane, with ten points to inspect, as on a real walk-around.
+3. On foot: look and walk within about 250 m of the airplane, with eleven points to inspect, as on a real walk-around.
 4. Close-up detail on the airplane: door, gear, propeller, lights, antennas.
 5. Get back in, start the engine, fly on.
 
 ## 4. FBOs
 
-1. Names for about 150 airports, on their real ramps.
+1. Names for 159 airports, on their real ramps.
 2. Building, sign, ramp, tie-downs, fuel truck, windsock and parked airplanes.
 3. Walk in for fuel, weather and a short airport card. A start option parks you there with the engine off.
 

@@ -139,8 +139,11 @@ SIM.wx = (() => {
 
   /* ---------------- in words ---------------- */
   const brg = (d) => String(Math.round(wrap360(d) / 10) * 10 % 360 || 360).padStart(3, '0') + '\u00b0', deg = (t) => String(Math.round(t)).replace('-', '\u2212'), ft = (m) => fmtInt(Math.max(100, Math.round(m / FT / 100) * 100));
-  W.words = () => {
-    const R = W.now, o = {}; if (!R) return null; const wx = [R.ts ? 'thunderstorm' : '', R.rain ? (R.rain > 0.8 ? 'heavy rain' : R.rain < 0.4 ? 'light rain' : 'rain') : '', R.snow ? (R.snow > 0.8 ? 'heavy snow' : R.snow < 0.4 ? 'light snow' : 'snow') : ''].filter(Boolean), said = R.layers.filter((l) => l.c);
+  W.words = () => W.now && W.say(W.now);
+  /* A quick look at one airport's report, for the start screen. */
+  W.peek = async (a) => { const s = station(await get(NWS + a.id + '/observations/latest', 6000), a); return s && merge(s, null); };
+  W.say = (R) => {
+    const o = {}; const wx = [R.ts ? 'thunderstorm' : '', R.rain ? (R.rain > 0.8 ? 'heavy rain' : R.rain < 0.4 ? 'light rain' : 'rain') : '', R.snow ? (R.snow > 0.8 ? 'heavy snow' : R.snow < 0.4 ? 'light snow' : 'snow') : ''].filter(Boolean), said = R.layers.filter((l) => l.c);
     o.wind = R.kt < 1.5 ? 'calm' : (R.vrb ? 'variable' : brg(R.dir)) + ' at ' + Math.round(R.kt) + (R.gust ? ' gusting ' + Math.round(R.gust) : '') + ' kt';
     const mi = R.vis / 1609.34; o.vis = R.far ? '10 miles or more' : mi >= 3 ? Math.round(mi) + ' miles' : mi >= 0.9 ? (Math.round(mi * 2) / 2) + ' mile' + (mi < 1.25 ? '' : 's') : 'less than a mile';
     o.sky = (said.length ? said.map((l) => WORD[l.c] + ' ' + ft(l.agl)).join(', ') + ' ft' : R.from & 1 ? 'clear below 12,000 ft' : 'clear') + (wx.length ? ', ' + wx.join(', ') : ''); o.temp = deg(R.T) + ' \u00b0C (' + deg(R.T * 1.8 + 32) + ' \u00b0F), dew point ' + deg(R.Td) + ' \u00b0C'; o.qnh = (R.qnh * 0.0295300).toFixed(2) + ' in';

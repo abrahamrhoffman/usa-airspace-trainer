@@ -291,7 +291,7 @@ void main(){
     G.setCommon(rwP, S); shades(S, rwP.u); G.bind(5, glyph, rwP.u.uGly); G.bind(6, SIM.clouds.cover(), rwP.u.uCov); gl.uniform1f(rwP.u.uChart, photo ? 0 : 1); gl.bindVertexArray(rwV); near(S, rwR, 90e3 + up, (q) => gl.drawArrays(gl.TRIANGLES, q.s, q.n));
     if (up < 60e3 && !(S.look === 'chart')) {
       const day = SIM.sky.sunEl > 0.02, reach = 55e3 + up * 0.5;
-      if (day) { G.setCommon(shP, S); gl.uniform3fv(shP.u.uSunD, SIM.sky.dir); gl.uniform4f(shP.u.uDark, 0.02, 0.03, 0.06, 0.46 * sstep(0.02, 0.12, SIM.sky.sunEl)); G.once(true); gl.bindVertexArray(bdV); near(S, bdR, 16e3, (q) => gl.drawArrays(gl.TRIANGLES, q.s, q.n)); G.once(false); }
+      if (day) { G.setCommon(shP, S); gl.uniform3fv(shP.u.uSunD, SIM.sky.dir); gl.uniform4f(shP.u.uDark, 0.02, 0.03, 0.06, 0.46 * sstep(0.02, 0.12, SIM.sky.sunEl) * SIM.sky.thru); G.once(true); gl.bindVertexArray(bdV); near(S, bdR, 16e3, (q) => gl.drawArrays(gl.TRIANGLES, q.s, q.n)); G.once(false); }
       gl.disable(gl.BLEND); gl.depthMask(true); G.setCommon(bdP, S); shades(S, bdP.u); gl.uniform2f(bdP.u.uT, SIM.sky.night, t); gl.bindVertexArray(bdV); near(S, bdR, reach, (q) => gl.drawArrays(gl.TRIANGLES, q.s, q.n));
       if (S.zs < 2.1 || !S.far) { G.setCommon(inP, S); shades(S, inP.u); const mpp = 2 * S.tan[1] / S.viewport[1]; for (const m of inst) { gl.uniform4f(inP.u.uW, m.k === 'T' ? 0 : m.k === 'L' ? 1 : 2, t, mpp, m.reach); gl.bindVertexArray(m.v); gl.bindBuffer(gl.ARRAY_BUFFER, m.buf); near(S, m.R, m.reach, (q) => { gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 16, q.s * 16); gl.drawArraysInstanced(gl.TRIANGLES, 0, m.n, q.n); }); } }
     }

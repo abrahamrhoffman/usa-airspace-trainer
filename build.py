@@ -21,7 +21,8 @@ def main():
              % (family, weight, b64(HERE / 'fonts' / (name + '.woff2'))) for family, weight, name in FACES]
     sizes = {str(f.relative_to(HERE / 'data')).replace('\\', '/'): f.stat().st_size for f in sorted((HERE / 'data').glob('*/*'))}
     index = (HERE / 'data/start.json').read_text(encoding='utf-8').replace('</', '<\\/')
-    files = 'SIM.files = %s;   // every data file and its size in bytes\nSIM.index = %s;   // data/start.json\n' % (json.dumps(sizes, separators=(',', ':')), index)
+    fbo = {key: json.loads((HERE / 'data' / name / 'fbo.json').read_text(encoding='utf-8')) for key, name in (('mi', 'michigan'), ('az', 'arizona'))}
+    files = 'SIM.files = %s;   // every data file and its size in bytes\nSIM.index = %s;   // data/start.json\nSIM.fbo = %s;   // data/<state>/fbo.json\n' % (json.dumps(sizes, separators=(',', ':')), index, json.dumps(fbo, separators=(',', ':'), ensure_ascii=False).replace('</', '<\\/'))
     js = sorted((HERE / 'src/js').glob('*.js'))
     parts = [script(js[0].name, js[0].read_text(encoding='utf-8'))]                                    # shared helpers first, then the states, then the engine
     parts += [script('states/' + f.name, f.read_text(encoding='utf-8')) for f in sorted((HERE / 'src/states').glob('*.js'), reverse=True)]

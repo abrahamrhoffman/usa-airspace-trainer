@@ -84,6 +84,8 @@ SIM.airplane = (() => {
     // nose gear
     const ng = []; for (let i = 0; i <= 4; i++) { const t = i / 4, c = [0, lerp(1.72, 1.93, t), lerp(-0.50, -0.88, t)], g = []; for (let k = 0; k < 10; k++) { const a = k / 10 * 6.2832; g.push([c[0] + Math.cos(a) * 0.03, c[1] + Math.sin(a) * 0.055, c[2]]); } ng.push(g); } M.loft(ng, 5, 0, true, true);
     pant(M, [0, 1.90, -0.93], 0.45, 0.10, 0.165); tyre(M, [0, 1.95, -0.975], 0.175, 0.06);
+    // pitot tube under the left wing
+    { const st = [], tb = []; for (const [z, l] of [[-0.21, 0.10], [-0.36, 0.07]]) { const q = []; for (let k = 0; k < 8; k++) { const a = k / 8 * 6.2832; q.push([-3.9 + Math.cos(a) * 0.009, 0.36 + Math.sin(a) * l / 2, z]); } st.push(q); } M.loft(st, 5, 0, true, true); for (const [y, r] of [[0.30, 0.008], [0.36, 0.013], [0.70, 0.012], [0.76, 0.007]]) { const q = []; for (let k = 0; k < 10; k++) { const a = k / 10 * 6.2832; q.push([-3.9 + Math.cos(a) * r, y, -0.365 + Math.sin(a) * r]); } tb.push(q); } M.loft(tb, 5, 0, true, true); }
     // antennas, step, tail tie-down
     const blade = (x, y, z, h, L, up) => { const g = []; for (const t of [0, 1]) { const l = L * (1 - 0.4 * t), q = []; for (let k = 0; k < 8; k++) { const a = k / 8 * 6.2832; q.push([x + Math.cos(a) * 0.008, y - t * L * 0.35 + Math.sin(a) * l / 2, z + up * t * h]); } g.push(q); } M.loft(g, 5, 0, true, true); };
     blade(0, -1.2, 0.79, 0.24, 0.13, 1); blade(0, -0.35, -0.59, 0.10, 0.12, -1); blade(0, -1.9, -0.41, 0.12, 0.12, -1);
@@ -131,7 +133,7 @@ void main(){
   const FS = `#version 300 es
 precision highp float; precision highp sampler2DShadow;
 ${SIM.gl.AIR}
-uniform vec3 uAcc, uAcc2; uniform sampler2DShadow uShT; uniform sampler2D uTag; uniform vec4 uK;   // uK: night, sun visibility at the airplane, inside, tag side
+uniform vec3 uAcc, uAcc2; uniform sampler2DShadow uShT; uniform sampler2D uTag; uniform vec4 uK;   // uK: night, sun visibility at the airplane, inside, ramp lamps
 in vec3 vN, vO, vV; in vec4 vS; flat in float vM; out vec4 o;
 float edge(vec2 p, vec2 a, vec2 b){ vec2 d = b - a; return dot(p - a, normalize(vec2(d.y, -d.x))); }
 float aa(float d){ float w = max(fwidth(d), 1e-4); return clamp(0.5 - d / w, 0.0, 1.0); }
@@ -160,7 +162,8 @@ void main(){
     float inl = min(length((vec2(ax, p.z) - vec2(0.275, -0.025)) / vec2(0.095, 0.075)) - 1.0, length((p.xz - vec2(0.0, -0.265)) / vec2(0.12, 0.05)) - 1.0) * 0.08; float fr = aa(inl) * step(2.60, p.y); c = mix(c, vec3(0.012), fr); coat *= 1.0 - fr;
     vec2 tg = vec2((p.x > 0.0 ? -1.0 : 1.0) * (p.y + 2.55) / 1.24 * -1.0 + 0.5, (p.z - 0.265) / 0.25 + 0.5); float reg = tg.x > 0.0 && tg.x < 1.0 && tg.y > 0.0 && tg.y < 1.0 ? textureLod(uTag, tg, 0.0).r : 0.0; c = mix(c, s > 0.5 ? vec3(0.85) : vec3(0.05, 0.06, 0.08), reg * step(0.06, ax));
     ao = mix(0.55, 1.0, smoothstep(-0.62, -0.1, p.z));
-  } else if (vM < 1.5) { c = mix(c, uAcc, aa(5.36 + 0.35 * p.y - ax)); c = mix(c, vec3(0.03), aa(ax - 1.30) * aa(-(p.y - 0.08)) * step(0.0, n.z) * 0.0); c *= 1.0 - 0.35 * aa(abs(ax - 5.18) - 0.004); ao = n.z < 0.0 ? mix(0.6, 1.0, smoothstep(0.6, 3.0, ax)) : mix(0.72, 1.0, smoothstep(0.62, 0.95, ax)); }
+  } else if (vM < 1.5) { c = mix(c, uAcc, aa(5.36 + 0.35 * p.y - ax)); { float top = step(0.2, n.z), walk = aa(ax - 1.08) * aa(p.y - 0.12) * top, cap = length(vec2(ax - 2.75, p.y - 0.22)); c = mix(c, vec3(0.045), walk); coat *= 1.0 - 0.8 * walk; c = mix(c, vec3(0.34), aa(abs(cap - 0.046) - 0.005) * top); c = mix(c, vec3(0.52), aa(cap - 0.040) * top); c = mix(c, vec3(0.02), aa(length(vec2(p.x - 3.4, p.z + 0.203)) - 0.011) * step(0.5, n.y)); }   // the black walkway, the fuel caps, the stall warning port
+    c *= 1.0 - 0.35 * aa(abs(ax - 5.18) - 0.004); ao = n.z < 0.0 ? mix(0.6, 1.0, smoothstep(0.6, 3.0, ax)) : mix(0.72, 1.0, smoothstep(0.62, 0.95, ax)); }
   else if (vM < 2.5) { c *= 0.985; ao = n.z < 0.0 ? 0.8 : 1.0; }
   else if (vM < 3.5) c = mix(c, uAcc, aa(1.86 - ax));
   else if (vM < 4.5) { float d = (p.z - 0.62) - 0.55 * (p.y + 4.4); c = mix(c, uAcc, aa(-d)); c = mix(c, uAcc2, aa(abs(d + 0.05) - 0.02)); }
@@ -181,7 +184,7 @@ void main(){
   vec3 env = mix(gr, skyRad(normalize(vec3(r.xy, max(r.z, 0.01))), 0.4), smoothstep(-0.06, 0.05, r.z)); float gd = max(dot(r, uSunD), 0.0), m = mix(rough * rough, 0.0008, glass), hl = exp((gd - 1.0) / m) / (2.0 * PI * m) * 0.5;
   L = mix(L, L * 0.12 + vec3(0.006, 0.008, 0.009) * (uAmbU + uSunE * nl), glass);
   float refl = min(mix(fr * coat, 0.09 + 0.91 * pow(1.0 - nv, 4.0), glass), 0.95); L = L * (1.0 - refl * 0.8) + env * refl * mix(ao, 1.0, glass) + uSunE * hl * refl * sh * uK.y;
-  L += c * c * uK.x * uK.z * 0.22 / uAirM.w;
+  L += c * c * (uK.x * uK.z * 0.22 + vec3(1.0, 0.90, 0.74) * uK.w * (0.42 + 0.50 * max(n.z, 0.0)) * (1.0 - glass * 0.8)) / uAirM.w;   // panel light inside; ramp lamps outside
   o = vec4(finish(L), 1.0);
 }`;
   const DEPTH_VS = VS.replace('gl_Position = uMVP * vec4(p, 1.0);', 'gl_Position = uSh * vec4(p, 1.0);');
@@ -222,7 +225,7 @@ precision highp float; uniform sampler2D uT; uniform float uB; in vec2 vU; out v
   };
 
   const m3 = (M) => F32([M[0], M[1], M[2], M[4], M[5], M[6], M[8], M[9], M[10]]);
-  const st = { ail: 0, el: 0, rud: 0, flap: 0, prop: 0, seen: 0 };
+  const st = { ail: 0, el: 0, rud: 0, flap: 0, prop: 0, seen: 0 }, now = st, REST = { ail: 0, el: -0.10, rud: 0, flap: 0, prop: 0.35 };
   /* Flaps, ailerons, elevator, rudder and propeller stand where the flight engine has them. */
   function pose(ac, dt) {
     const c = SIM.sim.ctl, k = 1 - Math.exp(-dt * 14), F = SIM.flight.real() ? SIM.pilot.out : null, roll = clamp((ac.phi - (ac._ph === undefined ? ac.phi : ac._ph)) / Math.max(dt, 1e-3), -0.7, 0.7); ac._ph = ac.phi;
@@ -230,8 +233,8 @@ precision highp float; uniform sampler2D uT; uniform float uB; in vec2 vU; out v
     const f = ac.flapPos || 0; st.flap = F ? (f < 0.5 ? f * 0.56 : 0.28 + (f - 0.5) * 0.68) : st.flap + (((ac.z - SIM.data.ground(ac.x, ac.y)) < 330 && ac.ias < 100 ? 0.28 : 0) - st.flap) * (1 - Math.exp(-dt * 0.9));
     st.rpm = F ? ac.rpm / 2700 : ac.onGround && ac.thr < 0.03 ? 0.25 : 0.55 + 0.45 * ac.thr; st.prop += dt * (F && ac.rpm < 300 ? ac.rpm * 0.10472 : lerp(4, 11, st.rpm)); st.still = F ? ac.rpm < 300 : ac.onGround && ac.thr < 0.03 && ac.V < 4;
   }
-  function hinges(u) {
-    const gl = SIM.gl.gl, o = new Float32Array(30), d = new Float32Array(30), a = new Float32Array(10), ang = [st.flap, -st.ail, -st.el, st.flap, st.ail, -st.el, st.rud, 0, st.prop];   // right flap, aileron, elevator; left flap, aileron, elevator; rudder; -, propeller
+  function hinges(u, q) {
+    const st = q || now, gl = SIM.gl.gl, o = new Float32Array(30), d = new Float32Array(30), a = new Float32Array(10), ang = [st.flap, -st.ail, -st.el, st.flap, st.ail, -st.el, st.rud, 0, st.prop];   // right flap, aileron, elevator; left flap, aileron, elevator; rudder; -, propeller
     for (let i = 0; i < 9; i++) { o.set(HINGE[i].o, (i + 1) * 3); d.set(HINGE[i].d, (i + 1) * 3); a[i + 1] = ang[i]; } gl.uniform3fv(u.uHo, o); gl.uniform3fv(u.uHd, d); gl.uniform1fv(u.uHa, a);
   }
 
@@ -241,8 +244,23 @@ precision highp float; uniform sampler2D uT; uniform float uB; in vec2 vU; out v
     const agl = ac.z - SIM.data.ground(ac.x, ac.y); if (agl > 520) return;
     const gl = SIM.gl.gl, u = groundP.u, sx = d[0] / d[2], sy = d[1] / d[2], gx = ac.x - sx * agl, gy = ac.y - sy * agl, g = SIM.data.ground(gx, gy) * S.zs, z = SIM.scene.acZ(ac), M = SIM.scene.modelMatrix(ac);
     M[12] -= S.eye32[0]; M[13] -= S.eye32[1]; M[14] = z - g; SIM.gl.setCommon(groundP, S);
-    gl.uniformMatrix4fv(u.uM, false, F32(M)); gl.uniform4f(u.uG, sx / (agl > 3 ? S.zs : 1), sy / (agl > 3 ? S.zs : 1), g + 0.13, S.zs); gl.uniform4f(u.uDark, 0.015, 0.02, 0.045, 0.62 * (1 - sstep(60, 520, agl)));
+    gl.uniformMatrix4fv(u.uM, false, F32(M)); gl.uniform4f(u.uG, sx / (agl > 3 ? S.zs : 1), sy / (agl > 3 ? S.zs : 1), g + 0.13, S.zs); gl.uniform4f(u.uDark, 0.015, 0.02, 0.045, 0.62 * (1 - sstep(60, 520, agl)) * SIM.sky.thru * SIM.clouds.lit(ac.x, ac.y, ac.z));
     gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.DEPTH_TEST); SIM.gl.once(true); gl.bindVertexArray(ext.v); gl.drawArrays(gl.TRIANGLES, 0, ext.solid); SIM.gl.once(false); gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null);
+  };
+
+  const eyeIn = (S, M, b, k) => { const e = V3.sub(S.eye, [M[12], M[13], M[14]]); return [V3.dot(e, b.r) / k, V3.dot(e, b.f) / k, V3.dot(e, b.u) / k]; };
+  /* Airplanes standing on a ramp, drawn into the scene. glow: how much lamp light falls on them. */
+  const PAINT = [['SR22T', [0.05, 0.13, 0.34], [0.55, 0.57, 0.60]], ['SR20', [0.36, 0.05, 0.05], [0.20, 0.21, 0.23]], ['SR22T', [0.10, 0.11, 0.12], [0.70, 0.52, 0.12]], ['SR20', [0.03, 0.22, 0.24], [0.60, 0.62, 0.64]]]; let clearSh = null;
+  P.parked = (S, list, glow) => {
+    if (!list || !list.length || !prog) return; const gl = SIM.gl.gl, G = SIM.gl, u = prog.u, Sc = SIM.scene, d = SIM.sky.dir;
+    if (!clearSh) { clearSh = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, clearSh); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT16, 1, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 1, 1, gl.DEPTH_COMPONENT, gl.UNSIGNED_SHORT, new Uint16Array([65535])); G.texParams(gl.TEXTURE_2D, gl.NEAREST, gl.NEAREST, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL); }
+    for (const p of list) { const q = PAINT[p.k % 4]; if (!p.ac) p.ac = { x: p.x, y: p.y, z: 0, psi: p.psi, phi: 0, theta: 0, drawScale: 1, onGround: true, type: { key: q[0], accent: q[1], accent2: q[2] } }; p.ac.z = SIM.data.ground(p.x, p.y) + 1.17; P.groundShadow(S, p.ac); }
+    gl.useProgram(prog.p); SIM.sky.uniforms(prog); G.bind(3, clearSh, u.uShT); hinges(u, REST); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CCW); gl.bindVertexArray(ext.v);
+    for (const p of list) {
+      const ac = p.ac, M = Sc.modelMatrix(ac), b = Sc.axes(ac), Q = M.slice(); Q[12] -= S.eye32[0]; Q[13] -= S.eye32[1]; Q[14] -= S.eye32[2]; gl.uniformMatrix4fv(u.uMVP, false, F32(M4.mul(Float64Array.from(S.vpRel32), Q))); gl.uniformMatrix3fv(u.uRot, false, m3(M)); gl.uniform3fv(u.uEyeB, eyeIn(S, M, b, 1)); gl.uniform3fv(u.uAcc, ac.type.accent); gl.uniform3fv(u.uAcc2, ac.type.accent2);
+      G.bind(4, tagTex[ac.type.key], u.uTag); gl.uniform4f(u.uK, SIM.sky.night, SIM.sky.litEl > -0.01 ? SIM.clouds.lit(ac.x, ac.y, ac.z) : 0, 0, glow || 0); gl.uniform3fv(u.uSunB, V3.norm([V3.dot(d, b.r), V3.dot(d, b.f), V3.dot(d, b.u)])); gl.drawArrays(gl.TRIANGLES, 0, ext.total);
+    }
+    gl.disable(gl.CULL_FACE); gl.bindVertexArray(null);
   };
 
   P.draw = (S, ac, mode, dt) => {
@@ -256,12 +274,12 @@ precision highp float; uniform sampler2D uT; uniform float uB; in vec2 vU; out v
       gl.bindFramebuffer(gl.FRAMEBUFFER, shFb); gl.viewport(0, 0, 768, 768); gl.clearDepth(1); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(depthP.p); gl.uniformMatrix4fv(depthP.u.uSh, false, sh32); hinges(depthP.u); gl.bindVertexArray(ext.v); gl.drawArrays(gl.TRIANGLES, 0, ext.solid);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, S.viewport[0], S.viewport[1]);
     }
-    // the airplane gets its own depth range so the scene can keep its near plane far out
-    let mvp; if (big) { const Q = M.slice(); Q[12] -= S.eye32[0]; Q[13] -= S.eye32[1]; Q[14] -= S.eye32[2]; mvp = F32(M4.mul(Float64Array.from(S.vpRel32), Q)); }
+    // in the air the airplane gets its own depth range, so that the scene can keep its near plane far out; on the ground it stands among other things
+    const world = big || mode === 'walk' || (ac.onGround && !inside); let mvp; if (world) { const Q = M.slice(); Q[12] -= S.eye32[0]; Q[13] -= S.eye32[1]; Q[14] -= S.eye32[2]; mvp = F32(M4.mul(Float64Array.from(S.vpRel32), Q)); }
     else { mvp = F32(M4.mul(M4.mul(M4.perspective(S.fovY, S.viewport[0] / S.viewport[1], inside ? 0.05 : 0.6, 900), M4.view(S.eye, S.basis.r, S.basis.u, S.basis.f)), M)); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); }
-    const e = V3.sub(S.eye, [M[12], M[13], M[14]]), k = ac.drawScale || 1, eb = [V3.dot(e, b.r) / k, V3.dot(e, b.f) / k, V3.dot(e, b.u) / k], u = prog.u, ty = ac.type;
+    const eb = eyeIn(S, M, b, ac.drawScale || 1), u = prog.u, ty = ac.type;
     gl.useProgram(prog.p); SIM.sky.uniforms(prog); gl.uniformMatrix4fv(u.uMVP, false, mvp); gl.uniformMatrix4fv(u.uSh, false, sh32); gl.uniformMatrix3fv(u.uRot, false, rot); gl.uniform3fv(u.uEyeB, eb); gl.uniform3fv(u.uAcc, ty.accent); gl.uniform3fv(u.uAcc2, ty.accent2 || [0.35, 0.36, 0.38]); hinges(u);
-    G.bind(3, shTex, u.uShT); G.bind(4, tagTex[ty.key], u.uTag); gl.uniform4f(u.uK, SIM.sky.night, lit ? P.sunVis(S, ac) * (S.look === 'photo' && !S.far ? SIM.clouds.lit(ac.x, ac.y, ac.z) : 1) : 0, inside ? 1 : 0, 0); gl.uniform3fv(u.uSunB, ld);
+    G.bind(3, shTex, u.uShT); G.bind(4, tagTex[ty.key], u.uTag); gl.uniform4f(u.uK, SIM.sky.night, lit ? P.sunVis(S, ac) * (S.look === 'photo' && !S.far ? SIM.clouds.lit(ac.x, ac.y, ac.z) : 1) : 0, inside ? 1 : 0, ac.onGround && S.look === 'photo' ? SIM.ramps.glow(ac.x, ac.y) : 0); gl.uniform3fv(u.uSunB, ld);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CCW);
     const slow = st.still; gl.bindVertexArray(ext.v); gl.drawArrays(gl.TRIANGLES, 0, slow ? ext.total : ext.solid);
     gl.disable(gl.CULL_FACE);

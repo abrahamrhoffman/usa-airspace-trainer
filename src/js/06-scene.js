@@ -55,7 +55,7 @@ void main(){
     const f = V3.norm(fwd), r = V3.norm(V3.cross(f, upHint)), u = V3.cross(r, f);
     let fovY = 56 * D2R; const need = 2 * Math.atan(Math.tan((hfovMinDeg || 62) * D2R / 2) / aspect); if (need > fovY) fovY = Math.min(need, 100 * D2R); fovY = Math.min(fovY + (widen || 0), 120 * D2R);
     const g = SIM.data.ground(clamp(eye[0], S.bounds[0], S.bounds[2]), clamp(eye[1], S.bounds[1], S.bounds[3])) * S.zs, agl = Math.max(eye[2] - g, 1);
-    S.near = clamp(agl * 0.16, 0.5, 220); S.focus[0] = eye[0]; S.focus[1] = eye[1]; S.focus[2] = agl; S.focus[3] = 32 * S.q.lod;
+    S.near = S.close || clamp(agl * 0.16, 0.5, 220); S.focus[0] = eye[0]; S.focus[1] = eye[1]; S.focus[2] = agl; S.focus[3] = 32 * S.q.lod;
     const Pm = M4.perspective(fovY, aspect, S.near, 1.6e6);
     S.vp = M4.mul(Pm, M4.view(eye, r, u, f)); S.eye = eye.slice(); S.eye32.set(eye);
     // the shaders subtract the 32-bit eye position, so the matrix only carries what that rounding left over
@@ -87,17 +87,17 @@ void main(){
     SIM.gl.bind(3, C.cover(), u.uCov); gl.uniform4f(u.uCi, S.far ? 0 : C.now.high, C.drift[0] / 9e5, C.drift[1] / 9e5, SIM.sky.night); gl.uniform1f(u.uZS, S.zs); gl.uniform1f(u.uEyeZ, S.eye[2]);
     { const K = SIM.sky, m = K.moon, v = Math.max(0, 1 - K.over * 1.1); gl.uniform4f(u.uMoon, m.dir[0], m.dir[1], m.dir[2], photo && m.el > -0.01 ? lerp(0.030, 0.0042, K.night) * v : 0); gl.uniform3fv(u.uSunS, K.sunEl > -0.02 ? K.E0.map((q) => q * (K.sunEl > -0.105 ? K.thru : 0)) : [0, 0, 0]); } SIM.gl.fullTri();
     C.stars(S);
-    SIM.terrain.draw(S); SIM.ships.draw(S); SIM.town.draw(S); SIM.field.draw(S); if (mode !== 'overview') SIM.airplane.groundShadow(S, ac);
+    SIM.terrain.draw(S); SIM.ships.draw(S); SIM.town.draw(S); SIM.field.draw(S); SIM.ramps.draw(S); if (mode !== 'overview') SIM.airplane.groundShadow(S, ac);
     C.compose(S); if (mode === 'cockpit') SIM.precip.draw(S, dt || 0.016);
     // base-map lines: all of them on the chart, only state borders over the imagery
-    SIM.lines.begin(S);
+    if (mode !== 'walk') { SIM.lines.begin(S);
     if (!photo) {
       if (Sc.show.water) SIM.lines.draw(batches.rivers, { col: [0.22, 0.50, 0.82], a: 0.85, w: 1.5, bias: 0.004, far: 260000 });
       if (Sc.show.roads) { SIM.lines.draw(batches.roads1, { col: [0.42, 0.36, 0.36], a: 0.55, w: 1.0, bias: 0.004, far: 110000 }); SIM.lines.draw(batches.roads0, { col: [0.36, 0.28, 0.30], a: 0.9, w: 1.8, bias: 0.004, far: 320000 }); }
       if (Sc.show.borders) { SIM.lines.draw(batches.borders1, { col: [0.30, 0.32, 0.38], a: 0.7, w: 1.3, dash: [9000, 0.72], bias: 0.004 }); SIM.lines.draw(batches.borders0, { col: [0.22, 0.24, 0.30], a: 0.85, w: 1.8, dash: [9000, 0.85], bias: 0.004 }); }
     } else if (Sc.show.borders && S.far) SIM.lines.draw(batches.borders1, { col: [1, 1, 1], a: 0.55, w: 1.2, dash: [9000, 0.72], bias: 0.004 }), SIM.lines.draw(batches.borders0, { col: [1, 1, 1], a: 0.7, w: 1.6, dash: [9000, 0.85], bias: 0.004 });
     SIM.lines.end();
-    SIM.airspace.draw(S);
+    SIM.airspace.draw(S); }                 // on foot the sky is left clear
     if (ac) SIM.airplane.draw(S, ac, mode, dt || 0.016);
     if (mode !== 'cockpit') SIM.precip.draw(S, dt || 0.016);
     gl.bindVertexArray(null);

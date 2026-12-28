@@ -84,7 +84,7 @@ SIM.travel = (() => {
     const s = sim(), ac = s.ac; Tv.stop(true); SIM.ui.closeSheet(); SIM.ui.closeChart(); if (!SIM.data.inBounds(o.x, o.y)) return;
     const psi = o.psi !== undefined ? o.psi : (o.hdgTrue - SIM.proj.conv(o.x, o.y)) * D2R, g = SIM.data.ground(o.x, o.y), z = o.ground ? g + 1.2 : Math.max(o.altFt * FT, g + 150); let set = false;
     const place = () => { if (set) return; set = true; s.put(Object.assign({}, o, { psi })); if (!o.ground) settle(); };
-    Tv.glide(chasePose(o.x, o.y, z, psi), { mid: place, then: () => { place(); s.setView(o.view || 'chase', true); if (o.tip || o.d) SIM.ui.tip(o.tip || o.n + '. ' + o.d + '.'); } });
+    Tv.glide(chasePose(o.x, o.y, z, psi), { mid: place, then: () => { place(); s.setView(o.view || 'chase', true); if (o.stopped) SIM.ui.hideTip(); else if (o.tip || o.d) SIM.ui.tip(o.tip || o.n + '. ' + o.d + '.'); } });
   };
 
   /* ---------------- browse: spotlight one stop after another ---------------- */

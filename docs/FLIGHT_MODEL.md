@@ -88,8 +88,9 @@ engine power, lift and true airspeed as they do in life.
 ## Every runway
 
 `takeoff`, `just after takeoff` and `three miles out on final` were flown hands-off from every runway end over 1,500 ft in
-both states, in still air, and from a ninth of them in a 14 gusting 24 knot wind. The only one that is not smooth is
-Pearce Ferry (L25), a dirt strip with a hump in it.
+both states, in still air, and from a ninth of them in a 14 gusting 24 knot wind. Two dirt strips on uneven
+ground are not smooth: Pearce Ferry (L25), with a hump in it, and runway 25 at 0L9. After takeoff the airplane can
+also touch once more at L25 and at 67L.
 
 ## Limits
 

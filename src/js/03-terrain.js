@@ -334,14 +334,14 @@ void main(){ ivec2 q = ivec2(gl_FragCoord.xy); float d = dec(texelFetch(uT, q, 0
     return [a - 40, z + 40];
   }
   function select(S) {
-    const m = S.vp, P = [], [ex, ey, ez] = S.eye, zs = S.zs, R = S.q.lod, ib = S.inset.h ? S.inset.h.box : null; nInst = 0;
+    const m = S.vp, P = [], [ex, ey, ez] = S.eye, zs = S.zs, R = S.q.lod, ib = S.inset.h ? S.inset.h.box : null, up = S.focus[2] / zs, fine = S.far ? 1 : up < 160 ? 0.125 : up < 420 ? 0.25 : 1; nInst = 0;   // near the ground the mesh is finer close by, so that ramps and buildings sit on it
     for (const [r, s] of [[0, 1], [0, -1], [1, 1], [1, -1]]) P.push([m[3] + s * m[r], m[7] + s * m[4 + r], m[11] + s * m[8 + r], m[15] + s * m[12 + r]]);
     const visit = (x, y, s) => {
       const h = range(x, y, s), z0 = h[0] * zs - s * 0.03, z1 = h[1] * zs;
       for (const p of P) if (p[0] * (p[0] > 0 ? x + s : x) + p[1] * (p[1] > 0 ? y + s : y) + p[2] * (p[2] > 0 ? z1 : z0) + p[3] < 0) return;
       const dx = Math.max(x - ex, 0, ex - x - s), dy = Math.max(y - ey, 0, ey - y - s), dz = Math.max(z0 - ez, 0, ez - z1), d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      const least = ib && x < ib[2] && x + s > ib[0] && y < ib[3] && y + s > ib[1] ? 2000 : 4000;
-      if (s > least && d < s * R) {
+      const base = ib && x < ib[2] && x + s > ib[0] && y < ib[3] && y + s > ib[1] ? 2000 : 4000;
+      if (s > base * fine && d < s * R * (s > base ? 1 : 0.5)) {
         const k = s / 2, a = ex > x + k ? 1 : 0, b = ey > y + k ? 1 : 0;
         visit(x + a * k, y + b * k, k); visit(x + (1 - a) * k, y + b * k, k); visit(x + a * k, y + (1 - b) * k, k); visit(x + (1 - a) * k, y + (1 - b) * k, k);
       } else if (nInst < MAXT) { inst[nInst * 3] = x; inst[nInst * 3 + 1] = y; inst[nInst * 3 + 2] = s; nInst++; }
