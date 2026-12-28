@@ -159,7 +159,9 @@ vec3 haze(vec3 c, vec3 wp){ float d = distance(wp, uEye); return mix(c, uHaze, 1
   /* Light and air for lit surfaces. */
   G.AIR = `
 uniform sampler2D uSky;        // sky radiance: x = azimuth from the sun (0..180), y = sqrt(elevation / 90); a = sun-glow strength
-uniform vec3 uSunD, uSunE;     // direction to the sun, irradiance from it at the ground
+uniform vec3 uSunD, uSunE;     // direction to the light that casts shadows (the sun, or the moon at night), irradiance from it at the ground
+uniform vec3 uSkyD;            // direction to the sun, for the colours of the sky
+uniform vec4 uFog;             // mist near the ground: extinction per metre, depth, height of its floor
 uniform vec3 uAmbU, uAmbD;     // irradiance from the sky above and from sunlit ground below
 uniform vec3 uGlow;            // colour of the glow around the sun
 uniform vec4 uAirR;            // Rayleigh extinction per metre at sea level (rgb), scale height
@@ -168,17 +170,18 @@ uniform vec3 uWB;              // white balance: the eye adapts part of the way 
 const float PI = 3.14159265;
 float hg(float c, float g){ float g2 = g * g; return (1.0 - g2) / (4.0 * PI * pow(max(1.0 + g2 - 2.0 * g * c, 1e-4), 1.5)); }
 vec3 skyRad(vec3 d, float glow){
-  vec2 h = d.xy; float l = max(length(h), 1e-5); float ca = clamp(dot(h / l, normalize(uSunD.xy + vec2(1e-6, 0.0))), -1.0, 1.0);
+  vec2 h = d.xy; float l = max(length(h), 1e-5); float ca = clamp(dot(h / l, normalize(uSkyD.xy + vec2(1e-6, 0.0))), -1.0, 1.0);
   float az = acos(ca) / PI, el = sqrt(clamp(asin(clamp(d.z, 0.0, 1.0)) / (0.5 * PI), 0.0, 1.0));
   vec4 s = textureLod(uSky, vec2(az * (127.0 / 128.0) + 0.5 / 128.0, el * (63.0 / 64.0) + 0.5 / 64.0), 0.0);
-  return s.rgb + uGlow * s.a * hg(dot(d, uSunD), uAirM.z) * glow;
+  return s.rgb + uGlow * s.a * hg(dot(d, uSkyD), uAirM.z) * glow;
 }
+float mist(float z0, float z1, float L){ float a = max(z0 - uFog.z, -60.0) / uFog.y, b = max(z1 - uFog.z, -60.0) / uFog.y, d = b - a; return uFog.x * L * (abs(d) < 0.01 ? exp(-a) : (exp(-a) - exp(-b)) / d); }
 /* Extinction along the segment between two heights (true metres), distance L. */
 vec3 airT(float z0, float z1, float L){
   float dz = z1 - z0, hr = uAirR.w, hm = uAirM.y;
   float r = abs(dz) < 20.0 ? exp(-z0 / hr) : hr * (exp(-z0 / hr) - exp(-z1 / hr)) / dz;
   float m = abs(dz) < 20.0 ? exp(-z0 / hm) : hm * (exp(-z0 / hm) - exp(-z1 / hm)) / dz;
-  return exp(-(uAirR.rgb * r + uAirM.x * m) * L);
+  return exp(-(uAirR.rgb * r + uAirM.x * m) * L - (uFog.x > 0.0 ? mist(z0, z1, L) : 0.0));
 }
 /* Far things take on the colour of the sky just above the horizon in the same direction, so they meet it seamlessly. */
 vec3 aerial(vec3 c, vec3 wp, vec3 eye, float zs){
@@ -201,6 +204,23 @@ vec3 finish(vec3 L){ return tone(L) + (ign(gl_FragCoord.xy) - 0.5) / 255.0; }
 vec3 toLin(vec3 c){ return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
 `;
 
+  /* The time of year. The pictures were taken in summer; out of season their greens turn to straw and bare branches, and snow lies on top.
+     uSn: plants at rest 0..1, autumn colour 0..1, snow near the eye 0..1, whether a snow map of the state is in use. */
+  G.SEASON = `
+uniform vec4 uSn;
+float evergreen(vec3 c){ return smoothstep(0.30, 0.20, dot(c, vec3(0.30, 0.59, 0.11))); }   // needle woods are the darkest green there is
+vec3 season(vec3 c, float wood, float n){
+  if (uSn.x + uSn.y <= 0.0) return c;
+  float y = dot(c, vec3(0.30, 0.59, 0.11)), g = clamp((c.g - max(c.r, c.b)) * 11.0 + (c.g - c.b) * 2.2 + 0.25 * wood, 0.0, 1.0), ever = evergreen(c) * wood * 0.75;
+  vec3 straw = mix(vec3(1.10, 1.00, 0.79), vec3(1.04, 1.0, 0.87), n) * (y * 0.84 + 0.09), bare = mix(vec3(1.07, 0.99, 0.90), vec3(1.02, 1.0, 0.96), n) * (y * 0.42 + 0.19), leaf = mix(vec3(1.62, 0.78, 0.24), vec3(1.36, 1.06, 0.26), n) * (y * 0.85 + 0.10);
+  vec3 rest = mix(mix(straw, bare, wood), c * vec3(0.98, 0.95, 0.96), ever), fall = mix(mix(c, straw, 0.35), mix(leaf, c, ever), wood);
+  return mix(mix(c, fall, uSn.y * g), rest, uSn.x * g);
+}
+/* Snow over a surface's own (linear) colour. much: how deep; n: 0..1 unevenness; wood: trees hide most of it from above; up: how level it is. */
+vec3 snowy(vec3 a, float much, float n, float wood, float up){ return mix(a, vec3(0.68, 0.72, 0.79), smoothstep(n * 0.42, n * 0.42 + 0.26, much) * mix(0.95, 0.42, wood) * smoothstep(0.55, 0.86, up)); }
+vec3 turf(vec3 g){ g = mix(g, vec3(0.140, 0.122, 0.072), uSn.x); return mix(g, vec3(0.66, 0.70, 0.77), smoothstep(0.10, 0.50, uSn.z)); }
+`;
+
   /* Set uniforms common to world programs. Units 0-2 are reserved: state heights, inset heights, sky. */
   G.setCommon = (prog, S) => {
     const gl = G.gl, u = prog.u;
@@ -213,7 +233,7 @@ vec3 toLin(vec3 c){ return c * (c * (c * 0.305306011 + 0.682171111) + 0.01252287
     if (u.uIBox) gl.uniform4fv(u.uIBox, S.inset.h ? S.inset.h.box : [1e9, 1e9, 1e9 + 1, 1e9 + 1]);
     if (u.uCell) gl.uniform4f(u.uCell, S.lay.base.cell, S.inset.h ? S.inset.h.cell : S.lay.base.cell, S.inset.h ? S.inset.hw : 0, 0);
     if (u.uFocus) gl.uniform4fv(u.uFocus, S.focus);
-    if (u.uZS) gl.uniform1f(u.uZS, S.zs);
+    if (u.uZS) gl.uniform1f(u.uZS, S.zs); if (u.uSn) gl.uniform4fv(u.uSn, SIM.sky.season);
     if (u.uBnd) gl.uniform4fv(u.uBnd, S.bounds);
     if (u.uEye) gl.uniform3fv(u.uEye, S.eye32);
     if (u.uHaze) gl.uniform3fv(u.uHaze, S.haze);

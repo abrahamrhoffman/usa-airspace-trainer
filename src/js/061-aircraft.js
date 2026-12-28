@@ -223,10 +223,12 @@ precision highp float; uniform sampler2D uT; uniform float uB; in vec2 vU; out v
 
   const m3 = (M) => F32([M[0], M[1], M[2], M[4], M[5], M[6], M[8], M[9], M[10]]);
   const st = { ail: 0, el: 0, rud: 0, flap: 0, prop: 0, seen: 0 };
+  /* Flaps, ailerons, elevator, rudder and propeller stand where the flight engine has them. */
   function pose(ac, dt) {
-    const c = SIM.sim.ctl, k = 1 - Math.exp(-dt * 9), roll = clamp((ac.phi - (ac._ph === undefined ? ac.phi : ac._ph)) / Math.max(dt, 1e-3), -0.7, 0.7); ac._ph = ac.phi;
-    st.ail += (clamp(c.x * 0.22 + roll * 0.32, -0.35, 0.35) - st.ail) * k; st.el += (clamp(c.y * 0.24, -0.3, 0.3) - st.el) * k; st.rud += (clamp(c.x * 0.10 + roll * 0.08, -0.2, 0.2) - st.rud) * k;
-    const low = (ac.z - SIM.data.ground(ac.x, ac.y)) < 330 && ac.ias < 100; st.flap += ((low ? 0.28 : 0) - st.flap) * (1 - Math.exp(-dt * 0.9)); const rpm = ac.onGround && ac.thr < 0.03 ? 0.25 : 0.55 + 0.45 * ac.thr; st.prop += dt * lerp(4, 11, rpm); st.rpm = rpm;
+    const c = SIM.sim.ctl, k = 1 - Math.exp(-dt * 14), F = SIM.flight.real() ? SIM.pilot.out : null, roll = clamp((ac.phi - (ac._ph === undefined ? ac.phi : ac._ph)) / Math.max(dt, 1e-3), -0.7, 0.7); ac._ph = ac.phi;
+    const ail = F ? F.ail * 0.30 : clamp(c.x * 0.22 + roll * 0.32, -0.35, 0.35), el = F ? -F.el * (F.el < 0 ? 0.42 : 0.24) : clamp(c.y * 0.24, -0.3, 0.3), rud = F ? -F.rud * 0.34 : clamp(c.x * 0.10 + roll * 0.08, -0.2, 0.2); st.ail += (ail - st.ail) * k; st.el += (el - st.el) * k; st.rud += (rud - st.rud) * k;
+    const f = ac.flapPos || 0; st.flap = F ? (f < 0.5 ? f * 0.56 : 0.28 + (f - 0.5) * 0.68) : st.flap + (((ac.z - SIM.data.ground(ac.x, ac.y)) < 330 && ac.ias < 100 ? 0.28 : 0) - st.flap) * (1 - Math.exp(-dt * 0.9));
+    st.rpm = F ? ac.rpm / 2700 : ac.onGround && ac.thr < 0.03 ? 0.25 : 0.55 + 0.45 * ac.thr; st.prop += dt * (F && ac.rpm < 300 ? ac.rpm * 0.10472 : lerp(4, 11, st.rpm)); st.still = F ? ac.rpm < 300 : ac.onGround && ac.thr < 0.03 && ac.V < 4;
   }
   function hinges(u) {
     const gl = SIM.gl.gl, o = new Float32Array(30), d = new Float32Array(30), a = new Float32Array(10), ang = [st.flap, -st.ail, -st.el, st.flap, st.ail, -st.el, st.rud, 0, st.prop];   // right flap, aileron, elevator; left flap, aileron, elevator; rudder; -, propeller
@@ -249,7 +251,7 @@ precision highp float; uniform sampler2D uT; uniform float uB; in vec2 vU; out v
     // sun view for self-shadowing
     const d = SIM.sky.dir, b = Sc.axes(ac), ld = V3.norm([V3.dot(d, b.r), V3.dot(d, b.f), V3.dot(d, b.u)]), lr = V3.norm(V3.cross([0, 1, 0.02], ld)), lu = V3.cross(ld, lr), R = 6.4, sh = new Float64Array(16);
     for (let i = 0; i < 3; i++) { sh[i * 4] = lr[i] / R; sh[i * 4 + 1] = lu[i] / R; sh[i * 4 + 2] = -ld[i] / R; } sh[14] = 0; sh[15] = 1; const sh32 = F32(sh);
-    const lit = S.look === 'chart' || SIM.sky.sunEl > -0.01;
+    const lit = S.look === 'chart' || SIM.sky.litEl > -0.01;
     if (lit) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, shFb); gl.viewport(0, 0, 768, 768); gl.clearDepth(1); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(depthP.p); gl.uniformMatrix4fv(depthP.u.uSh, false, sh32); hinges(depthP.u); gl.bindVertexArray(ext.v); gl.drawArrays(gl.TRIANGLES, 0, ext.solid);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, S.viewport[0], S.viewport[1]);
@@ -259,9 +261,9 @@ precision highp float; uniform sampler2D uT; uniform float uB; in vec2 vU; out v
     else { mvp = F32(M4.mul(M4.mul(M4.perspective(S.fovY, S.viewport[0] / S.viewport[1], inside ? 0.05 : 0.6, 900), M4.view(S.eye, S.basis.r, S.basis.u, S.basis.f)), M)); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); }
     const e = V3.sub(S.eye, [M[12], M[13], M[14]]), k = ac.drawScale || 1, eb = [V3.dot(e, b.r) / k, V3.dot(e, b.f) / k, V3.dot(e, b.u) / k], u = prog.u, ty = ac.type;
     gl.useProgram(prog.p); SIM.sky.uniforms(prog); gl.uniformMatrix4fv(u.uMVP, false, mvp); gl.uniformMatrix4fv(u.uSh, false, sh32); gl.uniformMatrix3fv(u.uRot, false, rot); gl.uniform3fv(u.uEyeB, eb); gl.uniform3fv(u.uAcc, ty.accent); gl.uniform3fv(u.uAcc2, ty.accent2 || [0.35, 0.36, 0.38]); hinges(u);
-    G.bind(3, shTex, u.uShT); G.bind(4, tagTex[ty.key], u.uTag); gl.uniform4f(u.uK, SIM.sky.night, lit ? P.sunVis(S, ac) : 0, inside ? 1 : 0, 0); gl.uniform3fv(u.uSunB, ld);
+    G.bind(3, shTex, u.uShT); G.bind(4, tagTex[ty.key], u.uTag); gl.uniform4f(u.uK, SIM.sky.night, lit ? P.sunVis(S, ac) * (S.look === 'photo' && !S.far ? SIM.clouds.lit(ac.x, ac.y, ac.z) : 1) : 0, inside ? 1 : 0, 0); gl.uniform3fv(u.uSunB, ld);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CCW);
-    const slow = ac.onGround && ac.thr < 0.03 && ac.V < 4; gl.bindVertexArray(ext.v); gl.drawArrays(gl.TRIANGLES, 0, slow ? ext.total : ext.solid);
+    const slow = st.still; gl.bindVertexArray(ext.v); gl.drawArrays(gl.TRIANGLES, 0, slow ? ext.total : ext.solid);
     gl.disable(gl.CULL_FACE);
     if (inside) {
       gl.bindVertexArray(cab.v); gl.drawArrays(gl.TRIANGLES, 0, cab.n); screens(ac);
@@ -269,7 +271,7 @@ precision highp float; uniform sampler2D uT; uniform float uB; in vec2 vU; out v
     }
     if (!slow && !big) { const q = discP.u; gl.useProgram(discP.p); SIM.sky.uniforms(discP); gl.uniformMatrix4fv(q.uMVP, false, mvp); gl.uniform4f(q.uD, ty.key === 'SR22T' ? 0.99 : 0.95, st.prop, clamp(st.rpm * 1.1, 0.4, 1), inside ? 1 : 0); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.bindVertexArray(disc); gl.drawArrays(gl.TRIANGLES, 0, 6); }
     // position lights, strobes, landing light
-    if (!big && S.look === 'photo') {
+    if (!big && S.look === 'photo' && !ac.off) {   // switched off with the engine
       const t = SIM.sim.time, dusk = Math.max(SIM.sky.night, sstep(0.10, -0.03, SIM.sky.sunEl)), f = t % 1.25, strobe = (f < 0.045 || (f > 0.12 && f < 0.165) ? 1 : 0) * lerp(0.55, 1, dusk), L = [];
       const add = (p, s, c, a) => L.push(p[0], p[1], p[2], s, c[0], c[1], c[2], a), behind = (p, side) => eb[0] * side > p; const red = eb[0] < 5.8, green = eb[0] > -5.8;
       if (red) add([-5.84, 0.06, 0.15], 1.5, [1, 0.10, 0.06], dusk * 0.95); if (green) add([5.84, 0.06, 0.15], 1.5, [0.08, 1, 0.35], dusk * 0.95); if (eb[1] < 0) { add([-5.80, -0.34, 0.12], 1.1, [1, 0.97, 0.9], dusk * 0.7); add([5.80, -0.34, 0.12], 1.1, [1, 0.97, 0.9], dusk * 0.7); }
@@ -292,7 +294,7 @@ precision highp float; uniform sampler2D uT; uniform float uB; in vec2 vU; out v
     const tape = (X, v, step, px, left) => { x.save(); x.beginPath(); x.rect(X, 34, 74, 232); x.clip(); x.fillStyle = 'rgba(10,16,28,.55)'; x.fillRect(X, 34, 74, 232); x.fillStyle = '#fff'; x.font = '700 15px ' + F; x.textAlign = left ? 'right' : 'left'; x.textBaseline = 'middle'; for (let k = Math.floor(v / step) - 6; k <= v / step + 6; k++) if (k >= 0) { const y = 150 - (k * step - v) * px; x.fillRect(left ? X + 66 : X, y - 1, 8, 2); x.fillText(k * step, left ? X + 60 : X + 13, y); } x.restore(); x.fillStyle = '#000'; x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.fillRect(X, 135, 74, 30); x.strokeRect(X, 135, 74, 30); x.fillStyle = '#fff'; x.font = '700 20px ' + F; x.textAlign = 'center'; x.fillText(left ? Math.round(v) : Math.round(v / 10) * 10, X + 37, 151); };
     tape(64, ac.ias, 10, 3.0, true); tape(374, al, 100, 0.46, false);
     const h = SIM.sim.hdgMag; x.save(); x.translate(W / 2, 330); x.fillStyle = 'rgba(8,12,22,.72)'; x.beginPath(); x.arc(0, 0, 92, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = '700 14px ' + F; x.textAlign = 'center'; for (let q = 0; q < 36; q++) { x.save(); x.rotate((q * 10 - h) * D2R); x.fillRect(-1, -90, 2, q % 3 ? 7 : 12); if (q % 3 === 0) x.fillText(['N', '3', '6', 'E', '12', '15', 'S', '21', '24', 'W', '30', '33'][q / 3], 0, -68); x.restore(); } x.restore();
-    x.fillStyle = '#0b1322'; x.fillRect(0, 0, W, 26); x.fillStyle = '#4fe36b'; x.font = '700 15px ' + F; x.textAlign = 'left'; x.fillText('GS ' + Math.round(ac.V / KT * Math.cos(ac.gamma)) + 'KT', 12, 14); x.textAlign = 'center'; x.fillStyle = '#fff'; x.fillText(pad3(h) + '\u00b0', W / 2, 14); x.textAlign = 'right'; x.fillStyle = '#39d0ff'; x.fillText('VS ' + Math.round(ac.vs / FT * 60 / 50) * 50, W - 12, 14);
+    x.fillStyle = '#0b1322'; x.fillRect(0, 0, W, 26); x.fillStyle = '#4fe36b'; x.font = '700 15px ' + F; x.textAlign = 'left'; x.fillText('GS ' + Math.round((SIM.flight.real() ? ac.gs : ac.V * Math.cos(ac.gamma)) / KT) + 'KT', 12, 14); x.textAlign = 'center'; x.fillStyle = '#fff'; x.fillText(pad3(h) + '\u00b0', W / 2, 14); x.textAlign = 'right'; x.fillStyle = '#39d0ff'; x.fillText('VS ' + Math.round(ac.vs / FT * 60 / 50) * 50, W - 12, 14);
     const up = (t, src) => { if (!t) { t = gl.createTexture(); } gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, src); SIM.gl.texParams(gl.TEXTURE_2D, gl.LINEAR, gl.LINEAR, gl.CLAMP_TO_EDGE); return t; };
     gl.activeTexture(gl.TEXTURE0); pfdT = up(pfdT, pfdC); const mm = $('mm'); if (mm && mm.width > 40) mfdT = up(mfdT, mm);
   }

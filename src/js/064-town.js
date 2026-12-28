@@ -12,10 +12,10 @@ layout(location=1) in vec3 aN;
 layout(location=2) in vec4 aP;   // centre in the mile, half width, half depth (metres)
 layout(location=3) in vec4 aQ;   // height of walls, rise of roof, turned, seed
 layout(location=4) in vec3 aC;   // tint against the ground colour
-uniform mat4 uVP; ${SIM.gl.COMMON}${SIM.gl.RTE}${SIM.gl.MILE}
+uniform mat4 uVP; ${SIM.gl.COMMON}${SIM.gl.RTE}${SIM.gl.MILE}${SIM.gl.SEASON}
 uniform vec2 uId, uSurvey, uRot; uniform vec4 uFade; uniform vec2 uNeed;   // mile, survey origin and direction; fade start, fade end, tree flag, land type; land share where they start and finish growing
 uniform sampler2D uKA, uKP, uCA, uC1, uC2; uniform vec4 uKAg, uKPg, uKPb, uCAg, uC1g, uC2g, uC1b, uC2b, uCKb; uniform vec3 uCs; uniform float uKs; uniform sampler2D uWI; uniform vec4 uWIg; uniform float uWs;
-out vec3 vWP, vN, vC; out vec4 vE;
+out vec3 vWP, vN, vC; out vec4 vE; flat out float vBare;
 vec3 toLinV(vec3 c){ return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
 void main(){
   vec2 t = aP.xy, l = aV.xy * aP.zw; vec3 n = aN; float rise = aQ.y;
@@ -29,23 +29,28 @@ void main(){
   float share = uFade.w < 0.5 ? k.r * (1.0 - smoothstep(0.45, 0.6, k.b)) : uFade.w < 1.5 ? k.g * (1.0 - smoothstep(0.30, 0.55, k.r)) : k.b * (1.0 - smoothstep(0.35, 0.7, k.g)) * (1.0 - smoothstep(0.15, 0.40, k.r));
   ${K.glsl.grove || ''}
   float up = smoothstep(uNeed.x, uNeed.y, share + (aQ.w - 0.5) * 0.10) * (1.0 - smoothstep(uFade.x, uFade.y, d)) * step(k.a, 0.494) * (1.0 - step(0.01, boxW(q, uCKb, 420.0) * uCs.z));   // none where an aerial photograph shows the real thing
-  if (up < 0.02) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vWP = vec3(0.0); vN = vec3(0.0, 0.0, 1.0); vC = vec3(0.0); vE = vec4(0.0); return; }
+  if (up < 0.02) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vWP = vec3(0.0); vN = vec3(0.0, 0.0, 1.0); vC = vec3(0.0); vE = vec4(0.0); vBare = 0.0; return; }
   vec3 c = textureLod(uCA, (q - uCAg.xy) * uCAg.zw, 0.0).rgb; c = mix(c, textureLod(uC1, (q - uC1g.xy) * uC1g.zw, 0.0).rgb, boxW(q, uC1b, 2600.0) * uCs.x); c = mix(c, textureLod(uC2, (q - uC2g.xy) * uC2g.zw, 0.0).rgb, boxW(q, uC2b, 2600.0) * uCs.y);
-  vC = toLinV(clamp(mix(c, vec3(dot(c, vec3(0.30, 0.59, 0.11))), 0.25) * aC * (aV.w > 0.5 ? 1.0 : 1.12), 0.0, 1.0)) * vec3(0.450, 0.474, 0.455);
+  vBare = uFade.z * uSn.x * (1.0 - evergreen(c)); c = season(c, uFade.z, aQ.w);
+  vC = toLinV(clamp(mix(c, vec3(dot(c, vec3(0.30, 0.59, 0.11))), 0.25) * mix(aC, vec3(1.02, 0.96, 0.90) * 0.86, vBare) * (aV.w > 0.5 ? 1.0 : 1.12), 0.0, 1.0)) * vec3(0.450, 0.474, 0.455);
   float hG = terrainH(q); if (uFade.w > 0.5 && uFade.w < 1.5) up *= ${K.glsl.grow};
   float h = uFade.z > 0.5 ? aV.z * aQ.x : aV.z < 0.5 ? -1.0 : aV.z < 1.5 ? aQ.x : aQ.x + rise;
   vWP = vec3(q + l * (uFade.z > 0.5 ? up : 1.0), (hG + h * up) * uZS); vN = n; vE = vec4(aV.w, aQ.w, h, abs(aN.x) > 0.5 ? aV.y * aP.w : aV.x * aP.z); gl_Position = toClip(uVP, vWP);
 }`;
   const FS = `#version 300 es
 precision highp float;
-${SIM.gl.COMMON}${SIM.gl.AIR}${SIM.field.LIT}
-uniform vec3 uEye; uniform float uNight, uLeaf, uStreet; in vec3 vWP, vN, vC; in vec4 vE; out vec4 o;   // vE: roof or leaf flag, seed, height, distance along the wall
+${SIM.gl.COMMON}${SIM.gl.AIR}${SIM.field.LIT}${SIM.gl.SEASON}
+uniform vec3 uEye; uniform float uNight, uLeaf, uStreet; in vec3 vWP, vN, vC; in vec4 vE; flat in float vBare; out vec4 o;   // vE: roof or leaf flag, seed, height, distance along the wall
 void main(){
-  vec3 n = normalize(vN); float nl = max(dot(n, uSunD), 0.0) * sunAt(vWP.xy), ao = mix(0.55, 1.0, smoothstep(0.0, 4.0, vE.z));
+  if (vBare > 0.02) {   // bare branches: lines that climb around the crown close by, a haze of twigs from farther off
+    float a = atan(vN.y, vN.x) * 0.159155, z = vE.z, s = vE.y, q = min(min(abs(fract(a * 7.0 + z * 0.31 + s * 7.0) - 0.5), abs(fract(a * 11.0 - z * 0.47 + s * 3.0) - 0.5)), abs(fract(a * 5.0 + z * 1.15 + s) - 0.5) * 1.5), fw = fwidth(z) * 0.5 + 0.02;
+    float twig = mix(1.0 - smoothstep(0.07, 0.07 + fw, q), 0.42, smoothstep(0.10, 0.55, fw)); if (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)) + s * 40.0) * 43758.547) > mix(1.0, twig + 0.10, vBare)) discard;
+  }
+  vec3 n = normalize(vN), alb = uSn.z > 0.01 ? snowy(vC, uSn.z * mix(1.0, 0.45, uLeaf), vE.y, 0.0, vE.x < 0.5 ? 0.0 : n.z + 0.25) : vC; float nl = max(dot(n, uSunD), 0.0) * sunAt(vWP.xy), ao = mix(0.55, 1.0, smoothstep(0.0, 4.0, vE.z));
   float wrap = max((dot(n, uSunD) + 0.55) / 1.55, 0.0) * sunAt(vWP.xy);                      // leaves let light through, so a crown's far side is green, not black
   vec3 v = normalize(uEye - vWP); wrap += 0.35 * pow(max(dot(-v, uSunD), 0.0), 4.0) * sunAt(vWP.xy);
-  vec3 L = vC * (uSunE * mix(nl, wrap * 0.92, uLeaf) + (uAmbU * (0.5 + 0.5 * n.z) + uAmbD * (0.5 - 0.5 * n.z)) * mix(ao, 0.72 + 0.28 * ao, uLeaf)) / PI;
-  L += vC * vec3(1.0, 0.78, 0.54) * uStreet * (0.55 + 0.45 * abs(n.z)) * mix(1.0, 0.45, smoothstep(2.0, 9.0, vE.z)) * 0.42 / uAirM.w;   // street light on walls and leaves
+  vec3 L = alb * (uSunE * mix(nl, wrap * 0.92, uLeaf) + (uAmbU * (0.5 + 0.5 * n.z) + uAmbD * (0.5 - 0.5 * n.z)) * mix(ao, 0.72 + 0.28 * ao, uLeaf)) / PI;
+  L += alb * vec3(1.0, 0.78, 0.54) * uStreet * (0.55 + 0.45 * abs(n.z)) * mix(1.0, 0.45, smoothstep(2.0, 9.0, vE.z)) * 0.42 / uAirM.w;   // street light on walls and leaves
   if (vE.x < 0.5) {                                                                    // windows: dark glass by day, some of them lit after sunset
     vec2 g = vec2(vE.w / 3.1 + 0.5, vE.z / 2.7), f = fract(g); float fw = max(fwidth(g.x), fwidth(g.y)), vis = 1.0 - smoothstep(0.3, 0.9, fw), w = mix(0.16, step(0.28, f.x) * step(f.x, 0.72) * step(0.36, f.y) * step(f.y, 0.80), vis) * step(0.0, vE.z);
     L *= 1.0 - 0.62 * w; float r = fract(sin(dot(floor(g), vec2(12.99, 78.23)) + vE.y * 91.0) * 43758.55); L += vec3(1.0, 0.68, 0.36) * w * mix(0.45, step(0.55, r) * (0.5 + r), vis) * uNight * 0.34 / uAirM.w;

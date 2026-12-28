@@ -31,9 +31,19 @@ A link can go straight to a start:
 - **Stick**: drag to fly, let go to hold heading and altitude.
 - **Travel**: glide to a place, step through airspace one volume at a time, take a tour, or fly a whole leg in seconds.
 - **1× ▸▸**: how fast time runs. Each press goes to 2×, 4×, 8×, then skips ahead to half a mile before the next airspace change and returns to 1×.
-- **Sun**, **Satellite / Chart** and **Layers** change the light, the ground and what is drawn.
+- **Sky**: the page opens on the real time and the real weather at your airport. Pick another hour, month or sky at any time.
+- **Yoke**: *Easy* asks the airplane for a climb and a bank; *Real* gives you the controls themselves, with trim and stalls.
+- **Satellite / Chart** and **Layers** change the ground and what is drawn.
 
 The Guide inside the page has the chart key, VFR rules, keyboard shortcuts, and a list of what is real and what is filled in for each state.
+
+## How real is it?
+
+- **Flight**: both airplanes fly on [JSBSim](https://github.com/JSBSim-Team/jsbsim), built from the published handbook figures and checked against 36 of them. See [docs/FLIGHT_MODEL.md](docs/FLIGHT_MODEL.md).
+- **Weather**: the nearest airport's latest report, with winds aloft, cloud layers, visibility, rain, snow, and snow on the ground. It comes from the National Weather Service and Open-Meteo, asked for by your browser.
+- **Night**: sun, moon and stars stand where they really are.
+
+What comes next is in [docs/PLAN.md](docs/PLAN.md).
 
 ## Run and build
 
@@ -54,10 +64,13 @@ python3 build.py
 | `src/js/` | the engine, shared by all states |
 | `src/states/` | one profile per state: places, tours, rules, colours |
 | `data/<state>/` | terrain, satellite ground, airspace and airports |
+| `engine/` | the flight dynamics engine and the two airplanes |
+| `tools/flight/` | makes the airplanes and checks them: `node tools/flight/validate.mjs` |
+| `docs/` | the plan and the flight model |
 | `data/start.json` | the state outlines, airports and airspace on the start screen |
 
 ## License
 
 Copyright © 2026 Abe Hoffman. All rights reserved. You may use the page for personal, non-commercial study; anything else needs written permission. See [LICENSE](LICENSE).
 
-The imagery, terrain, chart data, fonts and tone curve belong to others and keep their own licenses. See [THIRD_PARTY.md](THIRD_PARTY.md).
+The flight engine, imagery, terrain, chart data, fonts and tone curve belong to others and keep their own licenses. See [THIRD_PARTY.md](THIRD_PARTY.md).

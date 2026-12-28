@@ -15,10 +15,10 @@ layout(location=0) in vec3 aG;   // place in the tile (0..1, 0..1), skirt flag
 layout(location=1) in vec3 aI;   // tile origin x, y and size
 uniform mat4 uVP;
 ${SIM.gl.COMMON}${SIM.gl.RTE}
-out vec2 vP; out vec3 vWP;
+uniform sampler2D uSnT; out vec2 vP; out vec3 vWP; out float vSn;   // vSn: snow on the ground
 void main(){
   vec2 p = aI.xy + aG.xy * aI.z;
-  float h = terrainH(p);
+  float h = terrainH(p); vSn = textureLod(uSnT, (p - uGB.xy) * uGB.zw, 0.0).r;
   vP = p; vWP = vec3(p, h * uZS - aG.z * aI.z * 0.03);
   gl_Position = toClip(uVP, vWP);
 }`;
@@ -50,7 +50,7 @@ float shore(float s){ return clamp((s - 0.502) / max(fwidth(s), 0.004) + 0.5, 0.
 
   const PHOTO = (K) => `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DArray;
-${SIM.gl.COMMON}${SIM.gl.AIR}${SIM.gl.MILE}${MAPS}${CONTOUR(K)}
+${SIM.gl.COMMON}${SIM.gl.AIR}${SIM.gl.MILE}${SIM.gl.SEASON}${MAPS}${CONTOUR(K)}
 uniform vec3 uEye;
 uniform sampler2D uCA, uC1, uC2, uCK;           // satellite colour: state, two regional close-ups, one airport from an aerial photograph
 uniform vec4 uCAg, uC1g, uC2g, uCKg, uC1b, uC2b, uCKb; uniform vec3 uCs;
@@ -59,7 +59,7 @@ uniform highp sampler2DArray uPat3;              // close-up patterns: 0 suburb 
 uniform sampler2D uCov; uniform vec4 uCl;       // cloud cover map; shade depth, base height, drift x, y
 uniform vec4 uMisc; uniform vec2 uRot;          // survey grid origin x, y; night 0..1; seconds; direction of the grid's east axis
 uniform vec2 uOpt;                              // contours, close-up pattern strength
-in vec2 vP; in vec3 vWP; out vec4 o;
+in vec2 vP; in vec3 vWP; in float vSn; out vec4 o;
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 void main(){
   vec2 q = mir(vP), sg = vec2(vP.x < uBnd.x || vP.x > uBnd.z ? -1.0 : 1.0, vP.y < uBnd.y || vP.y > uBnd.w ? -1.0 : 1.0);
@@ -95,6 +95,7 @@ void main(){
   if (wk > 0.0) c = mix(c, texture(uCK, (q - uCKg.xy) * uCKg.zw).rgb, wk);
   float fine = max(w1, w2);
   ${K.glsl.canopy || ''}
+  float sNoise = textureLod(uCov, q / 610.0, 0.0).g * 0.5 + textureLod(uCov, q / 97.0, 0.0).b * 0.5; if (uSn.x + uSn.y > 0.0) c = mix(season(c, tree, sNoise), c, wat);
 
   // ---- close-up patterns, all averaging to one so they vanish smoothly with distance
   vec4 dC = textureGrad(uPat3, vec3(f, 0.0), gx, gy);
@@ -108,15 +109,17 @@ void main(){
   pat = mix(pat, dG.rgb * 2.0 * mix(1.0, dF.a * 2.0, 0.35) * (1.0 + (0.34 - 0.24 * fine) * ft_ * vec3(1.15, 1.0, 0.75)), fld);   // whole fields differ in tone where the satellite is too coarse to show them
   pat = mix(pat, vec3(mix(dE.a, band, 0.62) * 2.0), steep * (1.0 - 0.5 * tree));
   pat = mix(pat, dC.rgb * 2.0, urb * (1.0 - steep)); pat = mix(pat, vec3(0.88 + 0.24 * mo), core);                                                                  // paved, between the blocks downtown
+  if (uSn.x > 0.0) pat = mix(pat, vec3(dot(pat, vec3(0.30, 0.59, 0.11))), uSn.x * 0.8 * (1.0 - 0.6 * urb));   // the tufts and crops are not green out of season
   c *= mix(vec3(1.0), pat, uOpt.y * (1.0 - wk) * (1.0 - wat));
   float close = smoothstep(700.0, 40.0, dist) * uOpt.y * (1.0 - wat);                              // grit and grass right under the wheels
-  if (close > 0.0) { vec2 mq = q / 37.0; vec3 g1 = textureGrad(uPat3, vec3(mq, 1.0), dFdx(q) / 37.0, dFdy(q) / 37.0).rgb, g2 = textureGrad(uPat3, vec3(rq / 163.0, 1.0), dFdx(rq) / 163.0, dFdy(rq) / 163.0).rgb; c *= mix(vec3(1.0), g1 * g2 * 4.0, close * 0.85); }
+  if (close > 0.0) { vec2 mq = q / 37.0; vec3 g1 = textureGrad(uPat3, vec3(mq, 1.0), dFdx(q) / 37.0, dFdy(q) / 37.0).rgb, g2 = textureGrad(uPat3, vec3(rq / 163.0, 1.0), dFdx(rq) / 163.0, dFdy(rq) / 163.0).rgb, gg = g1 * g2 * 4.0; gg = mix(gg, vec3(dot(gg, vec3(0.30, 0.59, 0.11))), uSn.x * 0.8); c *= mix(vec3(1.0), gg, close * 0.85); }
   vec3 alb = toLin(clamp(c, 0.0, 1.0)) * vec3(0.450, 0.474, 0.455) * mix(${fl(K.bright)}, 1.0, wat);
 ${K.glsl.rock || ''}
   // ---- light. The photographs already hold mid-morning shading, so divide that out before applying today's sun
   const vec3 acq = vec3(0.330, -0.560, 0.760);
   float was = clamp(0.30 + 0.70 * max(dot(nT, acq), 0.0) / acq.z, 0.50, 1.35);
   alb /= mix(1.0, was, 0.8);
+  float much = max(vSn * uSn.w, uSn.z * (1.0 - uSn.w)); if (much > 0.01) alb = mix(snowy(alb, much, sNoise, tree * (1.0 - 0.5 * urb), nT.z) * mix(vec3(1.0), clamp(pat, 0.55, 1.3), 0.55 * uOpt.y * urb), alb, wat);
   float sun = mix(texture(uSB, (q - uGB.xy) * uGB.zw).r, texture(uSI, (q - uGI.xy) * uGI.zw).r, insetW(q));
   vec2 cq = vP + uSunD.xy / max(uSunD.z, 0.12) * max(uCl.y - hM, 0.0);
   float cov = textureLod(uCov, (cq + uCl.zw) / 61440.0, 0.0).r;
@@ -229,7 +232,7 @@ void main(){
 precision highp float; precision highp sampler2D; uniform sampler2D uT, uH; uniform vec2 uS; out vec4 o; ${PACK}
 void main(){ ivec2 q = ivec2(gl_FragCoord.xy); float d = dec(texelFetch(uT, q, 0).rg) - texelFetch(uH, q, 0).r; o = vec4(1.0 - smoothstep(uS.x, uS.x + uS.y, d)); }`;
   function shadow(g) {
-    const gl = SIM.gl.gl, B = SIM.gl, w = g.w, h = g.h, d = SIM.sky.dir, el = Math.max(SIM.sky.sunEl, 0.028);
+    const gl = SIM.gl.gl, B = SIM.gl, w = g.w, h = g.h, d = SIM.sky.dir, el = Math.max(SIM.sky.litEl, 0.028);
     if (!shA) { shA = B.program(B.QUAD_VS, SHA, 'shadow a'); shB = B.program(B.QUAD_VS, SHB, 'shadow b'); shC = B.program(B.QUAD_VS, SHC, 'shadow c'); }
     const mk = (f) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, f, w, h); B.texParams(gl.TEXTURE_2D, gl.NEAREST, gl.NEAREST, gl.CLAMP_TO_EDGE); return t; };
     if (!g.shade) { g.shade = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, g.shade); gl.texStorage2D(gl.TEXTURE_2D, 6, gl.R8, w, h); B.texParams(gl.TEXTURE_2D, gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR, gl.CLAMP_TO_EDGE); }
@@ -318,7 +321,7 @@ void main(){ ivec2 q = ivec2(gl_FragCoord.xy); float d = dec(texelFetch(uT, q, 0
   };
   /* Keep the shadow maps in step with the sun. One map per frame at most, so a moving sun stays smooth. */
   T.shade = (S, force) => {
-    if (SIM.sky.sunEl < -0.02 || S.look !== 'photo') return;
+    if (SIM.sky.litEl < -0.02 || S.look !== 'photo') return;
     for (const l of [S.inset.h, S.lay.base]) if (l && moved(l)) { shadow(l); if (!force) return; }
   };
 
@@ -358,6 +361,7 @@ void main(){ ivec2 q = ivec2(gl_FragCoord.xy); float d = dec(texelFetch(uT, q, 0
     G.bind(3, base.norm, u.uNB); G.bind(4, I ? I.norm : base.norm, u.uNI);
     G.bind(5, S.k_st ? S.k_st.tex : grey1, u.uKA); G.bind(6, S.k_home ? S.k_home.tex : grey1, u.uKP); G.bind(7, I && I.water ? I.water.tex : grey1, u.uWI);
     gl.uniform4fv(u.uKAg, S.k_st ? S.k_st.g : noneG); gl.uniform4fv(u.uKPg, S.k_home ? S.k_home.g : noneG); gl.uniform4fv(u.uKPb, S.k_home ? S.k_home.box : none); gl.uniform4fv(u.uWIg, I && I.water ? I.water.g : noneG);
+    if (!T.snow) T.snow = G.byteTex(new Uint8Array([0]), 1, 1, 1); { const w = SIM.wx.snow; if (w.map && !w.tex) w.tex = G.byteTex(w.map, w.w, w.h, 1); G.bind(16, w.tex || T.snow, u.uSnT); }
     gl.uniform2f(u.uKs, S.k_home ? 1 : 0, I && I.water ? 1 : 0); gl.uniform2f(u.uOpt, S.opts.contours[S.look] ? 1 : 0, S.det3 ? S.q.pattern : 0);
     if (isPhoto) {
       const [a, b] = S.pair, A = S.col.st, C = SIM.clouds, shot = S.col[SIM.here.aerial];

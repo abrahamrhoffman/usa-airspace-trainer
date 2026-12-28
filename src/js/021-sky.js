@@ -2,7 +2,7 @@
 /* Sky: the sun's position and a clear-air atmosphere computed on the CPU (Rayleigh, haze, ozone, and multiple
    scattering after Hillaire 2020). The result is a small lookup table of sky radiance that the shaders share. */
 SIM.sky = (() => {
-  const K = { hour: 10, doy: null, haze: 3.6, sunEl: 0, sunAz: 0, night: 0, tex: null, dir: [0, 0, 1], E: [1, 1, 1], ambU: [0, 0, 0], ambD: [0, 0, 0], glow: [1, 1, 1], exp: 8, hzn: [0.8, 0.86, 0.92], zen: [0, 0, 0] };
+  const K = { hour: 10, doy: null, haze: 3.6, sunEl: 0, sunAz: 0, night: 0, tex: null, dir: [0, 0, 1], E: [1, 1, 1], ambU: [0, 0, 0], ambD: [0, 0, 0], glow: [1, 1, 1], exp: 8, over: 0, thru: 1, snow: 0, fog: [0, 400, 0], moon: null, litEl: 0, skyD: [0, 0, 1], E0: [1, 1, 1], oc: [0, 0, 0], season: [0, 0, 0, 0], hzn: [0.8, 0.86, 0.92], zen: [0, 0, 0] };
   const RG = 6360e3, RT = 6460e3, HR = 8000, HM = 1200, bR = [5.802e-6, 13.558e-6, 33.1e-6], bO = [0.650e-6, 1.881e-6, 0.085e-6], MIE = 1.9e-6, MIA = 0.25e-6, GG = 0.78;
   const NA = 128, NE = 64, SUN = [1.0, 0.975, 0.93];
   K.g = GG; K.bR = bR; K.HR = HR; K.HM = HM;
@@ -16,9 +16,20 @@ SIM.sky = (() => {
     return { el, az: (az + 2 * Math.PI) % (2 * Math.PI) };
   };
   K.SUMMER = 196;   // 15 July
-  K.today = () => { const d = new Date(); return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5); };
-  /* The date to begin with. Michigan's satellite pictures show it in full leaf, so its season is summer; Arizona starts on today's date. */
-  K.start = () => (SIM.here.clock.summer ? K.SUMMER : K.today());
+  /* The time and date in the state at this moment, wherever the device is. */
+  K.now = () => { const z = (o) => { const d = new Date(Date.now() + o * 36e5); return { hour: d.getUTCHours() + d.getUTCMinutes() / 60 + d.getUTCSeconds() / 3600, doy: Math.floor((d - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5) }; }; return z(SIM.utcOff(z(SIM.here.clock.utc).doy)); };
+  K.today = K.start = () => K.now().doy;
+  /* Plants at rest (0..1) and autumn colour (0..1) on a date, where the state has seasons to speak of. */
+  K.rest = (doy) => (!SIM.here.clock.summer ? [0, 0] : [doy >= 200 ? sstep(291, 320, doy) : 1 - sstep(106, 142, doy), sstep(262, 286, doy) * (1 - sstep(298, 322, doy))]);
+  K.jd = () => Date.UTC(new Date().getFullYear(), 0, 0) / 864e5 + 2440587.5 + K.doy + (K.hour - SIM.utcOff(K.doy)) / 24;
+  /* Where the moon stands and how much of it is lit: the main terms of its motion, good to a third of a degree. */
+  K.moonAt = (jd, lat, lon) => {
+    const d = jd - 2451545, s = (a) => Math.sin(a * D2R), c = (a) => Math.cos(a * D2R), M = 134.963 + 13.064993 * d, F = 93.272 + 13.22935 * d, D = 297.850 + 12.190749 * d, g = 357.529 + 0.98560028 * d;
+    const lo = 218.316 + 13.176396 * d + 6.289 * s(M) + 1.274 * s(2 * D - M) + 0.658 * s(2 * D) - 0.186 * s(g), be = 5.128 * s(F) + 0.281 * s(M + F) - 0.278 * s(F - M), ec = 23.439, sun = 280.459 + 0.98564736 * d + 1.915 * s(g), th = Math.acos(clamp(c(be) * c(lo - sun), -1, 1));
+    const x = c(be) * c(lo), y = c(ec) * c(be) * s(lo) - s(ec) * s(be), z = s(ec) * c(be) * s(lo) + c(ec) * s(be), ha = (280.46062 + 360.98564737 * d + lon) * D2R - Math.atan2(y, x), de = Math.asin(z), la = lat * D2R;
+    const el = Math.asin(Math.sin(la) * Math.sin(de) + Math.cos(la) * Math.cos(de) * Math.cos(ha)), az = Math.atan2(-Math.cos(de) * Math.sin(ha), Math.sin(de) * Math.cos(la) - Math.cos(de) * Math.sin(la) * Math.cos(ha));
+    return { el: el - 0.0166 * Math.cos(el), az: (az + 2 * Math.PI) % (2 * Math.PI), lit: (1 - Math.cos(th)) / 2 };
+  };
   /* Local time of sunrise or sunset (when the sun's upper edge meets the horizon). */
   K.sunEvent = (set, doy, lat, lon) => { let a = set ? 12 : 0, b = set ? 24 : 12; for (let i = 0; i < 24; i++) { const m = (a + b) / 2, up = K.sun(m, doy, lat, lon).el > -0.0145; if (up === set) a = m; else b = m; } return (a + b) / 2; };
 
@@ -107,46 +118,53 @@ SIM.sky = (() => {
     const y = 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; const sat = lerp(0.72, 1.40, sstep(0.04, 0.40, y)); v = v.map((q) => y + (q - y) * sat); return n.map((r) => clamp(r[0] * v[0] + r[1] * v[1] + r[2] * v[2], 0, 1));
   };
   /* Table lookup on the CPU, for overlay haze and the cockpit. */
-  K.at = (az, el) => { const i = Math.round(clamp(az / Math.PI, 0, 1) * (NA - 1)), j = Math.round(Math.sqrt(clamp(el / (Math.PI / 2), 0, 1)) * (NE - 1)), o = (j * NA + i) * 4; return [lut[o], lut[o + 1], lut[o + 2]]; };
+  K.at = (az, el) => { const i = Math.round(clamp(az / Math.PI, 0, 1) * (NA - 1)), j = Math.round(Math.sqrt(clamp(el / (Math.PI / 2), 0, 1)) * (NE - 1)), o = (j * NA + i) * 4; return [out[o], out[o + 1], out[o + 2]]; };
 
-  let last = null, job = null; const spare = new Float32Array(NA * NE * 4);
+  let last = null, job = null, clear = null, said = null; const spare = new Float32Array(NA * NE * 4), out = new Float32Array(NA * NE * 4);
   /* Recompute when the sun, the haze setting or the height has moved enough to matter. psi0 = grid convergence (radians). */
   K.update = (x, y, zM, force) => {
     const gl = SIM.gl.gl, ll = SIM.proj.inv(x, y); if (K.doy === null) K.doy = K.start();
-    const s = K.sun(K.hour, K.doy, ll[1], ll[0]), az = s.az - SIM.proj.conv(x, y) * D2R, mie = K.haze;
-    K.sunEl = s.el; K.sunAz = s.az; K.dir = [Math.sin(az) * Math.cos(s.el), Math.cos(az) * Math.cos(s.el), Math.sin(s.el)];
-    if (!force && last && Math.abs(last.el - s.el) < 0.0022 && last.mie === mie) {
-      if (!job && Math.abs(last.z - zM) < 420) return false;
+    const s = K.sun(K.hour, K.doy, ll[1], ll[0]), conv = SIM.proj.conv(x, y) * D2R, vec = (q) => { const a = q.az - conv; return [Math.sin(a) * Math.cos(q.el), Math.cos(a) * Math.cos(q.el), Math.sin(q.el)]; }, mie = K.haze, m = K.moon = K.moonAt(K.jd(), ll[1], ll[0]);
+    K.sunEl = s.el; K.sunAz = s.az; K.skyD = vec(s); m.dir = vec(m); const night = s.el < -0.105 && m.el > 0.02; K.dir = night ? m.dir : K.skyD; K.litEl = night ? m.el : s.el;   // well after sunset the moon is what casts shadows
+    K.moonE = night ? 9.5e-4 * Math.pow(m.lit, 1.4) * sstep(0.02, 0.55, Math.sin(m.el)) * sstep(-0.105, -0.21, s.el) : 0;
+    if (!force && last && Math.abs(last.el - s.el) < 0.012 && last.mie === mie) {
+      if (!job && Math.abs(last.z - zM) < 420 && Math.abs(last.el - s.el) < 0.0022) return compose(false);
       if (!job) { job = { z: zM, el: s.el, j: 0 }; gAcc = [0, 0, 0]; }
-      work = spare; const e = Math.min(NE, job.j + 4); buildRows(job.z, job.el, mie, job.j, e); job.j = e; if (e < NE) return false;
+      work = spare; const e = Math.min(NE, job.j + 4); buildRows(job.z, job.el, mie, job.j, e); job.j = e; if (e < NE) return compose(false);
       lut.set(spare); last = { el: job.el, mie, z: job.z }; job = null;
     } else {
       if (!last || last.mie !== mie) { buildT(mie); buildMS(mie); }
       job = null; last = { el: s.el, mie, z: zM }; buildSky(zM, s.el, mie);
     }
     { const g = gAcc, y = 0.3 * g[0] + 0.6 * g[1] + 0.1 * g[2] || 1; K.glow = g.map((v) => v / y); }
-    // light reaching the ground: direct sun, then the whole sky dome
-    const st = T(700, Math.sin(s.el)).slice(); K.E = st.map((v, c) => v * SUN[c]);
-    const A = [0, 0, 0]; let wsum = 0;
-    for (let j = 0; j < NE; j++) { const el = Math.pow(j / (NE - 1), 2) * Math.PI / 2, de = 2 * (j + 0.5) / ((NE - 1) * (NE - 1)) * Math.PI / 2, w = Math.sin(el) * Math.cos(el) * de; for (let i = 0; i < NA; i += 4) { const o = (j * NA + i) * 4, cs = Math.cos(el) * Math.cos(s.el) * Math.cos(i / (NA - 1) * Math.PI) + Math.sin(el) * Math.sin(s.el), ph = (1 - GG * GG) / (4 * Math.PI * Math.pow(1 + GG * GG - 2 * GG * cs, 1.5)); for (let c = 0; c < 3; c++) A[c] += (lut[o + c] + K.glow[c] * lut[o + 3] * ph) * w; } wsum += w; }
+    // light reaching the ground on a clear day: direct sun, then the whole sky dome
+    const st = T(700, Math.sin(s.el)).slice(), E = st.map((v, c) => v * SUN[c]), A = [0, 0, 0];
+    for (let j = 0; j < NE; j++) { const el = Math.pow(j / (NE - 1), 2) * Math.PI / 2, de = 2 * (j + 0.5) / ((NE - 1) * (NE - 1)) * Math.PI / 2, w = Math.sin(el) * Math.cos(el) * de; for (let i = 0; i < NA; i += 4) { const o = (j * NA + i) * 4, cs = Math.cos(el) * Math.cos(s.el) * Math.cos(i / (NA - 1) * Math.PI) + Math.sin(el) * Math.sin(s.el), ph = (1 - GG * GG) / (4 * Math.PI * Math.pow(1 + GG * GG - 2 * GG * cs, 1.5)); for (let c = 0; c < 3; c++) A[c] += (lut[o + c] + K.glow[c] * lut[o + 3] * ph) * w; } }
     const k = 2 * Math.PI / (NA / 4); K.night = sstep(-0.03, -0.19, s.el);
-    const airglow = [0.9e-5, 1.15e-5, 1.7e-5], sv = Math.max(Math.sin(s.el), 0); K.ambU = A.map((v, c) => v * k * [1.95, 1.45, 1.03][c] + airglow[c] * 6);   // a little extra, and whiter, for light scattered back by clouds and dust
-    K.ambD = K.ambU.map((v, c) => (v + K.E[c] * sv) * SIM.here.look.bounce[c]);   // light thrown back up by the ground: pale desert gives more than green country
-    for (let q = 0; q < NA * NE; q++) for (let c = 0; c < 3; c++) lut[q * 4 + c] += airglow[c];
-    // exposure follows the light but not all the way, so dusk still reads as dusk
-    const key = (0.3 * (K.E[0] * sv + K.ambU[0]) + 0.6 * (K.E[1] * sv + K.ambU[1]) + 0.1 * (K.E[2] * sv + K.ambU[2])) / Math.PI * 0.22;
-    K.key = key; K.exp = Math.min((K.ev || 8.8) * Math.pow(Math.max(key, 1.5e-6) / 0.03, -0.72), 1500);
+    clear = { E, A: A.map((v, c) => v * k * [1.95, 1.45, 1.03][c] + DARK[c] * lerp(6, 15, K.night)) };   // a little extra, and whiter, for light scattered back by clouds and dust
+    return compose(true);
+  };
+  const DARK = [0.9e-5, 1.15e-5, 1.7e-5], WHITE = [0.985, 1.0, 1.03], MOON = [0.86, 0.94, 1.06];
+  /* The clear sky, then the clouds' share of it. Under a deck the light is white, even and dim: over is how much of the sky it fills,
+     thru how much of the direct light gets past it. Cheap enough to redo whenever either changes. */
+  function compose(fresh) {
+    const gl = SIM.gl.gl, q = [K.over, K.thru, K.snow, K.moonE * 1e3, K.dir[2] * 0.3]; if (!fresh && said && q.every((v, i) => Math.abs(v - said[i]) < 0.012)) return false; said = q;
+    const E = clear.E.map((v, c) => v + K.moonE * MOON[c]), A = clear.A.map((v, c) => v + K.moonE * [0.10, 0.14, 0.20][c]), sv = Math.max(Math.sin(K.litEl), 0), Y = (v) => 0.3 * v[0] + 0.6 * v[1] + 0.1 * v[2], oc = Y(E.map((v, c) => v * sv + A[c])) * lerp(0.34, 0.75, K.night), k = K.over; K.E0 = E; K.A0 = A;
+    K.E = E.map((v) => v * K.thru); K.ambU = A.map((v, c) => lerp(v, oc * WHITE[c], k)); K.oc = WHITE.map((v) => v * oc * 3 / (7 * Math.PI));   // oc: a deck's brightness toward the horizon; three times that overhead
+    K.ambD = K.ambU.map((v, c) => (v + K.E[c] * sv) * lerp(SIM.here.look.bounce[c], [0.55, 0.58, 0.62][c], K.snow * 0.8));   // light thrown back up by the ground: pale desert gives more than green country, snow the most
+    const key = (0.3 * (K.E[0] * sv + K.ambU[0]) + 0.6 * (K.E[1] * sv + K.ambU[1]) + 0.1 * (K.E[2] * sv + K.ambU[2])) / Math.PI * 0.22;   // exposure follows the light but not all the way, so dusk still reads as dusk
+    K.key = key; K.exp = lerp(Math.min((K.ev || 8.8) * Math.pow(Math.max(key, 1.5e-6) / 0.03, -0.72), 1500), 1500, K.night);
     { const I = K.E.map((v, c) => v * sv + K.ambU[c]), y = 0.2126 * I[0] + 0.7152 * I[1] + 0.0722 * I[2], a = 0.10; K.wb = I.map((v) => clamp(Math.pow(y / Math.max(v, 1e-9), a), 0.85, 1.15)); }
-    for (let q = 0; q < hl.length; q++) hl[q] = half(lut[q]);
+    for (let j = 0; j < NE; j++) { const se = Math.sin(Math.pow(j / (NE - 1), 2) * Math.PI / 2), h = (1 + 2 * se) * k; for (let i = 0; i < NA; i++) { const o = (j * NA + i) * 4; for (let c = 0; c < 3; c++) hl[o + c] = half(out[o + c] = (lut[o + c] + DARK[c] + K.moonE * [0.012, 0.020, 0.034][c]) * (1 - k) + K.oc[c] * h); hl[o + 3] = half(out[o + 3] = lut[o + 3] * (1 - k) * (1 - k)); } }
     if (!K.tex) { K.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, K.tex); SIM.gl.texParams(gl.TEXTURE_2D, gl.LINEAR, gl.LINEAR, gl.CLAMP_TO_EDGE); }
     gl.bindTexture(gl.TEXTURE_2D, K.tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, NA, NE, 0, gl.RGBA, gl.HALF_FLOAT, hl);
     const h0 = K.at(Math.PI * 0.5, 0.01); K.hzn = K.tone(h0); K.zen = K.tone(K.at(Math.PI / 2, 1.2));
     return true;
-  };
+  }
   K.uniforms = (prog) => {
     const gl = SIM.gl.gl, u = prog.u, q = K.clear, m = (MIE + MIA) * K.haze * q;                 // clear: seen from high above, most of the haze is dialled out so the map stays crisp
     SIM.gl.bind(2, K.tex, u.uSky);
-    if (u.uSunD) gl.uniform3fv(u.uSunD, K.dir); if (u.uSunE) gl.uniform3fv(u.uSunE, K.E);
+    if (u.uSunD) gl.uniform3fv(u.uSunD, K.dir); if (u.uSunE) gl.uniform3fv(u.uSunE, K.E); if (u.uSkyD) gl.uniform3fv(u.uSkyD, K.skyD); if (u.uFog) gl.uniform4f(u.uFog, K.fog[0], K.fog[1], K.fog[2], 0);
     if (u.uAmbU) gl.uniform3fv(u.uAmbU, K.ambU); if (u.uAmbD) gl.uniform3fv(u.uAmbD, K.ambD); if (u.uGlow) gl.uniform3fv(u.uGlow, K.glow);
     if (u.uWB) gl.uniform3fv(u.uWB, K.wb);
     if (u.uAirR) gl.uniform4f(u.uAirR, bR[0] * q, bR[1] * q, bR[2] * q, HR); if (u.uAirM) gl.uniform4f(u.uAirM, m, HM, GG, K.exp * K.adapt);

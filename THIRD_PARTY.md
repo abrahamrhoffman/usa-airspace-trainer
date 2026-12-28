@@ -10,7 +10,15 @@ These items are not covered by [LICENSE](LICENSE). Each keeps its own terms.
 | Star positions | `world.json` | [d3-celestial](https://github.com/ofrohn/d3-celestial), © 2015 Olaf Frohn, [BSD 3-Clause](licenses/d3-celestial-BSD-3-Clause.txt) |
 | B612 and B612 Mono typefaces | `fonts/`, subset to Latin | [The B612 Project Authors](https://github.com/polarsys/b612), [SIL Open Font License 1.1](licenses/B612-OFL-1.1.txt) |
 | AgX tone curve | `tone()` in `src/js/02-gl.js`, `K.tone` in `src/js/021-sky.js` | AgX by Troy Sobotka; polynomial fit © 2024 Missing Deadlines (Benjamin Wrensch), [MIT](licenses/minimal-agx-MIT.txt) |
+| JSBSim flight dynamics engine | `engine/jsbsim.wasm`, `engine/jsbsim.js`: separate files, loaded as they are and replaceable by your own build | [JSBSim](https://github.com/JSBSim-Team/jsbsim), © Jon S. Berndt and the JSBSim team, [LGPL 2.1](licenses/jsbsim-LGPL-2.1.txt), unmodified, version 1.2.5-dev. Compiled and wrapped by [jsbsim-wasm](https://www.npmjs.com/package/@0x62/jsbsim-wasm) 1.2.4-beta.4, © 2026 Benedict Lewis, [MIT](licenses/jsbsim-wasm-MIT.txt). Source: the JSBSim repository, and the wrapper's package, which says how it is built |
 | Magnetic declination | `world.json` | World Magnetic Model 2025, NOAA/NCEI and British Geological Survey, public domain |
+
+Asked for by the visitor's own browser while flying, never stored here:
+
+| Service | What for | Terms |
+|---|---|---|
+| [National Weather Service](https://www.weather.gov/documentation/services-web-api) | airport weather reports | U.S. government work, public domain |
+| [Open-Meteo](https://open-meteo.com) | winds and temperatures aloft, cloud tops, snow depth | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); free for non-commercial use |
 
 `data/start.json` is a short extract of the two `world.json` files, with the state outlines from [Natural Earth](https://www.naturalearthdata.com) (public domain). The pictures in `places.webp` were taken in the simulator.
 

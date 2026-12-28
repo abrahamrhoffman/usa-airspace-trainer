@@ -94,9 +94,12 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--cyan);outl
 #side b{font-weight:700;color:var(--cyan)}
 #side button.on{background:#f7f4ea;color:var(--ink);border-color:var(--ink)}#side button.on b{color:var(--blue)}
 body.overview #bZs{display:none}
-#sunPop{position:absolute;z-index:4;top:min(calc(192px + var(--mm) + var(--st)),calc(100vh - 480px));right:calc(6px + var(--sr));width:min(300px,calc(100vw - 12px));padding:10px 12px 12px}
+#sunPop{--pt:max(calc(8px + var(--st)),min(calc(192px + var(--mm) + var(--st)),calc(100vh - 660px)));box-sizing:border-box;position:absolute;z-index:4;top:var(--pt);right:calc(6px + var(--sr));width:min(312px,calc(100vw - 12px));max-height:calc(100vh - var(--pt) - 8px - var(--sb));overflow:auto;overscroll-behavior:contain;padding:10px 12px 12px}
 #sunPop[hidden]{display:none}
-#sunPop h2{margin:0 0 6px;font-size:13px}#sunPop p{margin:6px 0 0;font-size:11.5px;color:#44536e}
+#sunPop h2{margin:12px 0 6px;font-size:13px}#sunPop h2:first-child{margin-top:0}#sunPop p{margin:6px 0 0;font-size:11.5px;color:#44536e}
+#wxNow{margin-bottom:8px}#wxNow p{margin:0 0 6px}#wxNow .who b{color:var(--ink)}#wxNow dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:12px;line-height:1.35}#wxNow dt{color:#44536e}#wxNow dd{margin:0}#wxNow code{display:block;margin-top:7px;padding:5px 7px;border-radius:4px;background:rgba(20,33,58,.07);font:11px/1.45 "B612 Mono",ui-monospace,monospace;overflow-wrap:anywhere}
+#wxCat{float:right;padding:1px 7px;border-radius:9px;font-size:11px;color:#fff;background:#1c7a3c}#wxCat:empty{display:none}#wxCat[data-c="MVFR"]{background:#1f5fd0}#wxCat[data-c="IFR"]{background:#c02626}#wxCat[data-c="LIFR"]{background:#9b2fae}
+.wa{display:inline-block;font-style:normal;font-weight:700;line-height:1}
 #sunPop input{width:100%;height:28px;margin:0 0 6px;accent-color:var(--blue)}
 #mm{width:100%;height:100%;display:block}
 #mmOpen{position:absolute;right:3px;bottom:3px;border:1px solid var(--ink);background:rgba(247,244,234,.92);border-radius:3px;font-size:10px;padding:3px 6px}
@@ -114,9 +117,10 @@ body.overview #bZs{display:none}
 #stick .hint{position:absolute;left:0;right:0;text-align:center;font-size:9px;font-weight:700;letter-spacing:.14em;color:#e6eefb;pointer-events:none}
 #stick .hint.t{top:14px}#stick .hint.b{bottom:14px}
 #mid{display:flex;flex-direction:column;gap:6px;justify-content:flex-end;min-width:0}
-#acSeg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--glass)}
-#acSeg button{border:0;background:transparent;color:#c7d3e4;padding:7px 2px;font-weight:700;font-size:12px;letter-spacing:.04em}
-#acSeg button.on{background:#f7f4ea;color:var(--ink)}
+#fc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#fc button{height:38px;padding:0;border-radius:6px;border:1px solid var(--line);background:var(--glass);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;touch-action:none;overflow:hidden}
+#fc i{font-style:normal;font-size:8.5px;letter-spacing:.07em;color:#c7d3e4;text-transform:uppercase}#fc b{font-size:11.5px;white-space:nowrap}
+#fc button:active{background:rgba(40,60,100,.9)}#fc button.on{background:#f7f4ea;color:var(--ink);border-color:var(--ink)}#fc button.on i{color:#44536e}#fc button.dim b{color:#93a3b8}
 #btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 #btns button{height:38px;border-radius:6px;border:1px solid var(--line);background:var(--glass);color:#fff;font-size:11.5px;padding:0 2px;white-space:nowrap}
 #btns button:active{background:rgba(40,60,100,.9)}
@@ -288,7 +292,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--ink);border-bo
   :root{--mm:min(190px,24vh,22vw)}
   #mini{top:calc(6px + var(--st))}
   #side{top:calc(12px + var(--mm) + var(--st))}
-  #sunPop{top:calc(12px + var(--mm) + var(--st));right:calc(96px + var(--sr))}
+  #sunPop{--pt:max(calc(8px + var(--st)),min(calc(12px + var(--mm) + var(--st)),calc(100vh - 660px)));right:calc(116px + var(--sr))}
   #stop{left:calc(6px + var(--sl));right:auto;width:min(430px,46vw)}
   #route{bottom:auto;top:calc(76px + var(--st))}
   #ctl{grid-template-columns:140px 1fr 190px 60px}
@@ -313,7 +317,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--ink);border-bo
   #sSide{gap:8px;padding-top:calc(8px + var(--st))}#sHead h1{font-size:19px}#sHead p{display:none}#sFly{min-height:50px}
   :root{--mm:104px}
   #cas li span{display:none}
-  #sunPop{top:calc(6px + var(--st));right:calc(120px + var(--sr));max-height:calc(100vh - 12px);overflow:auto}
+  #sunPop{--pt:calc(6px + var(--st));right:calc(120px + var(--sr))}
   #side button{height:28px}
 }
 </style>
@@ -359,10 +363,10 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--ink);border-bo
   <aside id="mini" class="paper" aria-label="Moving map"><canvas id="mm"></canvas><button id="mmOpen">Chart</button></aside>
   <div id="side">
     <button id="bZs" class="glass" aria-label="Vertical scale of the 3D view">Height <b id="bZsTxt">&times;1</b></button>
-    <button id="bSun" class="glass" aria-label="Time of day and clouds">Sun <b id="sunTxt">9:30 am</b></button>
+    <button id="bSun" class="glass" aria-label="Weather and time of day">Sky <b id="sunTxt">9:30 am</b></button>
     <button id="bLook" class="glass" aria-label="Switch between satellite imagery and chart tints"><b id="lookTxt">Satellite</b></button>
   </div>
-  <section id="sunPop" class="paper" aria-label="Time of day and clouds" hidden><h2>Time of day</h2><input id="sunS" type="range" min="0" max="23.9" step="0.1" value="9.5" aria-label="Local time"><div id="sunChips" class="chips"></div><h2 style="margin-top:10px">Date</h2><div id="dateChips" class="chips"></div><p id="sunNote"></p><h2 style="margin-top:10px">Clouds</h2><div id="cloudChips" class="chips"></div></section>
+  <section id="sunPop" class="paper" aria-label="Weather and time of day" hidden><h2>Weather <span id="wxCat"></span></h2><div id="wxNow"></div><div id="cloudChips" class="chips"></div><h2>Time</h2><input id="sunS" type="range" min="0" max="23.9" step="0.1" value="9.5" aria-label="Local time"><div id="sunChips" class="chips"></div><h2>Date</h2><div id="dateChips" class="chips"></div><p id="sunNote"></p></section>
   <section id="prof" class="paper" aria-label="Terrain and airspace ahead"><canvas id="pf"></canvas><div class="ptitle">Ahead on this track</div></section>
   <div id="tip" class="glass">Drag the stick to fly. Let go and the airplane holds its heading and altitude.</div>
   <div id="ovBar" class="paper">
@@ -382,7 +386,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--ink);border-bo
   <div id="ctl">
     <div id="stick" role="application" aria-label="Control stick"><span class="hint t">DESCEND</span><div id="knob"></div><span class="hint b">CLIMB</span></div>
     <div id="mid">
-      <div id="acSeg" role="radiogroup" aria-label="Aircraft"><button data-ac="SR22T" class="on" role="radio">SR22T</button><button data-ac="SR20" role="radio">SR20</button></div>
+      <div id="fc" role="group" aria-label="Flight controls"><button id="bAc" aria-label="Airplane"><i>Plane</i><b>SR22T</b></button><button id="bFlap" aria-label="Flaps"><i>Flaps</i><b>Up</b></button><button id="bBrk" aria-label="Brakes"><i>Brakes</i><b>Hold</b></button><button id="bYoke" aria-label="How the yoke works"><i>Yoke</i><b>Easy</b></button></div>
       <div id="btns">
         <button id="bJump">Travel</button><button id="bView">View</button><button id="bLayers">Layers</button>
         <button id="bGuide">Guide</button><button id="bRate">1&times; &#9656;&#9656;</button><button id="bPause">Pause</button>
@@ -515,7 +519,7 @@ SIM.states.mi = {
   /* Home: the main city, whose fine terrain and pictures are loaded before the first flight. */
   home: 'Detroit', homeB: 'DTWB',
   first: { at: 'KARB', rw: '24' },   // Ann Arbor, runway 24: where the page starts unless you choose otherwise
-  clock: { utc: -5, dst: true, summer: true, noon: 13.5, night: 23.2, note: 'Eastern time.', tail: 'The ground is always the summer picture.' },
+  clock: { utc: -5, dst: true, summer: true, noon: 13.5, night: 23.2, note: 'Eastern time.', tail: '' },
   towers: { KDET: 'Detroit City', KMTC: 'Selfridge', KPTK: 'Pontiac', KYIP: 'Willow Run', CYQG: 'Windsor', CYAM: 'Sault', KGOV: 'Grayling', KSAW: 'Marquette', KAPN: 'Alpena', KTVC: 'Traverse City', KMBS: 'Saginaw', KAZO: 'Kalamazoo', KBTL: 'Battle Creek', KARB: 'Ann Arbor', KJXN: 'Jackson', KMKG: 'Muskegon' },
   intro: { x: 9e4, y: 4e4, dist: 780e3, az: 190, el: 47 },   // the opening view: the whole state
   ridge: 500,   // room kept under the airplane when skipping ahead
@@ -1223,7 +1227,9 @@ vec3 haze(vec3 c, vec3 wp){ float d = distance(wp, uEye); return mix(c, uHaze, 1
   /* Light and air for lit surfaces. */
   G.AIR = `
 uniform sampler2D uSky;        // sky radiance: x = azimuth from the sun (0..180), y = sqrt(elevation / 90); a = sun-glow strength
-uniform vec3 uSunD, uSunE;     // direction to the sun, irradiance from it at the ground
+uniform vec3 uSunD, uSunE;     // direction to the light that casts shadows (the sun, or the moon at night), irradiance from it at the ground
+uniform vec3 uSkyD;            // direction to the sun, for the colours of the sky
+uniform vec4 uFog;             // mist near the ground: extinction per metre, depth, height of its floor
 uniform vec3 uAmbU, uAmbD;     // irradiance from the sky above and from sunlit ground below
 uniform vec3 uGlow;            // colour of the glow around the sun
 uniform vec4 uAirR;            // Rayleigh extinction per metre at sea level (rgb), scale height
@@ -1232,17 +1238,18 @@ uniform vec3 uWB;              // white balance: the eye adapts part of the way 
 const float PI = 3.14159265;
 float hg(float c, float g){ float g2 = g * g; return (1.0 - g2) / (4.0 * PI * pow(max(1.0 + g2 - 2.0 * g * c, 1e-4), 1.5)); }
 vec3 skyRad(vec3 d, float glow){
-  vec2 h = d.xy; float l = max(length(h), 1e-5); float ca = clamp(dot(h / l, normalize(uSunD.xy + vec2(1e-6, 0.0))), -1.0, 1.0);
+  vec2 h = d.xy; float l = max(length(h), 1e-5); float ca = clamp(dot(h / l, normalize(uSkyD.xy + vec2(1e-6, 0.0))), -1.0, 1.0);
   float az = acos(ca) / PI, el = sqrt(clamp(asin(clamp(d.z, 0.0, 1.0)) / (0.5 * PI), 0.0, 1.0));
   vec4 s = textureLod(uSky, vec2(az * (127.0 / 128.0) + 0.5 / 128.0, el * (63.0 / 64.0) + 0.5 / 64.0), 0.0);
-  return s.rgb + uGlow * s.a * hg(dot(d, uSunD), uAirM.z) * glow;
+  return s.rgb + uGlow * s.a * hg(dot(d, uSkyD), uAirM.z) * glow;
 }
+float mist(float z0, float z1, float L){ float a = max(z0 - uFog.z, -60.0) / uFog.y, b = max(z1 - uFog.z, -60.0) / uFog.y, d = b - a; return uFog.x * L * (abs(d) < 0.01 ? exp(-a) : (exp(-a) - exp(-b)) / d); }
 /* Extinction along the segment between two heights (true metres), distance L. */
 vec3 airT(float z0, float z1, float L){
   float dz = z1 - z0, hr = uAirR.w, hm = uAirM.y;
   float r = abs(dz) < 20.0 ? exp(-z0 / hr) : hr * (exp(-z0 / hr) - exp(-z1 / hr)) / dz;
   float m = abs(dz) < 20.0 ? exp(-z0 / hm) : hm * (exp(-z0 / hm) - exp(-z1 / hm)) / dz;
-  return exp(-(uAirR.rgb * r + uAirM.x * m) * L);
+  return exp(-(uAirR.rgb * r + uAirM.x * m) * L - (uFog.x > 0.0 ? mist(z0, z1, L) : 0.0));
 }
 /* Far things take on the colour of the sky just above the horizon in the same direction, so they meet it seamlessly. */
 vec3 aerial(vec3 c, vec3 wp, vec3 eye, float zs){
@@ -1265,6 +1272,23 @@ vec3 finish(vec3 L){ return tone(L) + (ign(gl_FragCoord.xy) - 0.5) / 255.0; }
 vec3 toLin(vec3 c){ return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
 `;
 
+  /* The time of year. The pictures were taken in summer; out of season their greens turn to straw and bare branches, and snow lies on top.
+     uSn: plants at rest 0..1, autumn colour 0..1, snow near the eye 0..1, whether a snow map of the state is in use. */
+  G.SEASON = `
+uniform vec4 uSn;
+float evergreen(vec3 c){ return smoothstep(0.30, 0.20, dot(c, vec3(0.30, 0.59, 0.11))); }   // needle woods are the darkest green there is
+vec3 season(vec3 c, float wood, float n){
+  if (uSn.x + uSn.y <= 0.0) return c;
+  float y = dot(c, vec3(0.30, 0.59, 0.11)), g = clamp((c.g - max(c.r, c.b)) * 11.0 + (c.g - c.b) * 2.2 + 0.25 * wood, 0.0, 1.0), ever = evergreen(c) * wood * 0.75;
+  vec3 straw = mix(vec3(1.10, 1.00, 0.79), vec3(1.04, 1.0, 0.87), n) * (y * 0.84 + 0.09), bare = mix(vec3(1.07, 0.99, 0.90), vec3(1.02, 1.0, 0.96), n) * (y * 0.42 + 0.19), leaf = mix(vec3(1.62, 0.78, 0.24), vec3(1.36, 1.06, 0.26), n) * (y * 0.85 + 0.10);
+  vec3 rest = mix(mix(straw, bare, wood), c * vec3(0.98, 0.95, 0.96), ever), fall = mix(mix(c, straw, 0.35), mix(leaf, c, ever), wood);
+  return mix(mix(c, fall, uSn.y * g), rest, uSn.x * g);
+}
+/* Snow over a surface's own (linear) colour. much: how deep; n: 0..1 unevenness; wood: trees hide most of it from above; up: how level it is. */
+vec3 snowy(vec3 a, float much, float n, float wood, float up){ return mix(a, vec3(0.68, 0.72, 0.79), smoothstep(n * 0.42, n * 0.42 + 0.26, much) * mix(0.95, 0.42, wood) * smoothstep(0.55, 0.86, up)); }
+vec3 turf(vec3 g){ g = mix(g, vec3(0.140, 0.122, 0.072), uSn.x); return mix(g, vec3(0.66, 0.70, 0.77), smoothstep(0.10, 0.50, uSn.z)); }
+`;
+
   /* Set uniforms common to world programs. Units 0-2 are reserved: state heights, inset heights, sky. */
   G.setCommon = (prog, S) => {
     const gl = G.gl, u = prog.u;
@@ -1277,7 +1301,7 @@ vec3 toLin(vec3 c){ return c * (c * (c * 0.305306011 + 0.682171111) + 0.01252287
     if (u.uIBox) gl.uniform4fv(u.uIBox, S.inset.h ? S.inset.h.box : [1e9, 1e9, 1e9 + 1, 1e9 + 1]);
     if (u.uCell) gl.uniform4f(u.uCell, S.lay.base.cell, S.inset.h ? S.inset.h.cell : S.lay.base.cell, S.inset.h ? S.inset.hw : 0, 0);
     if (u.uFocus) gl.uniform4fv(u.uFocus, S.focus);
-    if (u.uZS) gl.uniform1f(u.uZS, S.zs);
+    if (u.uZS) gl.uniform1f(u.uZS, S.zs); if (u.uSn) gl.uniform4fv(u.uSn, SIM.sky.season);
     if (u.uBnd) gl.uniform4fv(u.uBnd, S.bounds);
     if (u.uEye) gl.uniform3fv(u.uEye, S.eye32);
     if (u.uHaze) gl.uniform3fv(u.uHaze, S.haze);
@@ -1296,7 +1320,7 @@ vec3 toLin(vec3 c){ return c * (c * (c * 0.305306011 + 0.682171111) + 0.01252287
 /* Sky: the sun's position and a clear-air atmosphere computed on the CPU (Rayleigh, haze, ozone, and multiple
    scattering after Hillaire 2020). The result is a small lookup table of sky radiance that the shaders share. */
 SIM.sky = (() => {
-  const K = { hour: 10, doy: null, haze: 3.6, sunEl: 0, sunAz: 0, night: 0, tex: null, dir: [0, 0, 1], E: [1, 1, 1], ambU: [0, 0, 0], ambD: [0, 0, 0], glow: [1, 1, 1], exp: 8, hzn: [0.8, 0.86, 0.92], zen: [0, 0, 0] };
+  const K = { hour: 10, doy: null, haze: 3.6, sunEl: 0, sunAz: 0, night: 0, tex: null, dir: [0, 0, 1], E: [1, 1, 1], ambU: [0, 0, 0], ambD: [0, 0, 0], glow: [1, 1, 1], exp: 8, over: 0, thru: 1, snow: 0, fog: [0, 400, 0], moon: null, litEl: 0, skyD: [0, 0, 1], E0: [1, 1, 1], oc: [0, 0, 0], season: [0, 0, 0, 0], hzn: [0.8, 0.86, 0.92], zen: [0, 0, 0] };
   const RG = 6360e3, RT = 6460e3, HR = 8000, HM = 1200, bR = [5.802e-6, 13.558e-6, 33.1e-6], bO = [0.650e-6, 1.881e-6, 0.085e-6], MIE = 1.9e-6, MIA = 0.25e-6, GG = 0.78;
   const NA = 128, NE = 64, SUN = [1.0, 0.975, 0.93];
   K.g = GG; K.bR = bR; K.HR = HR; K.HM = HM;
@@ -1310,9 +1334,20 @@ SIM.sky = (() => {
     return { el, az: (az + 2 * Math.PI) % (2 * Math.PI) };
   };
   K.SUMMER = 196;   // 15 July
-  K.today = () => { const d = new Date(); return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5); };
-  /* The date to begin with. Michigan's satellite pictures show it in full leaf, so its season is summer; Arizona starts on today's date. */
-  K.start = () => (SIM.here.clock.summer ? K.SUMMER : K.today());
+  /* The time and date in the state at this moment, wherever the device is. */
+  K.now = () => { const z = (o) => { const d = new Date(Date.now() + o * 36e5); return { hour: d.getUTCHours() + d.getUTCMinutes() / 60 + d.getUTCSeconds() / 3600, doy: Math.floor((d - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5) }; }; return z(SIM.utcOff(z(SIM.here.clock.utc).doy)); };
+  K.today = K.start = () => K.now().doy;
+  /* Plants at rest (0..1) and autumn colour (0..1) on a date, where the state has seasons to speak of. */
+  K.rest = (doy) => (!SIM.here.clock.summer ? [0, 0] : [doy >= 200 ? sstep(291, 320, doy) : 1 - sstep(106, 142, doy), sstep(262, 286, doy) * (1 - sstep(298, 322, doy))]);
+  K.jd = () => Date.UTC(new Date().getFullYear(), 0, 0) / 864e5 + 2440587.5 + K.doy + (K.hour - SIM.utcOff(K.doy)) / 24;
+  /* Where the moon stands and how much of it is lit: the main terms of its motion, good to a third of a degree. */
+  K.moonAt = (jd, lat, lon) => {
+    const d = jd - 2451545, s = (a) => Math.sin(a * D2R), c = (a) => Math.cos(a * D2R), M = 134.963 + 13.064993 * d, F = 93.272 + 13.22935 * d, D = 297.850 + 12.190749 * d, g = 357.529 + 0.98560028 * d;
+    const lo = 218.316 + 13.176396 * d + 6.289 * s(M) + 1.274 * s(2 * D - M) + 0.658 * s(2 * D) - 0.186 * s(g), be = 5.128 * s(F) + 0.281 * s(M + F) - 0.278 * s(F - M), ec = 23.439, sun = 280.459 + 0.98564736 * d + 1.915 * s(g), th = Math.acos(clamp(c(be) * c(lo - sun), -1, 1));
+    const x = c(be) * c(lo), y = c(ec) * c(be) * s(lo) - s(ec) * s(be), z = s(ec) * c(be) * s(lo) + c(ec) * s(be), ha = (280.46062 + 360.98564737 * d + lon) * D2R - Math.atan2(y, x), de = Math.asin(z), la = lat * D2R;
+    const el = Math.asin(Math.sin(la) * Math.sin(de) + Math.cos(la) * Math.cos(de) * Math.cos(ha)), az = Math.atan2(-Math.cos(de) * Math.sin(ha), Math.sin(de) * Math.cos(la) - Math.cos(de) * Math.sin(la) * Math.cos(ha));
+    return { el: el - 0.0166 * Math.cos(el), az: (az + 2 * Math.PI) % (2 * Math.PI), lit: (1 - Math.cos(th)) / 2 };
+  };
   /* Local time of sunrise or sunset (when the sun's upper edge meets the horizon). */
   K.sunEvent = (set, doy, lat, lon) => { let a = set ? 12 : 0, b = set ? 24 : 12; for (let i = 0; i < 24; i++) { const m = (a + b) / 2, up = K.sun(m, doy, lat, lon).el > -0.0145; if (up === set) a = m; else b = m; } return (a + b) / 2; };
 
@@ -1401,46 +1436,53 @@ SIM.sky = (() => {
     const y = 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; const sat = lerp(0.72, 1.40, sstep(0.04, 0.40, y)); v = v.map((q) => y + (q - y) * sat); return n.map((r) => clamp(r[0] * v[0] + r[1] * v[1] + r[2] * v[2], 0, 1));
   };
   /* Table lookup on the CPU, for overlay haze and the cockpit. */
-  K.at = (az, el) => { const i = Math.round(clamp(az / Math.PI, 0, 1) * (NA - 1)), j = Math.round(Math.sqrt(clamp(el / (Math.PI / 2), 0, 1)) * (NE - 1)), o = (j * NA + i) * 4; return [lut[o], lut[o + 1], lut[o + 2]]; };
+  K.at = (az, el) => { const i = Math.round(clamp(az / Math.PI, 0, 1) * (NA - 1)), j = Math.round(Math.sqrt(clamp(el / (Math.PI / 2), 0, 1)) * (NE - 1)), o = (j * NA + i) * 4; return [out[o], out[o + 1], out[o + 2]]; };
 
-  let last = null, job = null; const spare = new Float32Array(NA * NE * 4);
+  let last = null, job = null, clear = null, said = null; const spare = new Float32Array(NA * NE * 4), out = new Float32Array(NA * NE * 4);
   /* Recompute when the sun, the haze setting or the height has moved enough to matter. psi0 = grid convergence (radians). */
   K.update = (x, y, zM, force) => {
     const gl = SIM.gl.gl, ll = SIM.proj.inv(x, y); if (K.doy === null) K.doy = K.start();
-    const s = K.sun(K.hour, K.doy, ll[1], ll[0]), az = s.az - SIM.proj.conv(x, y) * D2R, mie = K.haze;
-    K.sunEl = s.el; K.sunAz = s.az; K.dir = [Math.sin(az) * Math.cos(s.el), Math.cos(az) * Math.cos(s.el), Math.sin(s.el)];
-    if (!force && last && Math.abs(last.el - s.el) < 0.0022 && last.mie === mie) {
-      if (!job && Math.abs(last.z - zM) < 420) return false;
+    const s = K.sun(K.hour, K.doy, ll[1], ll[0]), conv = SIM.proj.conv(x, y) * D2R, vec = (q) => { const a = q.az - conv; return [Math.sin(a) * Math.cos(q.el), Math.cos(a) * Math.cos(q.el), Math.sin(q.el)]; }, mie = K.haze, m = K.moon = K.moonAt(K.jd(), ll[1], ll[0]);
+    K.sunEl = s.el; K.sunAz = s.az; K.skyD = vec(s); m.dir = vec(m); const night = s.el < -0.105 && m.el > 0.02; K.dir = night ? m.dir : K.skyD; K.litEl = night ? m.el : s.el;   // well after sunset the moon is what casts shadows
+    K.moonE = night ? 9.5e-4 * Math.pow(m.lit, 1.4) * sstep(0.02, 0.55, Math.sin(m.el)) * sstep(-0.105, -0.21, s.el) : 0;
+    if (!force && last && Math.abs(last.el - s.el) < 0.012 && last.mie === mie) {
+      if (!job && Math.abs(last.z - zM) < 420 && Math.abs(last.el - s.el) < 0.0022) return compose(false);
       if (!job) { job = { z: zM, el: s.el, j: 0 }; gAcc = [0, 0, 0]; }
-      work = spare; const e = Math.min(NE, job.j + 4); buildRows(job.z, job.el, mie, job.j, e); job.j = e; if (e < NE) return false;
+      work = spare; const e = Math.min(NE, job.j + 4); buildRows(job.z, job.el, mie, job.j, e); job.j = e; if (e < NE) return compose(false);
       lut.set(spare); last = { el: job.el, mie, z: job.z }; job = null;
     } else {
       if (!last || last.mie !== mie) { buildT(mie); buildMS(mie); }
       job = null; last = { el: s.el, mie, z: zM }; buildSky(zM, s.el, mie);
     }
     { const g = gAcc, y = 0.3 * g[0] + 0.6 * g[1] + 0.1 * g[2] || 1; K.glow = g.map((v) => v / y); }
-    // light reaching the ground: direct sun, then the whole sky dome
-    const st = T(700, Math.sin(s.el)).slice(); K.E = st.map((v, c) => v * SUN[c]);
-    const A = [0, 0, 0]; let wsum = 0;
-    for (let j = 0; j < NE; j++) { const el = Math.pow(j / (NE - 1), 2) * Math.PI / 2, de = 2 * (j + 0.5) / ((NE - 1) * (NE - 1)) * Math.PI / 2, w = Math.sin(el) * Math.cos(el) * de; for (let i = 0; i < NA; i += 4) { const o = (j * NA + i) * 4, cs = Math.cos(el) * Math.cos(s.el) * Math.cos(i / (NA - 1) * Math.PI) + Math.sin(el) * Math.sin(s.el), ph = (1 - GG * GG) / (4 * Math.PI * Math.pow(1 + GG * GG - 2 * GG * cs, 1.5)); for (let c = 0; c < 3; c++) A[c] += (lut[o + c] + K.glow[c] * lut[o + 3] * ph) * w; } wsum += w; }
+    // light reaching the ground on a clear day: direct sun, then the whole sky dome
+    const st = T(700, Math.sin(s.el)).slice(), E = st.map((v, c) => v * SUN[c]), A = [0, 0, 0];
+    for (let j = 0; j < NE; j++) { const el = Math.pow(j / (NE - 1), 2) * Math.PI / 2, de = 2 * (j + 0.5) / ((NE - 1) * (NE - 1)) * Math.PI / 2, w = Math.sin(el) * Math.cos(el) * de; for (let i = 0; i < NA; i += 4) { const o = (j * NA + i) * 4, cs = Math.cos(el) * Math.cos(s.el) * Math.cos(i / (NA - 1) * Math.PI) + Math.sin(el) * Math.sin(s.el), ph = (1 - GG * GG) / (4 * Math.PI * Math.pow(1 + GG * GG - 2 * GG * cs, 1.5)); for (let c = 0; c < 3; c++) A[c] += (lut[o + c] + K.glow[c] * lut[o + 3] * ph) * w; } }
     const k = 2 * Math.PI / (NA / 4); K.night = sstep(-0.03, -0.19, s.el);
-    const airglow = [0.9e-5, 1.15e-5, 1.7e-5], sv = Math.max(Math.sin(s.el), 0); K.ambU = A.map((v, c) => v * k * [1.95, 1.45, 1.03][c] + airglow[c] * 6);   // a little extra, and whiter, for light scattered back by clouds and dust
-    K.ambD = K.ambU.map((v, c) => (v + K.E[c] * sv) * SIM.here.look.bounce[c]);   // light thrown back up by the ground: pale desert gives more than green country
-    for (let q = 0; q < NA * NE; q++) for (let c = 0; c < 3; c++) lut[q * 4 + c] += airglow[c];
-    // exposure follows the light but not all the way, so dusk still reads as dusk
-    const key = (0.3 * (K.E[0] * sv + K.ambU[0]) + 0.6 * (K.E[1] * sv + K.ambU[1]) + 0.1 * (K.E[2] * sv + K.ambU[2])) / Math.PI * 0.22;
-    K.key = key; K.exp = Math.min((K.ev || 8.8) * Math.pow(Math.max(key, 1.5e-6) / 0.03, -0.72), 1500);
+    clear = { E, A: A.map((v, c) => v * k * [1.95, 1.45, 1.03][c] + DARK[c] * lerp(6, 15, K.night)) };   // a little extra, and whiter, for light scattered back by clouds and dust
+    return compose(true);
+  };
+  const DARK = [0.9e-5, 1.15e-5, 1.7e-5], WHITE = [0.985, 1.0, 1.03], MOON = [0.86, 0.94, 1.06];
+  /* The clear sky, then the clouds' share of it. Under a deck the light is white, even and dim: over is how much of the sky it fills,
+     thru how much of the direct light gets past it. Cheap enough to redo whenever either changes. */
+  function compose(fresh) {
+    const gl = SIM.gl.gl, q = [K.over, K.thru, K.snow, K.moonE * 1e3, K.dir[2] * 0.3]; if (!fresh && said && q.every((v, i) => Math.abs(v - said[i]) < 0.012)) return false; said = q;
+    const E = clear.E.map((v, c) => v + K.moonE * MOON[c]), A = clear.A.map((v, c) => v + K.moonE * [0.10, 0.14, 0.20][c]), sv = Math.max(Math.sin(K.litEl), 0), Y = (v) => 0.3 * v[0] + 0.6 * v[1] + 0.1 * v[2], oc = Y(E.map((v, c) => v * sv + A[c])) * lerp(0.34, 0.75, K.night), k = K.over; K.E0 = E; K.A0 = A;
+    K.E = E.map((v) => v * K.thru); K.ambU = A.map((v, c) => lerp(v, oc * WHITE[c], k)); K.oc = WHITE.map((v) => v * oc * 3 / (7 * Math.PI));   // oc: a deck's brightness toward the horizon; three times that overhead
+    K.ambD = K.ambU.map((v, c) => (v + K.E[c] * sv) * lerp(SIM.here.look.bounce[c], [0.55, 0.58, 0.62][c], K.snow * 0.8));   // light thrown back up by the ground: pale desert gives more than green country, snow the most
+    const key = (0.3 * (K.E[0] * sv + K.ambU[0]) + 0.6 * (K.E[1] * sv + K.ambU[1]) + 0.1 * (K.E[2] * sv + K.ambU[2])) / Math.PI * 0.22;   // exposure follows the light but not all the way, so dusk still reads as dusk
+    K.key = key; K.exp = lerp(Math.min((K.ev || 8.8) * Math.pow(Math.max(key, 1.5e-6) / 0.03, -0.72), 1500), 1500, K.night);
     { const I = K.E.map((v, c) => v * sv + K.ambU[c]), y = 0.2126 * I[0] + 0.7152 * I[1] + 0.0722 * I[2], a = 0.10; K.wb = I.map((v) => clamp(Math.pow(y / Math.max(v, 1e-9), a), 0.85, 1.15)); }
-    for (let q = 0; q < hl.length; q++) hl[q] = half(lut[q]);
+    for (let j = 0; j < NE; j++) { const se = Math.sin(Math.pow(j / (NE - 1), 2) * Math.PI / 2), h = (1 + 2 * se) * k; for (let i = 0; i < NA; i++) { const o = (j * NA + i) * 4; for (let c = 0; c < 3; c++) hl[o + c] = half(out[o + c] = (lut[o + c] + DARK[c] + K.moonE * [0.012, 0.020, 0.034][c]) * (1 - k) + K.oc[c] * h); hl[o + 3] = half(out[o + 3] = lut[o + 3] * (1 - k) * (1 - k)); } }
     if (!K.tex) { K.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, K.tex); SIM.gl.texParams(gl.TEXTURE_2D, gl.LINEAR, gl.LINEAR, gl.CLAMP_TO_EDGE); }
     gl.bindTexture(gl.TEXTURE_2D, K.tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, NA, NE, 0, gl.RGBA, gl.HALF_FLOAT, hl);
     const h0 = K.at(Math.PI * 0.5, 0.01); K.hzn = K.tone(h0); K.zen = K.tone(K.at(Math.PI / 2, 1.2));
     return true;
-  };
+  }
   K.uniforms = (prog) => {
     const gl = SIM.gl.gl, u = prog.u, q = K.clear, m = (MIE + MIA) * K.haze * q;                 // clear: seen from high above, most of the haze is dialled out so the map stays crisp
     SIM.gl.bind(2, K.tex, u.uSky);
-    if (u.uSunD) gl.uniform3fv(u.uSunD, K.dir); if (u.uSunE) gl.uniform3fv(u.uSunE, K.E);
+    if (u.uSunD) gl.uniform3fv(u.uSunD, K.dir); if (u.uSunE) gl.uniform3fv(u.uSunE, K.E); if (u.uSkyD) gl.uniform3fv(u.uSkyD, K.skyD); if (u.uFog) gl.uniform4f(u.uFog, K.fog[0], K.fog[1], K.fog[2], 0);
     if (u.uAmbU) gl.uniform3fv(u.uAmbU, K.ambU); if (u.uAmbD) gl.uniform3fv(u.uAmbD, K.ambD); if (u.uGlow) gl.uniform3fv(u.uGlow, K.glow);
     if (u.uWB) gl.uniform3fv(u.uWB, K.wb);
     if (u.uAirR) gl.uniform4f(u.uAirR, bR[0] * q, bR[1] * q, bR[2] * q, HR); if (u.uAirM) gl.uniform4f(u.uAirM, m, HM, GG, K.exp * K.adapt);
@@ -1467,10 +1509,10 @@ layout(location=0) in vec3 aG;   // place in the tile (0..1, 0..1), skirt flag
 layout(location=1) in vec3 aI;   // tile origin x, y and size
 uniform mat4 uVP;
 ${SIM.gl.COMMON}${SIM.gl.RTE}
-out vec2 vP; out vec3 vWP;
+uniform sampler2D uSnT; out vec2 vP; out vec3 vWP; out float vSn;   // vSn: snow on the ground
 void main(){
   vec2 p = aI.xy + aG.xy * aI.z;
-  float h = terrainH(p);
+  float h = terrainH(p); vSn = textureLod(uSnT, (p - uGB.xy) * uGB.zw, 0.0).r;
   vP = p; vWP = vec3(p, h * uZS - aG.z * aI.z * 0.03);
   gl_Position = toClip(uVP, vWP);
 }`;
@@ -1502,7 +1544,7 @@ float shore(float s){ return clamp((s - 0.502) / max(fwidth(s), 0.004) + 0.5, 0.
 
   const PHOTO = (K) => `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DArray;
-${SIM.gl.COMMON}${SIM.gl.AIR}${SIM.gl.MILE}${MAPS}${CONTOUR(K)}
+${SIM.gl.COMMON}${SIM.gl.AIR}${SIM.gl.MILE}${SIM.gl.SEASON}${MAPS}${CONTOUR(K)}
 uniform vec3 uEye;
 uniform sampler2D uCA, uC1, uC2, uCK;           // satellite colour: state, two regional close-ups, one airport from an aerial photograph
 uniform vec4 uCAg, uC1g, uC2g, uCKg, uC1b, uC2b, uCKb; uniform vec3 uCs;
@@ -1511,7 +1553,7 @@ uniform highp sampler2DArray uPat3;              // close-up patterns: 0 suburb 
 uniform sampler2D uCov; uniform vec4 uCl;       // cloud cover map; shade depth, base height, drift x, y
 uniform vec4 uMisc; uniform vec2 uRot;          // survey grid origin x, y; night 0..1; seconds; direction of the grid's east axis
 uniform vec2 uOpt;                              // contours, close-up pattern strength
-in vec2 vP; in vec3 vWP; out vec4 o;
+in vec2 vP; in vec3 vWP; in float vSn; out vec4 o;
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 void main(){
   vec2 q = mir(vP), sg = vec2(vP.x < uBnd.x || vP.x > uBnd.z ? -1.0 : 1.0, vP.y < uBnd.y || vP.y > uBnd.w ? -1.0 : 1.0);
@@ -1547,6 +1589,7 @@ void main(){
   if (wk > 0.0) c = mix(c, texture(uCK, (q - uCKg.xy) * uCKg.zw).rgb, wk);
   float fine = max(w1, w2);
   ${K.glsl.canopy || ''}
+  float sNoise = textureLod(uCov, q / 610.0, 0.0).g * 0.5 + textureLod(uCov, q / 97.0, 0.0).b * 0.5; if (uSn.x + uSn.y > 0.0) c = mix(season(c, tree, sNoise), c, wat);
 
   // ---- close-up patterns, all averaging to one so they vanish smoothly with distance
   vec4 dC = textureGrad(uPat3, vec3(f, 0.0), gx, gy);
@@ -1560,15 +1603,17 @@ void main(){
   pat = mix(pat, dG.rgb * 2.0 * mix(1.0, dF.a * 2.0, 0.35) * (1.0 + (0.34 - 0.24 * fine) * ft_ * vec3(1.15, 1.0, 0.75)), fld);   // whole fields differ in tone where the satellite is too coarse to show them
   pat = mix(pat, vec3(mix(dE.a, band, 0.62) * 2.0), steep * (1.0 - 0.5 * tree));
   pat = mix(pat, dC.rgb * 2.0, urb * (1.0 - steep)); pat = mix(pat, vec3(0.88 + 0.24 * mo), core);                                                                  // paved, between the blocks downtown
+  if (uSn.x > 0.0) pat = mix(pat, vec3(dot(pat, vec3(0.30, 0.59, 0.11))), uSn.x * 0.8 * (1.0 - 0.6 * urb));   // the tufts and crops are not green out of season
   c *= mix(vec3(1.0), pat, uOpt.y * (1.0 - wk) * (1.0 - wat));
   float close = smoothstep(700.0, 40.0, dist) * uOpt.y * (1.0 - wat);                              // grit and grass right under the wheels
-  if (close > 0.0) { vec2 mq = q / 37.0; vec3 g1 = textureGrad(uPat3, vec3(mq, 1.0), dFdx(q) / 37.0, dFdy(q) / 37.0).rgb, g2 = textureGrad(uPat3, vec3(rq / 163.0, 1.0), dFdx(rq) / 163.0, dFdy(rq) / 163.0).rgb; c *= mix(vec3(1.0), g1 * g2 * 4.0, close * 0.85); }
+  if (close > 0.0) { vec2 mq = q / 37.0; vec3 g1 = textureGrad(uPat3, vec3(mq, 1.0), dFdx(q) / 37.0, dFdy(q) / 37.0).rgb, g2 = textureGrad(uPat3, vec3(rq / 163.0, 1.0), dFdx(rq) / 163.0, dFdy(rq) / 163.0).rgb, gg = g1 * g2 * 4.0; gg = mix(gg, vec3(dot(gg, vec3(0.30, 0.59, 0.11))), uSn.x * 0.8); c *= mix(vec3(1.0), gg, close * 0.85); }
   vec3 alb = toLin(clamp(c, 0.0, 1.0)) * vec3(0.450, 0.474, 0.455) * mix(${fl(K.bright)}, 1.0, wat);
 ${K.glsl.rock || ''}
   // ---- light. The photographs already hold mid-morning shading, so divide that out before applying today's sun
   const vec3 acq = vec3(0.330, -0.560, 0.760);
   float was = clamp(0.30 + 0.70 * max(dot(nT, acq), 0.0) / acq.z, 0.50, 1.35);
   alb /= mix(1.0, was, 0.8);
+  float much = max(vSn * uSn.w, uSn.z * (1.0 - uSn.w)); if (much > 0.01) alb = mix(snowy(alb, much, sNoise, tree * (1.0 - 0.5 * urb), nT.z) * mix(vec3(1.0), clamp(pat, 0.55, 1.3), 0.55 * uOpt.y * urb), alb, wat);
   float sun = mix(texture(uSB, (q - uGB.xy) * uGB.zw).r, texture(uSI, (q - uGI.xy) * uGI.zw).r, insetW(q));
   vec2 cq = vP + uSunD.xy / max(uSunD.z, 0.12) * max(uCl.y - hM, 0.0);
   float cov = textureLod(uCov, (cq + uCl.zw) / 61440.0, 0.0).r;
@@ -1681,7 +1726,7 @@ void main(){
 precision highp float; precision highp sampler2D; uniform sampler2D uT, uH; uniform vec2 uS; out vec4 o; ${PACK}
 void main(){ ivec2 q = ivec2(gl_FragCoord.xy); float d = dec(texelFetch(uT, q, 0).rg) - texelFetch(uH, q, 0).r; o = vec4(1.0 - smoothstep(uS.x, uS.x + uS.y, d)); }`;
   function shadow(g) {
-    const gl = SIM.gl.gl, B = SIM.gl, w = g.w, h = g.h, d = SIM.sky.dir, el = Math.max(SIM.sky.sunEl, 0.028);
+    const gl = SIM.gl.gl, B = SIM.gl, w = g.w, h = g.h, d = SIM.sky.dir, el = Math.max(SIM.sky.litEl, 0.028);
     if (!shA) { shA = B.program(B.QUAD_VS, SHA, 'shadow a'); shB = B.program(B.QUAD_VS, SHB, 'shadow b'); shC = B.program(B.QUAD_VS, SHC, 'shadow c'); }
     const mk = (f) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, f, w, h); B.texParams(gl.TEXTURE_2D, gl.NEAREST, gl.NEAREST, gl.CLAMP_TO_EDGE); return t; };
     if (!g.shade) { g.shade = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, g.shade); gl.texStorage2D(gl.TEXTURE_2D, 6, gl.R8, w, h); B.texParams(gl.TEXTURE_2D, gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR, gl.CLAMP_TO_EDGE); }
@@ -1770,7 +1815,7 @@ void main(){ ivec2 q = ivec2(gl_FragCoord.xy); float d = dec(texelFetch(uT, q, 0
   };
   /* Keep the shadow maps in step with the sun. One map per frame at most, so a moving sun stays smooth. */
   T.shade = (S, force) => {
-    if (SIM.sky.sunEl < -0.02 || S.look !== 'photo') return;
+    if (SIM.sky.litEl < -0.02 || S.look !== 'photo') return;
     for (const l of [S.inset.h, S.lay.base]) if (l && moved(l)) { shadow(l); if (!force) return; }
   };
 
@@ -1810,6 +1855,7 @@ void main(){ ivec2 q = ivec2(gl_FragCoord.xy); float d = dec(texelFetch(uT, q, 0
     G.bind(3, base.norm, u.uNB); G.bind(4, I ? I.norm : base.norm, u.uNI);
     G.bind(5, S.k_st ? S.k_st.tex : grey1, u.uKA); G.bind(6, S.k_home ? S.k_home.tex : grey1, u.uKP); G.bind(7, I && I.water ? I.water.tex : grey1, u.uWI);
     gl.uniform4fv(u.uKAg, S.k_st ? S.k_st.g : noneG); gl.uniform4fv(u.uKPg, S.k_home ? S.k_home.g : noneG); gl.uniform4fv(u.uKPb, S.k_home ? S.k_home.box : none); gl.uniform4fv(u.uWIg, I && I.water ? I.water.g : noneG);
+    if (!T.snow) T.snow = G.byteTex(new Uint8Array([0]), 1, 1, 1); { const w = SIM.wx.snow; if (w.map && !w.tex) w.tex = G.byteTex(w.map, w.w, w.h, 1); G.bind(16, w.tex || T.snow, u.uSnT); }
     gl.uniform2f(u.uKs, S.k_home ? 1 : 0, I && I.water ? 1 : 0); gl.uniform2f(u.uOpt, S.opts.contours[S.look] ? 1 : 0, S.det3 ? S.q.pattern : 0);
     if (isPhoto) {
       const [a, b] = S.pair, A = S.col.st, C = SIM.clouds, shot = S.col[SIM.here.aerial];
@@ -2534,21 +2580,27 @@ SIM.scene = (() => {
   const SKY_FS = `#version 300 es
 precision highp float;
 ${SIM.gl.AIR}
-uniform vec3 uR, uU, uF, uHaze; uniform vec2 uTan; uniform float uChart; uniform sampler2D uCov; uniform vec4 uCi;   // uCi: high-cloud amount, drift x, y, night
-in vec2 vUV; out vec4 o;
+uniform vec3 uR, uU, uF, uHaze, uSunS; uniform vec2 uTan; uniform float uChart; uniform sampler2D uCov; uniform vec4 uCi, uMoon;   // uCi: high-cloud amount, drift x, y, night; uMoon: direction to the moon, brightness
+uniform float uZS, uEyeZ; in vec2 vUV; out vec4 o;
 void main(){
   vec3 d = normalize(uF + uR * vUV.x * uTan.x + uU * vUV.y * uTan.y);
   if (uChart > 0.5) { vec3 c = mix(uHaze, vec3(0.33, 0.54, 0.86), pow(clamp(d.z, 0.0, 1.0), 0.6)); if (d.z < 0.0) c = uHaze * mix(1.0, 0.94, clamp(-d.z * 5.0, 0.0, 1.0)); o = vec4(c, 1.0); return; }
   vec3 L = d.z > 0.0 ? skyRad(d, 1.0) : skyRad(normalize(vec3(d.xy, 0.003)), 0.75) * mix(1.0, 0.72, clamp(-d.z * 2.2, 0.0, 1.0));
-  float c = dot(d, uSunD);
-  if (d.z > -0.004) L += uSunE * (smoothstep(0.9999633, 0.9999795, c) * 900.0 + exp((c - 1.0) * 5200.0) * 1.1);
+  float c = dot(d, uSkyD);
+  // the moon, half as large again as in life, lit by the sun from where the sun really is; its plains are a little darker
+  float mc = dot(d, uMoon.xyz); if (uMoon.w > 0.0 && mc > 0.99990 && d.z > -0.004) {
+    const float R = 0.0068; vec3 mx = normalize(cross(vec3(0.0, 0.0, 1.0), uMoon.xyz)), my = cross(uMoon.xyz, mx); vec2 p = vec2(dot(d, mx), dot(d, my)) / R; float r2 = dot(p, p), px = 2.0 * fwidth(p.x) + 0.02;
+    vec3 n = normalize(mx * p.x + my * p.y - uMoon.xyz * sqrt(max(1.0 - r2, 0.0))); float mare = textureLod(uCov, p * 0.07 + 0.31, 0.0).g; L += vec3(1.0, 0.98, 0.93) * uMoon.w * (1.0 - smoothstep(1.0 - px, 1.0 + px, sqrt(r2))) * smoothstep(-0.04, 0.16, dot(n, uSkyD)) * (0.72 + 0.5 * smoothstep(0.35, 0.65, mare));
+  }
+  if (d.z > -0.004) L += uSunS * (smoothstep(0.9999633, 0.9999795, c) * 900.0 + exp((c - 1.0) * 5200.0) * 1.1);
   // thin high cloud, brighter toward the sun
   if (uCi.x > 0.0 && d.z > 0.015) {
     vec2 p = d.xy / (d.z + 0.06) * 0.42 + uCi.yz; mat2 m = mat2(0.94, 0.34, -0.34, 0.94); vec2 q = m * p;
     float a = textureLod(uCov, vec2(q.x * 0.55, q.y * 0.13), 0.0).g, b = textureLod(uCov, vec2(q.x * 1.9 + a * 0.35, q.y * 0.42), 0.0).b;
     float k = smoothstep(0.60, 1.02, a * 0.72 + b * 0.42) * uCi.x * smoothstep(0.02, 0.22, d.z) * 0.42;
-    L = mix(L, uSunE * (0.17 + 0.55 * hg(c, 0.72)) + uAmbU * 0.17, k);
+    L = mix(L, uSunE * (0.17 + 0.55 * hg(dot(d, uSunD), 0.72)) + uAmbU * 0.17, k);
   }
+  if (uFog.x > 0.0) { float el = max(d.z, 0.004), t = uFog.x * uFog.y * exp(-max(uEyeZ / uZS - uFog.z, -60.0) / uFog.y) / el; L = mix(skyRad(normalize(vec3(d.xy, 0.02)), 0.75), L, exp(-t)); }
   o = vec4(finish(L), 1.0);
 }`;
 
@@ -2587,23 +2639,23 @@ void main(){
   /* The eye opens up over dark woods and water and stops down over pale farmland and desert: exposure from the ground's own brightness ahead. */
   Sc.adaptTo = () => {
     let t = 0; const D = SIM.data, f = S.basis.f, n = Math.hypot(f[0], f[1]) || 1, o = S.far ? S.target : S.eye, R = S.far ? [-2e4, -7e3, 0, 7e3, 2e4] : [0, 2e3, 5e3, 9e3, 15e3]; for (const r of R) t += D.brightAt(o[0] + f[0] / n * r, o[1] + f[1] / n * r) / 5;
-    return lerp(clamp(Math.pow(SIM.here.look.eye[0] / Math.max(t, 0.05), SIM.here.look.eye[1]), 1.0, 1.75), 1, SIM.sky.night);
+    t = lerp(t, 0.85, SIM.sky.snow * 0.75); return lerp(clamp(Math.pow(SIM.here.look.eye[0] / Math.max(t, 0.05), SIM.here.look.eye[1]), 1.0, 1.75), 1, SIM.sky.night);
   };
 
   Sc.draw = (ac, mode, dt) => {
     const gl = SIM.gl.gl, photo = S.look === 'photo', C = SIM.clouds;
     SIM.sky.adapt += (Sc.adaptTo() - SIM.sky.adapt) * (1 - Math.exp(-(dt || 0.016) * 0.9));
-    SIM.sky.clear = S.clear || 1; SIM.sky.hour = photo ? S.hour : 10; SIM.sky.update(S.eye[0], S.eye[1], clamp(S.eye[2] / S.zs, 0, 9000)); if (photo) S.haze.set(SIM.sky.hzn); else S.haze.set([0.80, 0.86, 0.92]);
+    { const d = C.dim(S.eye[2] / S.zs), K = SIM.sky; K.over = photo && !S.far ? d.over : 0; K.thru = photo && !S.far ? d.thru : 1; } SIM.sky.clear = S.clear || 1; SIM.sky.hour = photo ? S.hour : 10; SIM.sky.update(S.eye[0], S.eye[1], clamp(S.eye[2] / S.zs, 0, 9000)); if (photo) S.haze.set(SIM.sky.hzn); else S.haze.set([0.80, 0.86, 0.92]);
     if (!S.far) Sc.grid(S.eye[0], S.eye[1]); else Sc.grid(S.target[0], S.target[1]);
     SIM.terrain.choose(S, S.far ? S.target[0] : S.eye[0], S.far ? S.target[1] : S.eye[1], dt || 0.016); SIM.terrain.shade(S); C.pass(S);
     gl.viewport(0, 0, S.viewport[0], S.viewport[1]); gl.clearDepth(1); gl.clearStencil(0); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
     const u = skyProg.u; gl.useProgram(skyProg.p); SIM.sky.uniforms(skyProg); gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.BLEND);
     gl.uniform3fv(u.uR, S.basis.r); gl.uniform3fv(u.uU, S.basis.u); gl.uniform3fv(u.uF, S.basis.f); gl.uniform2fv(u.uTan, S.tan); gl.uniform3fv(u.uHaze, S.haze); gl.uniform1f(u.uChart, photo ? 0 : 1);
-    SIM.gl.bind(3, C.cover(), u.uCov); gl.uniform4f(u.uCi, C.amount && !S.far ? 1 : 0, C.drift[0] / 9e5, C.drift[1] / 9e5, SIM.sky.night); SIM.gl.fullTri();
+    SIM.gl.bind(3, C.cover(), u.uCov); gl.uniform4f(u.uCi, S.far ? 0 : C.now.high, C.drift[0] / 9e5, C.drift[1] / 9e5, SIM.sky.night); gl.uniform1f(u.uZS, S.zs); gl.uniform1f(u.uEyeZ, S.eye[2]);
+    { const K = SIM.sky, m = K.moon, v = Math.max(0, 1 - K.over * 1.1); gl.uniform4f(u.uMoon, m.dir[0], m.dir[1], m.dir[2], photo && m.el > -0.01 ? lerp(0.030, 0.0042, K.night) * v : 0); gl.uniform3fv(u.uSunS, K.sunEl > -0.02 ? K.E0.map((q) => q * (K.sunEl > -0.105 ? K.thru : 0)) : [0, 0, 0]); } SIM.gl.fullTri();
     C.stars(S);
-    const below = S.eye[2] < C.base() * S.zs; if (below) C.compose(S);
     SIM.terrain.draw(S); SIM.ships.draw(S); SIM.town.draw(S); SIM.field.draw(S); if (mode !== 'overview') SIM.airplane.groundShadow(S, ac);
-    if (!below) C.compose(S);
+    C.compose(S); if (mode === 'cockpit') SIM.precip.draw(S, dt || 0.016);
     // base-map lines: all of them on the chart, only state borders over the imagery
     SIM.lines.begin(S);
     if (!photo) {
@@ -2614,6 +2666,7 @@ void main(){
     SIM.lines.end();
     SIM.airspace.draw(S);
     if (ac) SIM.airplane.draw(S, ac, mode, dt || 0.016);
+    if (mode !== 'cockpit') SIM.precip.draw(S, dt || 0.016);
     gl.bindVertexArray(null);
   };
 
@@ -2865,10 +2918,12 @@ precision highp float; uniform sampler2D uT; uniform float uB; in vec2 vU; out v
 
   const m3 = (M) => F32([M[0], M[1], M[2], M[4], M[5], M[6], M[8], M[9], M[10]]);
   const st = { ail: 0, el: 0, rud: 0, flap: 0, prop: 0, seen: 0 };
+  /* Flaps, ailerons, elevator, rudder and propeller stand where the flight engine has them. */
   function pose(ac, dt) {
-    const c = SIM.sim.ctl, k = 1 - Math.exp(-dt * 9), roll = clamp((ac.phi - (ac._ph === undefined ? ac.phi : ac._ph)) / Math.max(dt, 1e-3), -0.7, 0.7); ac._ph = ac.phi;
-    st.ail += (clamp(c.x * 0.22 + roll * 0.32, -0.35, 0.35) - st.ail) * k; st.el += (clamp(c.y * 0.24, -0.3, 0.3) - st.el) * k; st.rud += (clamp(c.x * 0.10 + roll * 0.08, -0.2, 0.2) - st.rud) * k;
-    const low = (ac.z - SIM.data.ground(ac.x, ac.y)) < 330 && ac.ias < 100; st.flap += ((low ? 0.28 : 0) - st.flap) * (1 - Math.exp(-dt * 0.9)); const rpm = ac.onGround && ac.thr < 0.03 ? 0.25 : 0.55 + 0.45 * ac.thr; st.prop += dt * lerp(4, 11, rpm); st.rpm = rpm;
+    const c = SIM.sim.ctl, k = 1 - Math.exp(-dt * 14), F = SIM.flight.real() ? SIM.pilot.out : null, roll = clamp((ac.phi - (ac._ph === undefined ? ac.phi : ac._ph)) / Math.max(dt, 1e-3), -0.7, 0.7); ac._ph = ac.phi;
+    const ail = F ? F.ail * 0.30 : clamp(c.x * 0.22 + roll * 0.32, -0.35, 0.35), el = F ? -F.el * (F.el < 0 ? 0.42 : 0.24) : clamp(c.y * 0.24, -0.3, 0.3), rud = F ? -F.rud * 0.34 : clamp(c.x * 0.10 + roll * 0.08, -0.2, 0.2); st.ail += (ail - st.ail) * k; st.el += (el - st.el) * k; st.rud += (rud - st.rud) * k;
+    const f = ac.flapPos || 0; st.flap = F ? (f < 0.5 ? f * 0.56 : 0.28 + (f - 0.5) * 0.68) : st.flap + (((ac.z - SIM.data.ground(ac.x, ac.y)) < 330 && ac.ias < 100 ? 0.28 : 0) - st.flap) * (1 - Math.exp(-dt * 0.9));
+    st.rpm = F ? ac.rpm / 2700 : ac.onGround && ac.thr < 0.03 ? 0.25 : 0.55 + 0.45 * ac.thr; st.prop += dt * (F && ac.rpm < 300 ? ac.rpm * 0.10472 : lerp(4, 11, st.rpm)); st.still = F ? ac.rpm < 300 : ac.onGround && ac.thr < 0.03 && ac.V < 4;
   }
   function hinges(u) {
     const gl = SIM.gl.gl, o = new Float32Array(30), d = new Float32Array(30), a = new Float32Array(10), ang = [st.flap, -st.ail, -st.el, st.flap, st.ail, -st.el, st.rud, 0, st.prop];   // right flap, aileron, elevator; left flap, aileron, elevator; rudder; -, propeller
@@ -2891,7 +2946,7 @@ precision highp float; uniform sampler2D uT; uniform float uB; in vec2 vU; out v
     // sun view for self-shadowing
     const d = SIM.sky.dir, b = Sc.axes(ac), ld = V3.norm([V3.dot(d, b.r), V3.dot(d, b.f), V3.dot(d, b.u)]), lr = V3.norm(V3.cross([0, 1, 0.02], ld)), lu = V3.cross(ld, lr), R = 6.4, sh = new Float64Array(16);
     for (let i = 0; i < 3; i++) { sh[i * 4] = lr[i] / R; sh[i * 4 + 1] = lu[i] / R; sh[i * 4 + 2] = -ld[i] / R; } sh[14] = 0; sh[15] = 1; const sh32 = F32(sh);
-    const lit = S.look === 'chart' || SIM.sky.sunEl > -0.01;
+    const lit = S.look === 'chart' || SIM.sky.litEl > -0.01;
     if (lit) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, shFb); gl.viewport(0, 0, 768, 768); gl.clearDepth(1); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(depthP.p); gl.uniformMatrix4fv(depthP.u.uSh, false, sh32); hinges(depthP.u); gl.bindVertexArray(ext.v); gl.drawArrays(gl.TRIANGLES, 0, ext.solid);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, S.viewport[0], S.viewport[1]);
@@ -2901,9 +2956,9 @@ precision highp float; uniform sampler2D uT; uniform float uB; in vec2 vU; out v
     else { mvp = F32(M4.mul(M4.mul(M4.perspective(S.fovY, S.viewport[0] / S.viewport[1], inside ? 0.05 : 0.6, 900), M4.view(S.eye, S.basis.r, S.basis.u, S.basis.f)), M)); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); }
     const e = V3.sub(S.eye, [M[12], M[13], M[14]]), k = ac.drawScale || 1, eb = [V3.dot(e, b.r) / k, V3.dot(e, b.f) / k, V3.dot(e, b.u) / k], u = prog.u, ty = ac.type;
     gl.useProgram(prog.p); SIM.sky.uniforms(prog); gl.uniformMatrix4fv(u.uMVP, false, mvp); gl.uniformMatrix4fv(u.uSh, false, sh32); gl.uniformMatrix3fv(u.uRot, false, rot); gl.uniform3fv(u.uEyeB, eb); gl.uniform3fv(u.uAcc, ty.accent); gl.uniform3fv(u.uAcc2, ty.accent2 || [0.35, 0.36, 0.38]); hinges(u);
-    G.bind(3, shTex, u.uShT); G.bind(4, tagTex[ty.key], u.uTag); gl.uniform4f(u.uK, SIM.sky.night, lit ? P.sunVis(S, ac) : 0, inside ? 1 : 0, 0); gl.uniform3fv(u.uSunB, ld);
+    G.bind(3, shTex, u.uShT); G.bind(4, tagTex[ty.key], u.uTag); gl.uniform4f(u.uK, SIM.sky.night, lit ? P.sunVis(S, ac) * (S.look === 'photo' && !S.far ? SIM.clouds.lit(ac.x, ac.y, ac.z) : 1) : 0, inside ? 1 : 0, 0); gl.uniform3fv(u.uSunB, ld);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CCW);
-    const slow = ac.onGround && ac.thr < 0.03 && ac.V < 4; gl.bindVertexArray(ext.v); gl.drawArrays(gl.TRIANGLES, 0, slow ? ext.total : ext.solid);
+    const slow = st.still; gl.bindVertexArray(ext.v); gl.drawArrays(gl.TRIANGLES, 0, slow ? ext.total : ext.solid);
     gl.disable(gl.CULL_FACE);
     if (inside) {
       gl.bindVertexArray(cab.v); gl.drawArrays(gl.TRIANGLES, 0, cab.n); screens(ac);
@@ -2911,7 +2966,7 @@ precision highp float; uniform sampler2D uT; uniform float uB; in vec2 vU; out v
     }
     if (!slow && !big) { const q = discP.u; gl.useProgram(discP.p); SIM.sky.uniforms(discP); gl.uniformMatrix4fv(q.uMVP, false, mvp); gl.uniform4f(q.uD, ty.key === 'SR22T' ? 0.99 : 0.95, st.prop, clamp(st.rpm * 1.1, 0.4, 1), inside ? 1 : 0); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.bindVertexArray(disc); gl.drawArrays(gl.TRIANGLES, 0, 6); }
     // position lights, strobes, landing light
-    if (!big && S.look === 'photo') {
+    if (!big && S.look === 'photo' && !ac.off) {   // switched off with the engine
       const t = SIM.sim.time, dusk = Math.max(SIM.sky.night, sstep(0.10, -0.03, SIM.sky.sunEl)), f = t % 1.25, strobe = (f < 0.045 || (f > 0.12 && f < 0.165) ? 1 : 0) * lerp(0.55, 1, dusk), L = [];
       const add = (p, s, c, a) => L.push(p[0], p[1], p[2], s, c[0], c[1], c[2], a), behind = (p, side) => eb[0] * side > p; const red = eb[0] < 5.8, green = eb[0] > -5.8;
       if (red) add([-5.84, 0.06, 0.15], 1.5, [1, 0.10, 0.06], dusk * 0.95); if (green) add([5.84, 0.06, 0.15], 1.5, [0.08, 1, 0.35], dusk * 0.95); if (eb[1] < 0) { add([-5.80, -0.34, 0.12], 1.1, [1, 0.97, 0.9], dusk * 0.7); add([5.80, -0.34, 0.12], 1.1, [1, 0.97, 0.9], dusk * 0.7); }
@@ -2934,7 +2989,7 @@ precision highp float; uniform sampler2D uT; uniform float uB; in vec2 vU; out v
     const tape = (X, v, step, px, left) => { x.save(); x.beginPath(); x.rect(X, 34, 74, 232); x.clip(); x.fillStyle = 'rgba(10,16,28,.55)'; x.fillRect(X, 34, 74, 232); x.fillStyle = '#fff'; x.font = '700 15px ' + F; x.textAlign = left ? 'right' : 'left'; x.textBaseline = 'middle'; for (let k = Math.floor(v / step) - 6; k <= v / step + 6; k++) if (k >= 0) { const y = 150 - (k * step - v) * px; x.fillRect(left ? X + 66 : X, y - 1, 8, 2); x.fillText(k * step, left ? X + 60 : X + 13, y); } x.restore(); x.fillStyle = '#000'; x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.fillRect(X, 135, 74, 30); x.strokeRect(X, 135, 74, 30); x.fillStyle = '#fff'; x.font = '700 20px ' + F; x.textAlign = 'center'; x.fillText(left ? Math.round(v) : Math.round(v / 10) * 10, X + 37, 151); };
     tape(64, ac.ias, 10, 3.0, true); tape(374, al, 100, 0.46, false);
     const h = SIM.sim.hdgMag; x.save(); x.translate(W / 2, 330); x.fillStyle = 'rgba(8,12,22,.72)'; x.beginPath(); x.arc(0, 0, 92, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = '700 14px ' + F; x.textAlign = 'center'; for (let q = 0; q < 36; q++) { x.save(); x.rotate((q * 10 - h) * D2R); x.fillRect(-1, -90, 2, q % 3 ? 7 : 12); if (q % 3 === 0) x.fillText(['N', '3', '6', 'E', '12', '15', 'S', '21', '24', 'W', '30', '33'][q / 3], 0, -68); x.restore(); } x.restore();
-    x.fillStyle = '#0b1322'; x.fillRect(0, 0, W, 26); x.fillStyle = '#4fe36b'; x.font = '700 15px ' + F; x.textAlign = 'left'; x.fillText('GS ' + Math.round(ac.V / KT * Math.cos(ac.gamma)) + 'KT', 12, 14); x.textAlign = 'center'; x.fillStyle = '#fff'; x.fillText(pad3(h) + '\u00b0', W / 2, 14); x.textAlign = 'right'; x.fillStyle = '#39d0ff'; x.fillText('VS ' + Math.round(ac.vs / FT * 60 / 50) * 50, W - 12, 14);
+    x.fillStyle = '#0b1322'; x.fillRect(0, 0, W, 26); x.fillStyle = '#4fe36b'; x.font = '700 15px ' + F; x.textAlign = 'left'; x.fillText('GS ' + Math.round((SIM.flight.real() ? ac.gs : ac.V * Math.cos(ac.gamma)) / KT) + 'KT', 12, 14); x.textAlign = 'center'; x.fillStyle = '#fff'; x.fillText(pad3(h) + '\u00b0', W / 2, 14); x.textAlign = 'right'; x.fillStyle = '#39d0ff'; x.fillText('VS ' + Math.round(ac.vs / FT * 60 / 50) * 50, W - 12, 14);
     const up = (t, src) => { if (!t) { t = gl.createTexture(); } gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, src); SIM.gl.texParams(gl.TEXTURE_2D, gl.LINEAR, gl.LINEAR, gl.CLAMP_TO_EDGE); return t; };
     gl.activeTexture(gl.TEXTURE0); pfdT = up(pfdT, pfdC); const mm = $('mm'); if (mm && mm.width > 40) mfdT = up(mfdT, mm);
   }
@@ -2969,12 +3024,13 @@ void main(){ vU = aP.zw; vD = aD; vWP = vec3(aP.xy, terrainH(aP.xy) * uZS + 0.12
   const RFS = (K) => `#version 300 es
 precision highp float;
 ${SIM.gl.COMMON}${SIM.gl.AIR}${LIT}
+${SIM.gl.SEASON}
 uniform vec3 uEye; uniform sampler2D uGly, uCov; uniform float uChart; uniform vec3 uHaze;
 in vec2 vU; flat in vec4 vD; in vec3 vWP; out vec4 o;
 float bx(float x, float a, float b, float w){ w = max(w, 1e-3); return clamp((x - a) / w + 0.5, 0.0, 1.0) * clamp((b - x) / w + 0.5, 0.0, 1.0); }
 float gly(vec2 p, float id){ if (id < 0.0 || p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) return 0.0; return textureLod(uGly, vec2((id + 0.06 + p.x * 0.88) / 13.0, p.y), 0.0).r; }
 void main(){
-  if (vD.z < -0.5) { float gx = abs(vU.x) - vD.y * 0.5, in_ = 1.0 - smoothstep(-1.0, 1.5, max(gx, max(-vU.y, vU.y - vD.x))), s1 = textureLod(uCov, vWP.xy / 60.0, 0.0).g; if (uChart > 0.5) { o = vec4(mix(vec3(0.55, 0.62, 0.50), uHaze, 1.0 - exp(-distance(vWP, uEye) / 1.6e5)), in_); return; } vec3 E = uSunE * max(uSunD.z, 0.0) * sunAt(vWP.xy) + uAmbU; o = vec4(finish(aerial(vec3(${K.glsl.strip}) * (0.85 + 0.3 * s1) * E / PI, vWP, uEye, uZS)), in_ * 0.85); return; }   // a strip of mown grass or graded dirt
+  if (vD.z < -0.5) { float gx = abs(vU.x) - vD.y * 0.5, in_ = 1.0 - smoothstep(-1.0, 1.5, max(gx, max(-vU.y, vU.y - vD.x))), s1 = textureLod(uCov, vWP.xy / 60.0, 0.0).g; if (uChart > 0.5) { o = vec4(mix(vec3(0.55, 0.62, 0.50), uHaze, 1.0 - exp(-distance(vWP, uEye) / 1.6e5)), in_); return; } vec3 E = uSunE * max(uSunD.z, 0.0) * sunAt(vWP.xy) + uAmbU; o = vec4(finish(aerial(turf(vec3(${K.glsl.strip}) * (0.85 + 0.3 * s1)) * E / PI, vWP, uEye, uZS)), in_ * 0.85); return; }   // a strip of mown grass or graded dirt
   float len = vD.x, w = vD.y, hw = w * 0.5, a = vU.x, d = vU.y; vec2 fw = max(fwidth(vU), vec2(1e-3)); bool far = d > len * 0.5;
   float code = far ? vD.w : vD.z; if (far) { d = len - d; a = -a; } float dt = floor(code / 160.0 + 0.01) * 10.0; code -= floor(code / 160.0 + 0.01) * 160.0; float raw = d; d -= dt;   // a displaced threshold moves the markings in
   float edge = bx(vU.x, -hw, hw, fw.x) * bx(vU.y, 0.0, len, fw.y);
@@ -3004,7 +3060,7 @@ void main(){
   vec3 c = mix(vec3(0.150, 0.150, 0.152), vec3(0.235, 0.230, 0.220), g1) * (0.90 + 0.2 * g2);
   float rub = step(0.0, d) * exp(-pow((abs(a) - 2.6) / 1.9, 2.0)) * smoothstep(120.0, 330.0, d) * (1.0 - smoothstep(560.0, 1150.0, d)) * mid; c *= 1.0 - 0.55 * rub * (0.6 + 0.4 * g2);
   c = mix(c, vec3(0.80, 0.80, 0.77), m * (0.86 - 0.3 * rub) * (0.84 + 0.16 * g2));
-  c = mix(vec3(${K.glsl.verge}) * (0.8 + 0.4 * g1), c, edge);
+  c = mix(turf(vec3(${K.glsl.verge}) * (0.8 + 0.4 * g1)), c, edge);
   vec3 E = uSunE * max(uSunD.z, 0.0) * sunAt(vWP.xy) + uAmbU;
   vec3 L = aerial(c * E / PI, vWP, uEye, uZS);
   o = vec4(finish(L), max(edge, shoulder * 0.72));
@@ -3253,93 +3309,123 @@ void main(){
 <script>
 /* ---- 063-clouds.js ---- */
 'use strict';
-/* Clouds: a fair-weather cumulus layer marched at quarter resolution, its shadow map for the ground, and night stars.
-   The layer sits above the Class B and every mountain in the state, so drawing it before the land (seen from below) or after it (seen
-   from above) is always the right order. */
+/* Clouds: one layer marched at quarter resolution, heaped or flat, with any share of the sky covered; one thin sheet above it; its shadow
+   map for the ground; and night stars. The march also keeps the distance of what it saw, so that the picture can be laid over the land
+   with the depth test on: a ridge can stand in front of the cloud, inside it or behind it. */
 SIM.clouds = (() => {
-  const C = { amount: 1, drift: [0, 0], tops: 0, list: ['Clear', 'Few', 'Scattered'] };
-  let prog, comp, cov, n3, rt = null, rw = 0, rh = 0, built = -1, starP, starV, nStar = 0;
+  const C = { drift: [0, 0], now: null };   // now: share, base, top, flat 0..1, s2 and z2 (the sheet's share and height), high (thin high cloud); heights in metres
+  let prog, comp, cov, map = null, n3, rt = null, rd = null, rw = 0, rh = 0, built = -1, tBuilt = 0, starP, starV, nStar = 0;
 
   const FS = `#version 300 es
 precision highp float; precision highp sampler3D;
 ${SIM.gl.AIR}
 uniform vec3 uEye, uR, uU, uF; uniform vec2 uTan; uniform float uZS;
-uniform sampler2D uCov; uniform sampler3D uN3; uniform vec4 uCl; uniform vec2 uLay;   // uCl: unused, base, drift; uLay: top, steps
-in vec2 vUV; out vec4 o;
+uniform sampler2D uCov; uniform sampler3D uN3; uniform vec4 uCl; uniform vec2 uLay; uniform vec4 uSh; uniform vec3 uDeck;   // uCl: flat, base, drift; uLay: top, steps; uSh: the sheet's height and share, whether the deep layer is there; uDeck: brightness of a deck's underside toward the horizon
+in vec2 vUV; layout(location=0) out vec4 o; layout(location=1) out vec4 oD;
+float far01(float d){ return clamp(log2(max(d, 32.0) / 32.0) / 13.0, 0.0, 1.0); }
 float depth16(ivec2 p){ p &= 3; int m = ((p.x ^ p.y) & 1) << 3 | (p.y & 1) << 2 | ((p.x ^ p.y) & 2) | (p.y & 2) >> 1; return (float(m) + 0.5) / 16.0; }
 float dens(vec3 p, float fine){
   float h = (p.z - uCl.y) / (uLay.x - uCl.y); if (h <= 0.0 || h >= 1.0) return 0.0;
   float c = smoothstep(0.50, 0.86, textureLod(uCov, (p.xy + uCl.zw) / 61440.0, 0.0).r); if (c <= 0.0) return 0.0;
-  float top = 0.22 + 0.78 * c, pr = smoothstep(0.0, 0.07, h) * (1.0 - smoothstep(top * 0.45, top, h));
+  float fl = uCl.x, top = mix(0.22 + 0.78 * c, 0.70 + 0.30 * c, fl), pr = smoothstep(0.0, mix(0.07, 0.16, fl), h) * (1.0 - smoothstep(top * mix(0.45, 0.78, fl), top, h));
   vec3 u = vec3(p.xy + uCl.zw * 1.15, p.z * 1.25);
   float n = textureLod(uN3, u / 4100.0, 0.0).r, m = textureLod(uN3, u / 1130.0, 0.0).r;
-  return clamp((c * pr * 1.55 - (1.0 - n) * 0.62 - (1.0 - m) * 0.30 * fine) * 2.6, 0.0, 1.0);
+  return clamp((c * pr * 1.55 - ((1.0 - n) * 0.62 + (1.0 - m) * 0.30 * fine) * (1.0 - 0.62 * fl)) * 2.6, 0.0, 1.0);
 }
 void main(){
   vec3 rd = normalize(uF + uR * vUV.x * uTan.x + uU * vUV.y * uTan.y), d = normalize(vec3(rd.xy, rd.z / uZS)), e = vec3(uEye.xy, uEye.z / uZS);
-  o = vec4(0.0);
+  o = vec4(0.0); oD = vec4(0.0); float A = 0.0, D = 0.0, cs = dot(d, uSunD), up = max(d.z, 0.0); vec3 S = vec3(0.0), H = skyRad(normalize(vec3(d.xy, 0.02)), 0.75);
+  if (uSh.z > 0.5) {
   float a = (uCl.y - e.z) / d.z, b = (uLay.x - e.z) / d.z, t0 = min(a, b), t1 = max(a, b); if (abs(d.z) < 1e-4) { t0 = 0.0; t1 = e.z > uCl.y && e.z < uLay.x ? 6e4 : -1.0; }
-  t0 = max(t0, 0.0); if (t1 <= t0 || t0 > 1.0e5) return;
+  t0 = max(t0, 0.0); if (t1 > t0 && t0 < 1.0e5) {
   t1 = min(t1, t0 + 5.5e4);
-  float n = uLay.y, len = t1 - t0, J = depth16(ivec2(gl_FragCoord.xy)), pw = mix(1.0, 1.75, smoothstep(5e3, 3e4, len)), A = 0.0, D = 0.0; vec3 S = vec3(0.0);   // long slanting looks take short steps first
-  float cs = dot(d, uSunD), ph = 0.55 + 3.4 * hg(cs, 0.62) + 1.2 * hg(cs, -0.22);
+  float n = uLay.y, len = t1 - t0, J = depth16(ivec2(gl_FragCoord.xy)), pw = mix(1.0, 1.75, smoothstep(5e3, 3e4, len));   // long slanting looks take short steps first
+  float ph = 0.55 + 3.4 * hg(cs, 0.62) + 1.2 * hg(cs, -0.22);
   for (float i = 0.0; i < n && A < 0.985; i += 1.0) {
     float s0 = pow(i / n, pw), s1 = pow((i + 1.0) / n, pw), dt = len * (s1 - s0), t = t0 + len * mix(s0, s1, J); vec3 p = e + d * t; float s = dens(p, 1.0); if (s < 0.01) continue;
     float tau = (dens(p + uSunD * 170.0, 1.0) * 240.0 + dens(p + uSunD * 520.0, 0.6) * 480.0 + dens(p + uSunD * 1250.0, 0.3) * 900.0) * 0.0075;
     float h = (p.z - uCl.y) / (uLay.x - uCl.y), lit = 0.72 * exp(-tau) + 0.28 * exp(-0.22 * tau);
     vec3 L = uSunE * 0.235 * ph * lit * (1.0 - 0.45 * exp(-s * 7.0)) + uAmbU * mix(0.13, 0.27, h) + uAmbD * mix(0.17, 0.04, h);
+    L = mix(L, vec3(dot(L, vec3(0.3, 0.6, 0.1))), 0.45);   // light that has bounced about in cloud loses its colour
+    L = mix(L, mix(uDeck * (1.0 + 2.0 * up) * (0.80 + 0.36 * textureLod(uN3, p / vec3(2900.0, 2900.0, 9000.0), 0.0).r), L * 1.25, smoothstep(0.30, 0.95, h)), uCl.x);   // a deck is an even grey from below and white on top
     float k = (1.0 - exp(-s * dt * 0.0075)) * (1.0 - A); S += L * k; D += t * k; A += k;
+  } } }
+  if (A > 0.004) { D /= A; S /= A; vec3 T = airT(e.z, e.z + d.z * D, D); S = S * T + H * (1.0 - T); A *= 1.0 - smoothstep(5.5e4, 1.0e5, D); } else A = 0.0;
+  // the sheet: a thin layer at one height
+  float ts = (uSh.x - e.z) / d.z;
+  if (uSh.y > 0.01 && ts > 0.0 && ts < 1.6e5) {
+    vec2 q = e.xy + d.xy * ts + uCl.zw * 1.6; float g = textureLod(uCov, q / 52000.0, 0.0).g * 0.62 + textureLod(uCov, q.yx / 11700.0, 0.0).b * 0.38, lo = mix(0.78, -0.10, uSh.y), k = smoothstep(lo, lo + 0.30, g);
+    float al = k * mix(0.62, 0.97, smoothstep(0.4, 1.0, uSh.y)) * (1.0 - smoothstep(9.0e4, 1.6e5, ts)); vec3 under = mix(uSunE * (0.16 + 0.6 * hg(cs, 0.6)) + uAmbU * 0.24, uDeck * (1.0 + 2.0 * up) * (0.86 + 0.28 * g), smoothstep(0.35, 0.85, uSh.y * k)), over = uSunE * max(uSunD.z, 0.0) * 0.26 + uAmbU * 0.22, L = d.z > 0.0 ? under : over * (0.90 + 0.2 * g);
+    vec3 T = airT(e.z, uSh.x, ts); L = L * T + H * (1.0 - T);
+    if (A < 0.001 || ts < D) { float w = A * (1.0 - al); S = S * w + L * al; D = D * w + ts * al; A = al + w; S = A > 0.0 ? S / A : S; D = A > 0.0 ? D / A : D; } else { float m = al * (1.0 - A); S = (S * A + L * m) / (A + m); D = (D * A + ts * m) / (A + m); A += m; }
   }
   if (A < 0.004) return;
-  D /= A; S /= A; vec3 T = airT(e.z, e.z + d.z * D, D);
-  S = S * T + skyRad(normalize(vec3(d.xy, 0.02)), 0.75) * (1.0 - T); A *= 1.0 - smoothstep(5.5e4, 1.0e5, D);
-  o = vec4(tone(S) * A, A);
+  o = vec4(tone(S) * A, A); oD = vec4(far01(D) * A, 0.0, 0.0, 1.0);
 }`;
   const COMP = `#version 300 es
-precision highp float; uniform sampler2D uT; uniform vec2 uPx; in vec2 vUV; out vec4 o;
+precision highp float; uniform sampler2D uT, uD; uniform vec2 uPx, uTan; uniform vec3 uR, uU, uF; uniform float uZS, uNear; in vec2 vUV; out vec4 o;
 // average exactly four by four coarse pixels: the march starts at one of 16 depths in a repeating 4 x 4 pattern, so this cancels the pattern completely
 void main(){
-  vec2 b = vUV / uPx - 2.0, i = floor(b), f = b - i, wa = 2.0 - f, pa = i + 1.0 / wa; vec2 P[3], W[3]; P[0] = pa; W[0] = wa; P[1] = i + 2.5; W[1] = vec2(2.0); P[2] = i + 4.0; W[2] = f; o = vec4(0.0);
-  for (int y = 0; y < 3; y++) for (int x = 0; x < 3; x++) o += texture(uT, (vec2(P[x].x, P[y].y) + 0.5) * uPx) * W[x].x * W[y].y; o /= 16.0;
+  vec2 b = vUV / uPx - 2.0, i = floor(b), f = b - i, wa = 2.0 - f, pa = i + 1.0 / wa; vec2 P[3], W[3]; P[0] = pa; W[0] = wa; P[1] = i + 2.5; W[1] = vec2(2.0); P[2] = i + 4.0; W[2] = f; o = vec4(0.0); float d = 0.0;
+  for (int y = 0; y < 3; y++) for (int x = 0; x < 3; x++) { vec2 q = (vec2(P[x].x, P[y].y) + 0.5) * uPx; float w = W[x].x * W[y].y; o += texture(uT, q) * w; d += texture(uD, q).r * w; } o /= 16.0; if (o.a < 0.003) discard;
+  float t = 32.0 * exp2(clamp(d / 16.0 / o.a, 0.0, 1.0) * 13.0); vec2 v = vUV * 2.0 - 1.0; vec3 r = normalize(uF + uR * v.x * uTan.x + uU * v.y * uTan.y), e = normalize(vec3(r.xy, r.z / uZS));   // where on this line of sight the cloud is
+  float zf = max(dot(vec3(e.xy, e.z * uZS), uF) * t, uNear * 1.01), far = 1.6e6; gl_FragDepth = clamp(0.5 * ((far + uNear) / (far - uNear) - 2.0 * far * uNear / ((far - uNear) * zf)) + 0.5, 0.0, 1.0);
 }`;
 
-  /* Cover map (r) plus two channels of ripples for water and high cloud. */
-  function buildCover() {
-    const N = 256, gl = SIM.gl.gl, big = SIM.noise.fbm(N, 5, 4, 0.5, 101, 0), cel = SIM.noise.cells(N, 11, 7), cel2 = SIM.noise.cells(N, 24, 9), g = SIM.noise.fbm(N, 16, 4, 0.55, 33, 0), b = SIM.noise.fbm(N, 16, 4, 0.55, 57, 0), px = new Uint8Array(N * N * 4);
-    const v = new Float32Array(N * N); for (let i = 0; i < v.length; i++) v[i] = big[i] * 0.62 + cel[i] * 0.30 + cel2[i] * 0.14;
-    const s = Float32Array.from(v).sort(), share = [0, 0.13, 0.32][C.amount], thr = s[Math.min(s.length - 1, Math.floor(s.length * (1 - share)))], span = Math.max(1e-3, s[s.length - 1] - s[Math.floor(s.length * 0.4)]);
-    for (let i = 0; i < v.length; i++) { px[i * 4] = share ? clamp((0.5 + (v[i] - thr) / span * 1.15) * 255, 0, 255) : 0; px[i * 4 + 1] = g[i] * 255; px[i * 4 + 2] = b[i] * 255; px[i * 4 + 3] = 255; }
-    if (cov) gl.deleteTexture(cov); cov = SIM.gl.byteTex(px, N, N, 4, gl.REPEAT); built = C.amount;
+  /* Cover map (r) plus two channels of ripples for water and high cloud. The map is kept on this side too, to know what is overhead. */
+  let field = null, rank = null, px = null; const N = 256;
+  function buildCover(share) {
+    const gl = SIM.gl.gl; if (!field) {
+      const big = SIM.noise.fbm(N, 5, 4, 0.5, 101, 0), cel = SIM.noise.cells(N, 11, 7), cel2 = SIM.noise.cells(N, 24, 9), g = SIM.noise.fbm(N, 16, 4, 0.55, 33, 0), b = SIM.noise.fbm(N, 16, 4, 0.55, 57, 0); px = new Uint8Array(N * N * 4);
+      field = new Float32Array(N * N); for (let i = 0; i < field.length; i++) { field[i] = big[i] * 0.62 + cel[i] * 0.30 + cel2[i] * 0.14; px[i * 4 + 1] = g[i] * 255; px[i * 4 + 2] = b[i] * 255; px[i * 4 + 3] = 255; } rank = Float32Array.from(field).sort();
+    }
+    const v = field, s = rank, thr = s[clamp(Math.floor(s.length * (1 - share)), 0, s.length - 1)], span = Math.max(1e-3, s[s.length - 1] - s[Math.floor(s.length * 0.4)]), full = 0.5 + 0.45 * sstep(0.86, 1, share);
+    for (let i = 0; i < v.length; i++) px[i * 4] = share > 0.005 ? clamp((full + (v[i] - thr) / span * 1.15) * 255, 0, 255) : 0; map = px;
+    if (cov) gl.deleteTexture(cov); cov = SIM.gl.byteTex(px, N, N, 4, gl.REPEAT); built = share; tBuilt = performance.now();
   }
-  C.cover = () => { if (built !== C.amount) buildCover(); return cov; };
-  C.base = () => SIM.here.look.clouds[0] * FT;
-  C.shade = () => (C.amount ? 0.62 : 0);
-  C.active = (S) => C.amount > 0 && S.look === 'photo' && !S.far;
+  /* A changed sky is redrawn in small steps, a few times a second. */
+  C.cover = () => { const s = C.now.share; if (built < 0 || (Math.abs(s - built) > 0.004 && (Math.abs(s - built) > 0.3 || performance.now() - tBuilt > 280))) buildCover(s); return cov; };
+  C.base = () => C.now.base; C.top = () => C.now.top;
+  C.shade = () => (C.now.share > 0.01 ? lerp(0.62, 0.94, C.now.flat) : 0);
+  C.active = (S) => (C.now.share > 0.01 || C.now.s2 > 0.01) && S.look === 'photo' && !S.far;
+  /* Move toward the sky that is wanted. at once: no fading. */
+  C.toward = (w, dt, once) => {
+    const o = C.now; if (!o || once) { C.now = Object.assign({}, w); return; } const k = 1 - Math.exp(-dt / 3.5), hide = Math.abs(w.base - o.base) > 400 && o.share > 0.02;   // a layer at another height fades out here before it fades in there
+    o.share += ((hide ? 0 : w.share) - o.share) * (hide ? 1 - Math.exp(-dt / 0.8) : k); if (hide && o.share < 0.03) { o.base = w.base; o.top = w.top; o.flat = w.flat; } if (!hide) { o.base += (w.base - o.base) * k; o.top += (w.top - o.top) * k; o.flat += (w.flat - o.flat) * k; }
+    if (o.s2 < 0.02) o.z2 = w.z2; o.z2 += (w.z2 - o.z2) * k; o.s2 += (w.s2 - o.s2) * k; o.high += (w.high - o.high) * k;
+  };
+  const look = (x, y) => { if (!map) return 0; const u = ((x + C.drift[0]) / 61440 * N - 0.5) % N, v = ((y + C.drift[1]) / 61440 * N - 0.5) % N, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, q = (a, b) => map[((((b % N) + N) % N) * N + (((a % N) + N) % N)) * 4]; return (lerp(q(i, j), q(i + 1, j), f) * (1 - g) + lerp(q(i, j + 1), q(i + 1, j + 1), f) * g) / 255; };
+  /* How thick the cloud is around a point: 0 clear air, 1 well inside. */
+  C.inside = (x, y, z) => { const o = C.now, h = (z - o.base) / (o.top - o.base); if (h <= 0 || h >= 1 || o.share < 0.02) return 0; const c = sstep(0.5, 0.86, look(x, y)), t = lerp(0.22 + 0.78 * c, 0.7 + 0.3 * c, o.flat); return clamp(c * sstep(0, 0.16, h) * (1 - sstep(t * 0.6, t, h)) * 1.6, 0, 1); };
+  /* Share of the direct light that reaches a point past the deep layer. */
+  C.lit = (x, y, z) => { const o = C.now; if (z > o.top || o.share < 0.01) return 1; const d = SIM.sky.dir, k = Math.max(o.base - z, 0) / Math.max(d[2], 0.12), v = 1 - C.shade() * sstep(0.60, 0.84, look(x + d[0] * k, y + d[1] * k)); return lerp(v, 1, clamp((z - o.base) / (o.top - o.base), 0, 1)); };
+  /* What the sky above a height does to the light: its share of white sky, and what is left of the direct sun where no shadow map helps. */
+  C.dim = (z) => { const o = C.now, b1 = 1 - sstep(o.base, o.top, z), b2 = z < o.z2 ? 1 : 0; return { over: 1 - (1 - b1 * sstep(0.35, 1, o.share)) * (1 - b2 * 0.8 * sstep(0.3, 1, o.s2)), thru: (1 - b1 * 0.96 * sstep(0.80, 1, o.share)) * (1 - b2 * 0.88 * sstep(0.25, 1, o.s2)) }; };
 
   C.init = () => {
-    C.tops = SIM.here.look.clouds[1] * FT;
-    C.tops = SIM.here.look.clouds[1] * FT;
+    if (!C.now) C.toward(SIM.wx.sky(), 0, true);
     const gl = SIM.gl.gl, N = 48, a = SIM.noise.cells3(N, 4, 3), b = SIM.noise.cells3(N, 9, 5), px = new Uint8Array(N * N * N);
     for (let i = 0; i < px.length; i++) px[i] = clamp((a[i] * 0.68 + b[i] * 0.42 - 0.18) * 1.32 * 255, 0, 255);
     n3 = gl.createTexture(); gl.bindTexture(gl.TEXTURE_3D, n3); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage3D(gl.TEXTURE_3D, 0, gl.R8, N, N, N, 0, gl.RED, gl.UNSIGNED_BYTE, px);
     SIM.gl.texParams(gl.TEXTURE_3D, gl.LINEAR, gl.LINEAR, gl.REPEAT); gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_R, gl.REPEAT);
     prog = SIM.gl.program(SIM.gl.QUAD_VS.replace('vUV = aP * 0.5 + 0.5', 'vUV = aP'), FS, 'clouds'); comp = SIM.gl.program(SIM.gl.QUAD_VS, COMP, 'cloud composite');
   };
-  /* Render the layer off screen. */
+  /* Render the layers off screen. */
   C.pass = (S) => {
     if (!C.active(S)) return;
-    const gl = SIM.gl.gl, u = prog.u, w = Math.max(64, Math.round(S.viewport[0] / S.q.cloudDiv)), h = Math.max(64, Math.round(S.viewport[1] / S.q.cloudDiv));
-    if (!rt || rw !== w || rh !== h) { if (rt) gl.deleteTexture(rt); rt = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, rt); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h); SIM.gl.texParams(gl.TEXTURE_2D, gl.LINEAR, gl.LINEAR, gl.CLAMP_TO_EDGE); rw = w; rh = h; }
+    const gl = SIM.gl.gl, u = prog.u, o = C.now, w = Math.max(64, Math.round(S.viewport[0] / S.q.cloudDiv)), h = Math.max(64, Math.round(S.viewport[1] / S.q.cloudDiv)), cover = C.cover();
+    if (!rt || rw !== w || rh !== h) { for (const t of [rt, rd]) if (t) gl.deleteTexture(t); const mk = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h); SIM.gl.texParams(gl.TEXTURE_2D, gl.LINEAR, gl.LINEAR, gl.CLAMP_TO_EDGE); return t; }; rt = mk(); rd = mk(); rw = w; rh = h; }
     SIM.gl.target(rt, w, h, () => {
-      gl.useProgram(prog.p); SIM.sky.uniforms(prog); SIM.gl.bind(3, C.cover(), u.uCov); SIM.gl.bind(4, n3, u.uN3, gl.TEXTURE_3D);
+      gl.useProgram(prog.p); SIM.sky.uniforms(prog); gl.uniform3fv(u.uSunE, SIM.sky.E0); gl.uniform3fv(u.uAmbU, SIM.sky.A0); gl.uniform3fv(u.uDeck, SIM.sky.oc); SIM.gl.bind(3, cover, u.uCov); SIM.gl.bind(4, n3, u.uN3, gl.TEXTURE_3D);
       gl.uniform3fv(u.uEye, S.eye32); gl.uniform3fv(u.uR, S.basis.r); gl.uniform3fv(u.uU, S.basis.u); gl.uniform3fv(u.uF, S.basis.f); gl.uniform2fv(u.uTan, S.tan); gl.uniform1f(u.uZS, S.zs);
-      gl.uniform4f(u.uCl, 0, C.base(), C.drift[0], C.drift[1]); gl.uniform2f(u.uLay, C.tops, S.q.cloudSteps); SIM.gl.fullTri();
-    });
+      gl.uniform4f(u.uCl, o.flat, o.base, C.drift[0], C.drift[1]); gl.uniform2f(u.uLay, o.top, S.q.cloudSteps); gl.uniform4f(u.uSh, o.z2, o.s2, o.share > 0.01 ? 1 : 0, 0); SIM.gl.fullTri();
+    }, rd);
   };
+  /* Lay the picture over the land drawn so far. */
   C.compose = (S) => {
     if (!C.active(S) || !rt) return;
-    const gl = SIM.gl.gl; gl.useProgram(comp.p); SIM.gl.bind(0, rt, comp.u.uT); gl.uniform2f(comp.u.uPx, 1 / rw, 1 / rh);
-    gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); SIM.gl.fullTri(); gl.disable(gl.BLEND);
+    const gl = SIM.gl.gl, u = comp.u; gl.useProgram(comp.p); SIM.gl.bind(0, rt, u.uT); SIM.gl.bind(1, rd, u.uD); gl.uniform2f(u.uPx, 1 / rw, 1 / rh); gl.uniform3fv(u.uR, S.basis.r); gl.uniform3fv(u.uU, S.basis.u); gl.uniform3fv(u.uF, S.basis.f); gl.uniform2fv(u.uTan, S.tan); gl.uniform1f(u.uZS, S.zs); gl.uniform1f(u.uNear, S.near);
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); SIM.gl.fullTri(); gl.disable(gl.BLEND);
   };
 
   /* Stars at their true places for the date and time (right ascension, declination, magnitude, colour index). */
@@ -3359,7 +3445,7 @@ precision highp float; in vec4 vC; out vec4 o; void main(){ float r = length(gl_
       nStar = L.length / 4; const v = new Float32Array(L.length); for (let i = 0; i < L.length; i += 4) { v[i] = L[i] / 100 * D2R; v[i + 1] = L[i + 1] / 100 * D2R; v[i + 2] = L[i + 2] / 10; v[i + 3] = L[i + 3] / 10; }
       starV = gl.createVertexArray(); gl.bindVertexArray(starV); SIM.gl.buffer(v); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null);
     }
-    const u = starP.u, ll = SIM.proj.inv(S.eye[0], S.eye[1]), y = new Date().getFullYear(), jd = Date.UTC(y, 0, 0) / 864e5 + 2440587.5 + SIM.sky.doy + (SIM.sky.hour - SIM.utcOff(SIM.sky.doy)) / 24, lst = (280.46062 + 360.98564737 * (jd - 2451545) + ll[0]) % 360, cv = -SIM.proj.conv(S.eye[0], S.eye[1]) * D2R;
+    const u = starP.u, ll = SIM.proj.inv(S.eye[0], S.eye[1]), jd = SIM.sky.jd(), lst = (280.46062 + 360.98564737 * (jd - 2451545) + ll[0]) % 360, cv = -SIM.proj.conv(S.eye[0], S.eye[1]) * D2R;
     gl.useProgram(starP.p); gl.uniform4f(u.uT, lst * D2R, Math.sin(ll[1] * D2R), Math.cos(ll[1] * D2R), SIM.sky.night); gl.uniform2f(u.uC, Math.cos(cv), -Math.sin(cv));
     gl.uniform3fv(u.uR, S.basis.r); gl.uniform3fv(u.uU, S.basis.u); gl.uniform3fv(u.uF, S.basis.f); gl.uniform2fv(u.uTan, S.tan); gl.uniform1f(u.uPx, S.dpr);
     gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.bindVertexArray(starV); gl.drawArrays(gl.POINTS, 0, nStar); gl.bindVertexArray(null); gl.disable(gl.BLEND);
@@ -3383,10 +3469,10 @@ layout(location=1) in vec3 aN;
 layout(location=2) in vec4 aP;   // centre in the mile, half width, half depth (metres)
 layout(location=3) in vec4 aQ;   // height of walls, rise of roof, turned, seed
 layout(location=4) in vec3 aC;   // tint against the ground colour
-uniform mat4 uVP; ${SIM.gl.COMMON}${SIM.gl.RTE}${SIM.gl.MILE}
+uniform mat4 uVP; ${SIM.gl.COMMON}${SIM.gl.RTE}${SIM.gl.MILE}${SIM.gl.SEASON}
 uniform vec2 uId, uSurvey, uRot; uniform vec4 uFade; uniform vec2 uNeed;   // mile, survey origin and direction; fade start, fade end, tree flag, land type; land share where they start and finish growing
 uniform sampler2D uKA, uKP, uCA, uC1, uC2; uniform vec4 uKAg, uKPg, uKPb, uCAg, uC1g, uC2g, uC1b, uC2b, uCKb; uniform vec3 uCs; uniform float uKs; uniform sampler2D uWI; uniform vec4 uWIg; uniform float uWs;
-out vec3 vWP, vN, vC; out vec4 vE;
+out vec3 vWP, vN, vC; out vec4 vE; flat out float vBare;
 vec3 toLinV(vec3 c){ return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
 void main(){
   vec2 t = aP.xy, l = aV.xy * aP.zw; vec3 n = aN; float rise = aQ.y;
@@ -3400,23 +3486,28 @@ void main(){
   float share = uFade.w < 0.5 ? k.r * (1.0 - smoothstep(0.45, 0.6, k.b)) : uFade.w < 1.5 ? k.g * (1.0 - smoothstep(0.30, 0.55, k.r)) : k.b * (1.0 - smoothstep(0.35, 0.7, k.g)) * (1.0 - smoothstep(0.15, 0.40, k.r));
   ${K.glsl.grove || ''}
   float up = smoothstep(uNeed.x, uNeed.y, share + (aQ.w - 0.5) * 0.10) * (1.0 - smoothstep(uFade.x, uFade.y, d)) * step(k.a, 0.494) * (1.0 - step(0.01, boxW(q, uCKb, 420.0) * uCs.z));   // none where an aerial photograph shows the real thing
-  if (up < 0.02) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vWP = vec3(0.0); vN = vec3(0.0, 0.0, 1.0); vC = vec3(0.0); vE = vec4(0.0); return; }
+  if (up < 0.02) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vWP = vec3(0.0); vN = vec3(0.0, 0.0, 1.0); vC = vec3(0.0); vE = vec4(0.0); vBare = 0.0; return; }
   vec3 c = textureLod(uCA, (q - uCAg.xy) * uCAg.zw, 0.0).rgb; c = mix(c, textureLod(uC1, (q - uC1g.xy) * uC1g.zw, 0.0).rgb, boxW(q, uC1b, 2600.0) * uCs.x); c = mix(c, textureLod(uC2, (q - uC2g.xy) * uC2g.zw, 0.0).rgb, boxW(q, uC2b, 2600.0) * uCs.y);
-  vC = toLinV(clamp(mix(c, vec3(dot(c, vec3(0.30, 0.59, 0.11))), 0.25) * aC * (aV.w > 0.5 ? 1.0 : 1.12), 0.0, 1.0)) * vec3(0.450, 0.474, 0.455);
+  vBare = uFade.z * uSn.x * (1.0 - evergreen(c)); c = season(c, uFade.z, aQ.w);
+  vC = toLinV(clamp(mix(c, vec3(dot(c, vec3(0.30, 0.59, 0.11))), 0.25) * mix(aC, vec3(1.02, 0.96, 0.90) * 0.86, vBare) * (aV.w > 0.5 ? 1.0 : 1.12), 0.0, 1.0)) * vec3(0.450, 0.474, 0.455);
   float hG = terrainH(q); if (uFade.w > 0.5 && uFade.w < 1.5) up *= ${K.glsl.grow};
   float h = uFade.z > 0.5 ? aV.z * aQ.x : aV.z < 0.5 ? -1.0 : aV.z < 1.5 ? aQ.x : aQ.x + rise;
   vWP = vec3(q + l * (uFade.z > 0.5 ? up : 1.0), (hG + h * up) * uZS); vN = n; vE = vec4(aV.w, aQ.w, h, abs(aN.x) > 0.5 ? aV.y * aP.w : aV.x * aP.z); gl_Position = toClip(uVP, vWP);
 }`;
   const FS = `#version 300 es
 precision highp float;
-${SIM.gl.COMMON}${SIM.gl.AIR}${SIM.field.LIT}
-uniform vec3 uEye; uniform float uNight, uLeaf, uStreet; in vec3 vWP, vN, vC; in vec4 vE; out vec4 o;   // vE: roof or leaf flag, seed, height, distance along the wall
+${SIM.gl.COMMON}${SIM.gl.AIR}${SIM.field.LIT}${SIM.gl.SEASON}
+uniform vec3 uEye; uniform float uNight, uLeaf, uStreet; in vec3 vWP, vN, vC; in vec4 vE; flat in float vBare; out vec4 o;   // vE: roof or leaf flag, seed, height, distance along the wall
 void main(){
-  vec3 n = normalize(vN); float nl = max(dot(n, uSunD), 0.0) * sunAt(vWP.xy), ao = mix(0.55, 1.0, smoothstep(0.0, 4.0, vE.z));
+  if (vBare > 0.02) {   // bare branches: lines that climb around the crown close by, a haze of twigs from farther off
+    float a = atan(vN.y, vN.x) * 0.159155, z = vE.z, s = vE.y, q = min(min(abs(fract(a * 7.0 + z * 0.31 + s * 7.0) - 0.5), abs(fract(a * 11.0 - z * 0.47 + s * 3.0) - 0.5)), abs(fract(a * 5.0 + z * 1.15 + s) - 0.5) * 1.5), fw = fwidth(z) * 0.5 + 0.02;
+    float twig = mix(1.0 - smoothstep(0.07, 0.07 + fw, q), 0.42, smoothstep(0.10, 0.55, fw)); if (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)) + s * 40.0) * 43758.547) > mix(1.0, twig + 0.10, vBare)) discard;
+  }
+  vec3 n = normalize(vN), alb = uSn.z > 0.01 ? snowy(vC, uSn.z * mix(1.0, 0.45, uLeaf), vE.y, 0.0, vE.x < 0.5 ? 0.0 : n.z + 0.25) : vC; float nl = max(dot(n, uSunD), 0.0) * sunAt(vWP.xy), ao = mix(0.55, 1.0, smoothstep(0.0, 4.0, vE.z));
   float wrap = max((dot(n, uSunD) + 0.55) / 1.55, 0.0) * sunAt(vWP.xy);                      // leaves let light through, so a crown's far side is green, not black
   vec3 v = normalize(uEye - vWP); wrap += 0.35 * pow(max(dot(-v, uSunD), 0.0), 4.0) * sunAt(vWP.xy);
-  vec3 L = vC * (uSunE * mix(nl, wrap * 0.92, uLeaf) + (uAmbU * (0.5 + 0.5 * n.z) + uAmbD * (0.5 - 0.5 * n.z)) * mix(ao, 0.72 + 0.28 * ao, uLeaf)) / PI;
-  L += vC * vec3(1.0, 0.78, 0.54) * uStreet * (0.55 + 0.45 * abs(n.z)) * mix(1.0, 0.45, smoothstep(2.0, 9.0, vE.z)) * 0.42 / uAirM.w;   // street light on walls and leaves
+  vec3 L = alb * (uSunE * mix(nl, wrap * 0.92, uLeaf) + (uAmbU * (0.5 + 0.5 * n.z) + uAmbD * (0.5 - 0.5 * n.z)) * mix(ao, 0.72 + 0.28 * ao, uLeaf)) / PI;
+  L += alb * vec3(1.0, 0.78, 0.54) * uStreet * (0.55 + 0.45 * abs(n.z)) * mix(1.0, 0.45, smoothstep(2.0, 9.0, vE.z)) * 0.42 / uAirM.w;   // street light on walls and leaves
   if (vE.x < 0.5) {                                                                    // windows: dark glass by day, some of them lit after sunset
     vec2 g = vec2(vE.w / 3.1 + 0.5, vE.z / 2.7), f = fract(g); float fw = max(fwidth(g.x), fwidth(g.y)), vis = 1.0 - smoothstep(0.3, 0.9, fw), w = mix(0.16, step(0.28, f.x) * step(f.x, 0.72) * step(0.36, f.y) * step(f.y, 0.80), vis) * step(0.0, vE.z);
     L *= 1.0 - 0.62 * w; float r = fract(sin(dot(floor(g), vec2(12.99, 78.23)) + vE.y * 91.0) * 43758.55); L += vec3(1.0, 0.68, 0.36) * w * mix(0.45, step(0.55, r) * (0.5 + r), vis) * uNight * 0.34 / uAirM.w;
@@ -3606,30 +3697,308 @@ void main(){
 })();
 </script>
 <script>
-/* ---- 07-flight.js ---- */
+/* ---- 067-precip.js ---- */
 'use strict';
-/* Flight model: a point-mass aircraft with real power, drag and atmosphere, flown through an
-   envelope-protected control law. Stick left/right sets bank, fore/aft sets flight-path angle; releasing
-   the stick levels the wings and holds altitude. Numbers are tuned to Cirrus published performance. */
+/* Rain and snow: short streaks in a box of air that moves with the eye. Each falls at its own speed in the wind, and the airplane's own
+   motion does the rest, so rain comes at the windshield in flight and straight down when standing still. */
+SIM.precip = (() => {
+  const P = { rain: 0, snow: 0 }, N = 2400, TAU = [1 / 42, 1 / 70]; let pr = null, vao, last = null, off = [0, 0, 0];
+  function build() {
+    const gl = SIM.gl.gl, r = SIM.noise.rng ? SIM.noise.rng(7) : (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })(), v = new Float32Array(N * 4); for (let i = 0; i < v.length; i++) v[i] = r();
+    pr = SIM.gl.program(`#version 300 es
+precision highp float; layout(location=0) in vec2 aC; layout(location=1) in vec4 aS; uniform mat4 uVP; uniform vec3 uOff, uVel; uniform vec4 uK; uniform vec2 uPx; uniform float uNear; out vec2 vU; out float vA;   // uK: half box, streak time, how many, kind
+void main(){
+  vU = aC; vA = 0.0; gl_Position = vec4(2.0, 2.0, 2.0, 1.0); if (aS.w > uK.z) return;
+  vec3 q = (fract(aS.xyz + uOff) - 0.5) * 2.0 * uK.x, s = uVel * uK.y; float d = length(q); if (uK.w > 0.5) s += normalize(vec3(aS.yz - 0.5, 0.3)) * 0.02;
+  vec4 a = uVP * vec4(q - s * 0.5, 1.0), b = uVP * vec4(q + s * 0.5, 1.0); if (a.w < 0.05 || b.w < 0.05) return;
+  vec2 pa = a.xy / a.w / uPx, pb = b.xy / b.w / uPx, t = pb - pa; float l = max(length(t), 1e-3); t /= l; vec2 n = vec2(-t.y, t.x); vec4 c = mix(a, b, aC.x * 0.5 + 0.5); float w = uK.w > 0.5 ? clamp(26.0 / d, 0.8, 4.5) : clamp(8.0 / d, 0.62, 1.8);
+  c.xy += (n * aC.y + t * aC.x * (uK.w > 0.5 ? 1.0 : 0.3)) * w * uPx * c.w; if (uNear > 1.0) c.z = 0.0; gl_Position = c;   // high up, the near limit of the view lies beyond the drops
+  vA = smoothstep(1.7, 3.2, d) * (1.0 - smoothstep(uK.x * 0.62, uK.x * 0.98, d)) * (uK.w > 0.5 ? 0.85 : clamp(46.0 / l, 0.34, 1.0) * 0.62);
+}`, `#version 300 es
+precision highp float; in vec2 vU; in float vA; uniform vec3 uCol; out vec4 o; void main(){ float e = (1.0 - vU.y * vU.y) * (1.0 - pow(abs(vU.x), 6.0)); o = vec4(uCol, 1.0) * vA * e; }`, 'rain and snow');
+    vao = gl.createVertexArray(); gl.bindVertexArray(vao); SIM.gl.buffer(new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1])); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); SIM.gl.buffer(v); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(1, 1); gl.bindVertexArray(null);
+  }
+  P.draw = (S, dt) => {
+    const w = SIM.wx.sky(), C = SIM.clouds.now, z = S.eye[2] / S.zs, k = 1 - Math.exp(-dt / 3), under = C ? 1 - sstep(C.base, C.top, z) : 1, eye = S.eye; P.rain += (w.rain * under - P.rain) * k; P.snow += (w.snow * under - P.snow) * k;
+    const vel = last && dt > 0 && !S.far ? [0, 1, 2].map((i) => (eye[i] - last[i]) / dt) : [0, 0, 0]; last = eye.slice(); if (S.far || S.look !== 'photo' || (P.rain < 0.02 && P.snow < 0.02)) return; if (Math.hypot(...vel) > 260) vel.fill(0);
+    if (!pr) build(); const gl = SIM.gl.gl, u = pr.u, K = SIM.sky, air = SIM.wx.at(z, Math.max(3, z - SIM.data.ground(eye[0], eye[1]))), sv = Math.max(Math.sin(K.litEl), 0);
+    gl.useProgram(pr.p); gl.uniformMatrix4fv(u.uVP, false, S.vpRel32); gl.uniform2f(u.uPx, 2 * S.dpr / S.viewport[0], 2 * S.dpr / S.viewport[1]); gl.uniform1f(u.uNear, S.near); if (S.near > 1) gl.disable(gl.DEPTH_TEST); else gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(vao);
+    for (const [much, fall, kind] of [[P.rain, 8.2, 0], [P.snow, 1.25, 1]]) {
+      if (much < 0.02) continue; const R = kind ? 12 : 14, v = [air.e - vel[0], air.n - vel[1], -fall - vel[2]]; for (let i = 0; i < 3; i++) off[i] = (off[i] + v[i] * dt / (2 * R) % 1 + 1) % 1;
+      const c = K.tone(K.ambU.map((q, i) => (q + K.E[i] * sv) / Math.PI)).map((q) => lerp(Math.max(q, 0.14), 1, lerp(0.55, 0.10, K.night)));   // a drop gathers light from the whole sky, so it is brighter than what is behind it
+      gl.uniform3fv(u.uOff, off); gl.uniform3fv(u.uVel, v); gl.uniform4f(u.uK, R, TAU[kind], clamp(0.25 + much * 0.75, 0, 1), kind); gl.uniform3fv(u.uCol, c); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, N);
+    }
+    gl.bindVertexArray(null); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST);
+  };
+  return P;
+})();
+</script>
+<script>
+/* ---- 071-fdm.js ---- */
+'use strict';
+/* Flight dynamics: JSBSim, the open-source engine FlightGear flies on, compiled to WebAssembly (engine/). It solves the six
+   degrees of freedom 120 times a second: lift and drag with a real stall, the propeller and engine, the landing gear, wind and
+   turbulence. The SR22T and SR20 are described in engine/aircraft.json, made by tools/flight/airplanes.py from the handbooks.
+
+   This file starts the engine, puts an airplane into it in trim, steps it and reads it back into the simulator's own terms
+   (metres, radians, map grid). The pilot's hands are in 072-pilot.js. */
+SIM.fdm = (() => {
+  const X = { ready: false, failed: '', DT: 1 / 120 }, F = 3.280839895, craft = {};
+  let M = null, E = null, C = null;                                    // the module, the airplane in use, and its record
+  const get = (n) => E.GetPropertyValue(n), set = (n, v) => { E.SetPropertyValue(n, v); };
+  X.get = get; X.set = set;
+
+  /* files: { js: module factory, wasm: bytes, craft: { 'aircraft/sr22t/sr22t.xml': text, ... } } */
+  X.load = async (files) => {
+    const said = []; M = await files.js({ wasmBinary: files.wasm, print: () => {}, printErr: (t) => { if (said.length < 20) said.push(t); } }); X.said = said;
+    const dir = (p) => { let at = ''; for (const s of p.split('/').slice(1, -1)) { at += '/' + s; if (!M.FS.analyzePath(at).exists) M.FS.mkdir(at); } };
+    for (const [n, text] of Object.entries(files.craft)) { const p = '/sim/' + n; dir(p); M.FS.writeFile(p, text); }
+    for (const key of ['SR22T', 'SR20']) {
+      const e = new M.FGFDMExec(); e.SetDebugLevel(0); e.SetRootDir('/sim'); e.SetAircraftPath('aircraft'); e.SetEnginePath('engine'); e.SetSystemsPath('systems'); e.Setdt(X.DT);
+      if (!e.LoadModel(key.toLowerCase(), true)) throw new Error('flight engine: ' + key + ' did not load. ' + said.slice(-2).join(' '));
+      craft[key] = { e, key, st: {}, up: false };
+    }
+    X.ready = true;
+  };
+  /* Fetch the engine and the airplanes. Resolves to true when it is ready; if this browser cannot run it, to false. */
+  X.open = () => X.job || (X.job = (async () => {
+    const at = (n) => new URL('engine/' + n, document.baseURI).href, ok = (r) => { if (!r.ok) throw new Error(r.url + ' ' + r.status); return r; };
+    try { const [wasm, craft, js] = await Promise.all([fetch(at('jsbsim.wasm')).then(ok).then((r) => r.arrayBuffer()), fetch(at('aircraft.json')).then(ok).then((r) => r.json()), import(at('jsbsim.js'))]); await X.load({ js: js.default, wasm, craft }); return true; }
+    catch (e) { X.failed = String(e && e.message || e); console.warn('flight engine', e); return false; }
+  })());
+  X.use = (key) => { if (C && C.key === key) return; C = craft[key]; E = C.e; C.up = false; };
+
+  /* ---------------- air ---------------- */
+  /* What the air is doing at the airplane: wind towards north, east and down (m/s), temperature away from standard (deg C),
+     sea-level pressure (hPa), how rough it is (0 to 7) and the wind near the ground that stirs it (m/s). The weather fills it in. */
+  X.air = { n: 0, e: 0, d: 0, dT: 0, p: 1013.25, rough: 0, w20: 0 };
+  function breathe() {
+    const a = X.air; set('atmosphere/wind-north-fps', a.n * F); set('atmosphere/wind-east-fps', a.e * F); set('atmosphere/wind-down-fps', a.d * F);
+    if (C.dT !== a.dT) { C.dT = a.dT; set('atmosphere/delta-T', a.dT * 1.8); } if (C.p !== a.p) { C.p = a.p; set('atmosphere/P-sl-psf', a.p * 2.0885434); }
+    if (C.rough !== a.rough) { C.rough = a.rough; set('atmosphere/turb-type', a.rough > 0 ? 3 : 0); set('atmosphere/turbulence/milspec/severity', a.rough); } if (a.rough > 0) set('atmosphere/turbulence/milspec/windspeed_at_20ft_AGL-fps', a.w20 * F);
+  }
+
+  /* ---------------- reading ---------------- */
+  function read() {
+    const s = C.st; s.lat = get('position/lat-geod-deg'); s.lon = get('position/long-gc-deg'); s.h = get('position/h-sl-ft') / F;
+    s.phi = get('attitude/phi-rad'); s.theta = get('attitude/theta-rad'); s.psi = get('attitude/psi-rad'); s.p = get('velocities/p-rad_sec'); s.q = get('velocities/q-rad_sec'); s.r = get('velocities/r-rad_sec');
+    s.V = get('velocities/vt-fps') / F; s.kias = get('velocities/vc-kts'); s.vn = get('velocities/v-north-fps') / F; s.ve = get('velocities/v-east-fps') / F; s.vs = -get('velocities/v-down-fps') / F;
+    s.alpha = get('aero/alpha-rad'); s.beta = get('aero/beta-rad'); s.qbar = get('aero/qbar-psf'); s.n = get('accelerations/Nz'); s.ax = get('accelerations/Nx');
+    s.wn = get('gear/unit/WOW'); s.wl = get('gear/unit[1]/WOW'); s.wr = get('gear/unit[2]/WOW'); s.rpm = get('propulsion/engine/propeller-rpm'); s.hp = get('propulsion/engine/power-hp'); s.flap = get('fcs/flap-pos-deg') / 32;
+    s.lbs = get('inertia/weight-lbs'); return s;
+  }
+  X.ic = () => { E.RunIC(); };
+  X.read = read; X.state = () => C && C.st;
+
+  /* ---------------- starting conditions ---------------- */
+  const W2 = 144.9, MAC = 4;
+  function initial(o, alpha, el) {
+    // pitch attitude for the wanted path: Stevens and Lewis, with the bank and no sideslip
+    const sg = Math.sin(o.gamma), a = Math.cos(alpha), b = Math.sin(alpha) * Math.cos(o.phi), th = Math.atan2(a * b + sg * Math.sqrt(Math.max(a * a - sg * sg + b * b, 0)), a * a - sg * sg);
+    set('ic/lat-geod-deg', o.lat); set('ic/long-gc-deg', o.lon); set('ic/terrain-elevation-ft', (o.g || 0) * F); set('ic/h-sl-ft', o.h * F);
+    const A = X.air, wm = Math.hypot(A.n, A.e); set('ic/vw-mag-fps', wm * F); set('ic/vw-dir-deg', Math.atan2(A.e, A.n) * R2D); set('ic/vw-down-fps', 0);
+    set('ic/phi-rad', o.phi); set('ic/theta-rad', th); set('ic/psi-true-rad', o.psi);
+    // ground velocity: the air's own motion plus the flight through it
+    const cp = Math.cos(o.phi), sp = Math.sin(o.phi), ct = Math.cos(th), st = Math.sin(th), cs = Math.cos(o.psi), ss = Math.sin(o.psi), u = o.V * Math.cos(alpha), w = o.V * Math.sin(alpha);
+    set('ic/vn-fps', (u * ct * cs + w * (cp * st * cs + sp * ss) + A.n) * F); set('ic/ve-fps', (u * ct * ss + w * (cp * st * ss - sp * cs) + A.e) * F); set('ic/vd-fps', (-u * st + w * cp * ct) * F);
+    const t = o.V > 20 ? G0 * Math.tan(o.phi) / o.V : 0; set('ic/p-rad_sec', -t * st); set('ic/q-rad_sec', t * ct * sp); set('ic/r-rad_sec', t * ct * cp);
+    set('fcs/elevator-cmd-norm', el); set('fcs/pitch-trim-cmd-norm', 0); set('fcs/aileron-cmd-norm', 0); set('fcs/rudder-cmd-norm', 0); set('fcs/flap-cmd-norm', o.flap); set('fcs/flap-pos-deg', o.flap * 32);
+    set('fcs/left-brake-cmd-norm', 0); set('fcs/right-brake-cmd-norm', 0); set('fcs/steer-cmd-norm', 0);
+    E.RunIC(); breathe(); return th;
+  }
+  const still = () => { E.SuspendIntegration(); E.Run(); E.ResumeIntegration(); };
+  /* Put the airplane somewhere in steady flight, or standing on its wheels.
+     o: lat, lon (deg), h (m, wing-body datum), g (ground, m), psi (true, rad), gamma, phi (rad), V (true airspeed, m/s), flap (0..1),
+     power (0..1), ground, stopped (engine off). */
+  X.put = (o) => {
+    o = Object.assign({ gamma: 0, phi: 0, V: 0, flap: 0, power: 0.6, g: 0 }, o); C.up = true; C.dT = C.p = C.rough = C.kind = undefined; C.off = !!o.stopped; C.crank = 0; C.idle = undefined; 
+    if (o.ground) {
+      o.V = 0; o.gamma = 0; o.phi = 0; o.h = o.g + 1.20; initial(o, 0, 0); if (!o.stopped) run(o); else { set('propulsion/magneto_cmd', 0); set('fcs/mixture-cmd-norm', 0); }
+      C.thr = 0; C.el = 0; for (let i = 0; i < 300; i++) { land(o.g); set('fcs/left-brake-cmd-norm', 1); set('fcs/right-brake-cmd-norm', 1); lever(0, X.DT); E.Run(); }
+      read(); return { el: 0 };
+    }
+    const m = get('inertia/weight-lbs'), rho = isaRho(o.h) / 515.379, qb = 0.5 * rho * Math.pow(o.V * F, 2); let el = 0, al = clamp((m * Math.cos(o.gamma) / Math.cos(o.phi) / (qb * W2) - (0.30 + 0.575 * o.flap)) / 5.35, -0.1, 0.24);
+    for (let i = 0; i < 7; i++) {   // lift equal to weight, no pitching moment
+      initial(o, al, el); const q = get('aero/qbar-psf'), wd = get('accelerations/wdot-ft_sec2') - get('velocities/q-rad_sec') * get('velocities/u-fps'), qd = get('accelerations/qdot-rad_sec2'), cd = q * W2 * MAC / get('inertia/iyy-slugs_ft2'); if (Math.abs(wd) < 0.05 && Math.abs(qd) < 0.004 && i) break;
+      const da = clamp(wd * m / 32.174 / (q * W2 * 5.7), -0.06, 0.06); al = clamp(al + da, -0.12, 0.25); el = clamp(el + clamp((qd - cd * 0.88 * da) / (cd * 1.62 * 0.4363), -0.3, 0.3), -1, 0.9);
+    }
+    run(o); C.thr = clamp(o.power, 0.05, 1); C.el = el; read(); return { el };
+  };
+  /* Bring the engine up to speed at once. The blades are held near the angle they will need, then handed to the governor. */
+  function run(o) {
+    const J = o.V * F / (C.key === 'SR22T' ? 270.8 : 277.5), b = Math.max(C.key === 'SR22T' ? 13.5 : 11.5, Math.atan(J / 2.356) * R2D + (o.V > 5 ? 4.5 : 8));
+    for (const d of [0, 2, 4, -2, 7, 10, 13]) { set('fcs/throttle-cmd-norm', 1); set('propulsion/engine/constant-speed-mode', 0); set('propulsion/engine/blade-angle', b + d); set('propulsion/set-running', -1); set('propulsion/engine/constant-speed-mode', 1); if (get('propulsion/engine/engine-rpm') > 1000) return; }
+  }
+
+  /* ---------------- power lever ----------------
+     One lever, as in the airplane: it asks for a share of the power the engine has at this height, and the governor's speed
+     goes with it. The throttle valve is moved until the engine gives that much. */
+  const HP = { SR22T: 315, SR20: 215 }, IDLE = 780;
+  X.has = () => { const sig = get('atmosphere/sigma'); return C.key === 'SR22T' ? 1 - sstep(25000, 31000, get('atmosphere/pressure-altitude')) * 0.45 : clamp(1.11 * sig - 0.145 - 0.25 * (1 - sig) * (1 - Math.min(1, Math.pow(C.st.V / 77, 2))), 0.1, 1.05); };
+  const advance = (l) => (C.key === 'SR22T' ? 1 : lerp((2500 - 900) / 1800, 1, sstep(0.88, 0.97, l)));
+  const mixture = () => clamp(get('atmosphere/delta') * (C.lever > 0.8 ? 1.18 : 1.02) / 1.3, 0.05, 1);
+  function lever(l, dt) {
+    C.lever = l; drag(get('propulsion/engine/engine-rpm')); if (C.crank > 0) { C.crank -= dt; if (C.crank <= 0 || get('propulsion/engine/engine-rpm') > 600) { C.crank = 0; set('propulsion/starter_cmd', 0); } } if (C.off) { set('fcs/throttle-cmd-norm', 0); return; }
+    const want = Math.max(l, 0.005) * HP[C.key] * (C.key === 'SR22T' ? 1 : X.has()), hp = get('propulsion/engine/power-hp');
+    const rpm = get('propulsion/engine/engine-rpm'), miss = clamp((IDLE - rpm) / 300, -0.8, 1.5), slow = rpm < 1100 ? miss * dt * 0.35 : -dt * 0.8;   // the idle stop: enough throttle to keep it turning
+    C.idle = clamp((C.idle === undefined ? 0.3 : C.idle) + slow, 0, 0.75); C.thr = l < 0.02 ? lerp(C.thr, clamp(C.idle + miss * 0.30, 0, 1), Math.min(1, dt * 12)) : Math.max(C.idle, clamp(C.thr + clamp((want - hp) / HP[C.key], -0.25, 0.25) * dt * 1.6, 0.02, 1));
+    set('fcs/throttle-cmd-norm', C.thr); set('fcs/advance-cmd-norm', advance(l)); set('fcs/mixture-cmd-norm', mixture());
+  }
+
+  const land = (g) => set('position/terrain-elevation-asl-ft', g * F);
+  /* One step of 1/120 s. c: el, ail, rud (-1..1), steer, bl, br (0..1), flap (0..1), lever (0..1), g: ground height (m). */
+  X.step = (c) => {
+    land(c.g); breathe(); set('fcs/elevator-cmd-norm', c.el); set('fcs/aileron-cmd-norm', c.ail); set('fcs/rudder-cmd-norm', c.rud); set('fcs/steer-cmd-norm', c.steer); set('fcs/left-brake-cmd-norm', c.bl); set('fcs/right-brake-cmd-norm', c.br); set('fcs/flap-cmd-norm', c.flap);
+    lever(c.lever, X.DT); E.Run(); return read();
+  };
+  /* Friction grows with speed. A dead engine is harder to turn than a running one. */
+  const drag = (rpm) => set('propulsion/engine/friction-hp', C.off ? (C.key === 'SR22T' ? 27 : 12) * Math.pow(rpm / (C.key === 'SR22T' ? 1800 : 2500), 1.4) : (C.key === 'SR22T' ? 14 : 9) * Math.pow(rpm / 2500, 1.4));
+  X.stop = () => { C.off = true; C.crank = 0; set('propulsion/magneto_cmd', 0); set('fcs/mixture-cmd-norm', 0); };
+  /* Turn the key: magnetos on, starter engaged until the engine catches. */
+  X.start = () => { C.off = false; C.crank = 6; C.thr = 0.06; set('propulsion/magneto_cmd', 3); set('propulsion/starter_cmd', 1); };
+  /* What the tires are on: how hard they roll and grip. */
+  X.surface = (kind) => { const t = { paved: [1, 1, 0], grass: [2.6, 0.75, 0.25], snow: [1.8, 0.45, 0.05] }[kind] || [1, 1, 0]; if (C.kind === kind) return; C.kind = kind; set('ground/rolling_friction-factor', t[0]); set('ground/static-friction-factor', t[1]); set('ground/bumpiness', t[2]); };
+  /* Has something other than a tire touched the ground at speed? */
+  X.scrape = (s) => { if (Math.hypot(s.vn, s.ve) < 3) return false; for (let i = 3; i < 9; i++) if (get('gear/unit[' + i + ']/WOW')) return true; return false; };
+  return X;
+})();
+</script>
+<script>
+/* ---- 072-pilot.js ---- */
+'use strict';
+/* The hands on the controls. Two ways to fly the same airplane:
+   easy   the stick asks for a climb or descent and a bank. Let go and it levels off and holds altitude. A control loop moves
+          the elevator, ailerons and rudder to get there, and keeps clear of the stall and the speed limits. How fast the airplane
+          climbs, speeds up, slows down and turns is still up to its engine, wing and weight.
+   real   the stick is the yoke. Trim, torque, stalls and speed are yours. Only the yaw damper helps, since a screen has no pedals.
+   Setting an altitude or a heading hands that axis to the autopilot in either mode, until the stick moves. */
+SIM.pilot = (() => {
+  const P = { mode: 'easy' }, d = D2R;
+  /* Knots indicated, from the handbooks. vs, app: flaps up, 50%, 100%. */
+  const T = P.T = {
+    SR22T: { vs: [74, 70, 64], app: [92, 88, 80], stall: [14.6, 13.4, 12.8], vr: 77, vx: 88, vy: 103, climb: 115, vno: 176, vne: 205, vfe: [205, 150, 110], gross: 3600 },
+    SR20: { vs: [71, 67, 62], app: [90, 84, 79], stall: [14.6, 13.4, 12.8], vr: 71, vx: 83, vy: 97, climb: 100, vno: 164, vne: 201, vfe: [201, 150, 110], gross: 3150 },
+  };
+  const mid = (a, f) => (f < 0.5 ? lerp(a[0], a[1], f * 2) : lerp(a[1], a[2], f * 2 - 1));
+  P.speeds = (ac) => { const t = T[ac.type.key], f = ac.flapPos || 0, w = Math.sqrt((ac.lbs || t.gross) / t.gross); return { vs: mid(t.vs, f) * w, app: mid(t.app, f) * w, vfe: f < 0.02 ? 1e3 : f <= 0.52 ? t.vfe[1] : t.vfe[2], t }; };
+  P.fresh = () => ({ ie: 0, ia: 0, ir: 0, it: 0, gs: 0, gc: 0, trim: 0, brk: 0, hdg: null, toga: false, flare: false, rate: 0, fall: 0, dv: 0, pk: 0 });
+  const out = P.out = { el: 0, ail: 0, rud: 0, steer: 0, bl: 0, br: 0, flap: 0, lever: 0, g: 0 };
+
+  /* What to do in the flare: hold off, let the speed go, sink at about 90 ft/min onto the wheels. */
+  const sinkFor = (agl) => 0.36 + agl / 3.3;
+
+  /* ctl: x right, y pull, thr, brake, rud (optional pedals). s: engine state. agl: height of the wheels, m. */
+  P.fly = (ac, ctl, s, agl, dt) => {
+    const k = ac.fd, t = T[ac.type.key], sp = P.speeds(ac), V = Math.max(s.V, 18), W = G0 / V, Q = clamp(60 / Math.max(s.qbar, 6), 0.35, 3.4), sf = Math.sin(s.phi), cf = Math.cos(s.phi), easy = P.mode !== 'real';
+    const x = Math.abs(ctl.x) > 0.04 ? ctl.x : 0, y = Math.abs(ctl.y) > 0.04 ? ctl.y : 0, gam = Math.asin(clamp(s.vs / Math.max(Math.hypot(s.vn, s.ve, s.vs), 5), -1, 1));
+    // the climb angle that would hold the present speed, from the push the airplane feels along its path
+    const push = Math.asin(clamp(s.ax * Math.cos(s.alpha) - s.n * Math.sin(s.alpha), -0.5, 0.5)); k.gs += (push - k.gs) * Math.min(1, dt * 1.6);
+    out.flap = ac.flap; out.lever = ctl.thr; out.steer = 0; out.bl = out.br = 0; out.rud = 0;
+    const damper = () => { k.ir = clamp(k.ir + s.beta * 1.3 * dt, -0.6, 0.6); out.rud = clamp(-(s.beta * 2.4 + k.ir) + 0.55 * (s.r - W * sf * Math.cos(s.theta)) + (ctl.rud || 0), -1, 1); };
+    const pull = (q) => { const e = clamp(q - s.q, -0.5, 0.5); k.ie = clamp(k.ie + e * 2.6 * dt, -1.1, 1.1); out.el = clamp(-(e * 0.55 + k.ie) * Q, -1, 1); };
+    const roll = (p) => { k.ia = clamp(k.ia + (p - s.p) * 0.35 * dt, -0.35, 0.35); out.ail = clamp(p * 190.6 / (V * 3.2808) + k.ia, -1, 1); };
+
+    if (ac.onGround) { ground(ac, ctl, s, k, t, V, dt, x, y, easy, pull, agl); return out; }
+    k.brk = 0;
+
+    /* ---- roll */
+    if (x) { ac.selHdg = null; ac.track = null; }
+    const free = !easy && ac.selHdg === null && !ac.track;
+    if (free) { if (!x) k.ia = clamp(k.ia - s.p * 0.22 * dt, -0.25, 0.25); out.ail = clamp(x * (0.35 + 0.65 * Math.abs(x)) * clamp(1.25 - s.kias / 400, 0.6, 1) + k.ia, -1, 1); }   // hands off, the roll trim takes out what the engine's torque puts in
+    else {
+      let pc = 0;
+      if (x) pc = x * 42 * d;
+      else if (ac.track) { const r = ac.track, off = (ac.x - r.x) * Math.cos(r.psi) - (ac.y - r.y) * Math.sin(r.psi), want = r.psi - clamp(off * 0.0030, -0.45, 0.45), have = Math.atan2(ac.gvx, ac.gvy); pc = clamp(Math.atan(wrap180((want - have) * R2D) * d * 0.55 / W), -22 * d, 22 * d); }
+      else if (ac.selHdg !== null) pc = clamp(wrap180(ac.selHdg - ac.hdgMag) * 1.5, -25, 25) * d;
+      if (agl < 9) pc = clamp(pc, -6 * d, 6 * d);
+      roll(clamp((pc - s.phi) * 2.4, -42 * d, 42 * d));
+    }
+
+    /* ---- yaw */
+    damper(); if (ac.track && agl < 3.2 && easy) { const off = wrap180((ac.track.psi - ac.psi) * R2D) * d; out.rud = clamp(-off * 2.6 + s.r * 1.2, -0.9, 0.9); }   // swing the nose straight just before the wheels touch
+
+    /* ---- pitch */
+    if (y) { ac.holdAlt = null; ac.selAlt = null; ac.path = null; k.toga = k.toga && y > 0; }
+    if (!easy && ac.selAlt === null && !ac.path) {
+      const reach = clamp(Math.sqrt(34 / Math.max(s.qbar, 10)), 0.30, 1); k.ie = k.trim / Q; out.el = clamp(-(y * (0.45 + 0.55 * Math.abs(y)) * reach) - k.trim, -1, 1); ac.holdAlt = null;
+    } else {
+      let gc; const land = agl < 16 && s.vs < 0.5 && (ctl.thr < 0.42 || ac.path) && !k.toga;
+      if (y) gc = (y > 0 ? 14 : 10) * d * y;
+      else if (k.toga && ac.selAlt === null) { gc = clamp(k.gs + (s.kias - (s.flap > 0.1 ? t.vx + 3 : t.vy + 4)) * 0.0045, 1 * d, 13 * d); if (agl > 300 || ctl.thr < 0.6) { k.toga = false; ac.holdAlt = null; } }
+      else {
+        if (ac.holdAlt === null) ac.holdAlt = ac.z + V * Math.sin(gam) * 1.1; if (ac.selAlt !== null) ac.path = null; if (ac.path) ac.holdAlt = ac.path.z - ac.dist * ac.path.k;
+        const to = ac.selAlt !== null ? ac.selAlt * FT : ac.holdAlt, vc = clamp((to - ac.z) * (ac.path ? 0.42 : 0.24) - (ac.path ? ac.gs * ac.path.k : 0), ac.path ? -9 : -5.1, 7.7); gc = Math.asin(clamp(vc / V, -0.3, 0.3));
+        if (ac.selAlt !== null && Math.abs(to - ac.z) < 4) ac.holdAlt = to;
+        if (vc > 1) gc = Math.min(gc, Math.max(k.gs + (s.kias - t.climb) * 0.004, 0.2 * d));                       // climbs take the airspeed they need
+      }
+      // keep flying speed: give up climb near the slow end, shallow a dive near the fast end
+      const low = (sp.vs * (agl < 25 ? 1.10 : 1.24)); if (gc > k.gs) gc = lerp(gc, k.gs, sstep(low + 6, low - 1, s.kias)); if (s.kias < low - 4 && agl > 25) gc = Math.min(gc, k.gs - 1.6 * d);
+      const top = Math.min(t.vne - 3, sp.vfe); if (gc < k.gs) gc = lerp(gc, Math.max(gc, k.gs), sstep(top - 13, top - 2, s.kias));
+      if (ac.z > ac.type.ceil * FT) gc = Math.min(gc, (ac.type.ceil * FT - ac.z) * 0.002);
+      if (land) { gc = Math.max(gc, (clamp(k.fall || 0, -2.2, 1.2) - sinkFor(agl)) / V); k.flare = true; }                                     // measured from the runway, which may slope
+      let q = clamp((gc - gam) * 1.35, -0.40 * W, 0.62 * W) + W * sf * Math.tan(clamp(s.phi, -1.1, 1.1)); const am = (mid(t.stall, s.flap) - (land ? 1.6 : 2.6)) * d; q = Math.min(q, (am - s.alpha) * 2.6 + 0.02);
+      pull(q); k.gc = gc;
+    }
+
+    /* ---- power, when the approach is flying itself (the G7+ has an autothrottle) */
+    if (ac.at) {
+      if (!ac.path) ac.at = null;
+      else { const e = clamp(ac.at - s.kias, -12, 12); if (agl < 11) ctl.thr = Math.max(0, ctl.thr - dt * 0.22); else { k.dv += clamp(((s.kias - (k.pk || s.kias)) / dt - k.dv) * dt * 1.2, -0.5, 0.5); k.it = clamp(k.it + e * 0.0042 * dt, 0, 0.7); ctl.thr = clamp(ctl.thr + clamp(k.it + e * 0.026 - k.dv * 0.055 - ctl.thr, -0.30 * dt, 0.30 * dt), 0.02, 0.9); } k.pk = s.kias; out.lever = ctl.thr; }
+    }
+    return out;
+  };
+
+  /* ---------------- wheels on the ground ---------------- */
+  function ground(ac, ctl, s, k, t, V, dt, x, y, easy, pull, agl) {
+    const gs = Math.hypot(s.vn, s.ve), idle = ctl.thr < 0.05, up = y > 0.12; k.flare = false;
+    // direction: the stick turns the airplane; hands off keeps it straight
+    if (x || gs < 1.2) k.hdg = null; else if (k.hdg === null) k.hdg = ac.track && Math.abs(wrap180((ac.track.psi - ac.psi) * R2D)) < 25 ? ac.track.psi : ac.psi;
+    const most = Math.min(26 * D2R, 0.24 * G0 / Math.max(gs, 1)); let rc = x * most; if (k.hdg !== null) { rc = wrap180((k.hdg - ac.psi) * R2D) * D2R * 1.4; if (ac.track) rc -= clamp(((ac.x - ac.track.x) * Math.cos(ac.track.psi) - (ac.y - ac.track.y) * Math.sin(ac.track.psi)) * 0.006, -0.06, 0.06); rc = clamp(rc, -most, most); }
+    k.rate = clamp(k.rate + (rc - s.r) * 0.9 * dt, -0.3, 0.3); const w = Math.max(gs, 1.1), a = Math.atan((rc + k.rate + (rc - s.r) * 0.25) * 2.24 / w); out.steer = clamp(a / (60 * D2R), -1, 1);
+    out.rud = clamp(-(rc - s.r) * sstep(8, 22, gs) * 3.0 - rc * 0.6 + (ctl.rud || 0), -1, 1); out.ail = easy ? clamp(-s.phi * 3 - s.p * 0.5, -0.5, 0.5) : x * 0.6;
+    // brakes: the brake button, or gently by themselves after landing with the power off
+    const auto = easy && idle && !ac.taxi ? (gs > 14 ? 0.30 : 0.42) : 0; k.brk += (Math.max(ctl.brake || 0, auto, ac.parked ? 1 : 0) - k.brk) * Math.min(1, dt * 3.5); out.bl = out.br = k.brk;
+    // pitch: rotate when asked at flying speed, let the nose down gently after landing
+    if (!easy) { out.el = clamp(-y - k.trim * 0.6, -1, 1); k.ie = -out.el / 1.2; return; }
+    const rot = ctl.thr > 0.35 && ((up && s.kias > t.vr - 5) || s.kias > t.vr + 7);
+    if (rot) { pull(clamp((8.2 * D2R - s.theta) * 1.7, -3 * D2R, 5 * D2R)); k.toga = ctl.thr > 0.6; ac.holdAlt = null; }
+    else if (!s.wn && gs > 15) pull(clamp((-0.5 * D2R - s.theta) * 0.9, -2.6 * D2R, 2 * D2R));
+    else { k.ie *= 1 - Math.min(1, dt * 2); out.el = -0.04; }
+  }
+  /* Trim: takes over the pressure the stick is holding, so the airplane stays put when it is let go. */
+  P.trim = (ac, ctl) => { const s = SIM.fdm.state(); if (!s || P.mode !== 'real') return; const k = ac.fd, reach = clamp(Math.sqrt(34 / Math.max(s.qbar, 10)), 0.30, 1), y = ctl.y; k.trim = clamp(k.trim + y * (0.45 + 0.55 * Math.abs(y)) * reach, -0.5, 0.8); };
+  /* Going from one way of flying to the other: start from the trim the airplane has now. */
+  P.set = (mode, ac) => { if (mode === P.mode) return; const s = SIM.fdm.state(); if (s && ac && !ac.onGround) ac.fd.trim = clamp(ac.fd.ie * clamp(60 / Math.max(s.qbar, 6), 0.35, 3.4), -0.5, 0.8); else if (ac) ac.fd.trim = 0; P.mode = mode; if (ac) ac.holdAlt = null; };
+  P.nudge = (ac, u) => { ac.fd.trim = clamp(ac.fd.trim + u, -0.5, 0.8); };
+  return P;
+})();
+</script>
+<script>
+/* ---- 073-flight.js ---- */
+'use strict';
+/* The airplane as the rest of the simulator sees it: position on the map grid, attitude, speeds, and what just happened to it.
+   The flying itself is done by JSBSim (071-fdm.js) with the pilot's hands from 072-pilot.js. If that engine cannot start in
+   this browser, a simpler point-mass model at the end of this file takes over, so the airspace can still be flown. */
 SIM.flight = (() => {
   const Fl = {};
   const S_WING = 13.46;   // m2 (144.9 sq ft), same wing on both
   Fl.TYPES = {
     SR22T: {
       key: 'SR22T', name: 'Cirrus SR22T', engine: 'Continental TSIO-550-K \u00b7 315 hp turbocharged', hp: 315, turbo: true, crit: 25000 * FT,
-      mass: 1633, cd0: 0.0268, k: 0.043, eta: 0.85, v0: 35, vs0: 60, vne: 205, vy: 103, vr: 75, ceil: 25000, accent: new Float32Array([0.66, 0.05, 0.07]), accent2: new Float32Array([0.16, 0.17, 0.19]),
-      book: { cruise: '213 KTAS max', climb: '1,203 fpm', ceiling: '25,000 ft', stall: '60 KCAS', gross: '3,600 lb' },
+      mass: 1633, cd0: 0.0298, k: 0.0419, eta: 0.85, v0: 35, vs0: 61, vne: 205, vy: 103, vr: 77, ceil: 25000, accent: new Float32Array([0.66, 0.05, 0.07]), accent2: new Float32Array([0.16, 0.17, 0.19]),
+      book: { cruise: '213 KTAS max', climb: '1,203 fpm', ceiling: '25,000 ft', stall: '61 KCAS', gross: '3,600 lb' },
     },
     SR20: {
       key: 'SR20', name: 'Cirrus SR20', engine: 'Lycoming IO-390-C3B6 \u00b7 215 hp', hp: 215, turbo: false, crit: 0,
-      mass: 1429, cd0: 0.0238, k: 0.043, eta: 0.875, v0: 39, vs0: 57, vne: 200, vy: 96, vr: 68, ceil: 17500, accent: new Float32Array([0.05, 0.30, 0.62]), accent2: new Float32Array([0.42, 0.46, 0.50]),
-      book: { cruise: '155 KTAS max', climb: '781 fpm', ceiling: '17,500 ft', stall: '57 KCAS', gross: '3,150 lb' },
+      mass: 1429, cd0: 0.0280, k: 0.0419, eta: 0.86, v0: 36, vs0: 60, vne: 201, vy: 97, vr: 71, ceil: 17500, accent: new Float32Array([0.05, 0.30, 0.62]), accent2: new Float32Array([0.42, 0.46, 0.50]),
+      book: { cruise: '155 KTAS max', climb: '781 fpm', ceiling: '17,500 ft', stall: '60 KCAS', gross: '3,150 lb' },
     },
   };
 
   Fl.create = (typeKey) => ({
     type: Fl.TYPES[typeKey] || Fl.TYPES.SR22T, x: 0, y: 0, z: 2000, psi: 0, gamma: 0, phi: 0, theta: 0, V: 80, thr: 0.7,
     onGround: false, holdAlt: null, selAlt: null, selHdg: null, ias: 0, vs: 0, n: 1, stall: false, event: null, t: 0, dist: 0,
+    flap: 0, flapPos: 0, alpha: 0, beta: 0, gs: 0, gvx: 0, gvy: 0, hdgMag: 0, rpm: 0, pct: 0, gph: 0, fuel: 0, lbs: 0, track: null, at: null, parked: false, off: false, fd: SIM.pilot ? SIM.pilot.fresh() : null,
   });
 
   function power(ac, thr) {
@@ -3667,7 +4036,8 @@ SIM.flight = (() => {
     return v / KT;
   };
 
-  Fl.place = (ac, o) => {
+  const simple = {};
+  simple.place = (ac, o) => {
     ac.x = o.x; ac.y = o.y; ac.psi = (o.hdg || 0) * D2R; ac.gamma = 0; ac.phi = 0; ac.theta = 0;
     ac.onGround = !!o.ground;
     const g = SIM.data.ground(ac.x, ac.y);
@@ -3687,7 +4057,7 @@ SIM.flight = (() => {
   };
 
   /* Advance the aircraft. ctl: {x, y, thr} with x right-positive, y pull-positive, thr 0..1. magVar in degrees east. */
-  Fl.step = (ac, ctl, dt, magVar) => {
+  simple.step = (ac, ctl, dt, magVar) => {
     const t = ac.type, D = SIM.data, W = t.mass * G0;
     ac.t += dt;
     ac.thr += clamp(ctl.thr - ac.thr, -dt / 1.0, dt / 1.0);
@@ -3768,7 +4138,230 @@ SIM.flight = (() => {
     }
     if (!D.inBounds(ac.x, ac.y)) ac.event = { k: 'edge' };
   };
+
+  /* ---------------- the real thing ---------------- */
+  const E = SIM.fdm, Pi = SIM.pilot, RIDE = 1.17, FUEL = { SR22T: [92, [[0, 2.6], [0.25, 7.5], [0.55, 12.7], [0.65, 14.6], [0.75, 16.4], [0.85, 18.3], [0.92, 27], [1, 38.5]]], SR20: [56, [[0, 2.0], [0.25, 5.6], [0.5, 9.0], [0.6, 10.4], [0.72, 12.0], [0.82, 14.2], [0.9, 15.8], [1, 17.6]]] };
+  let raw = null, seen = null, left = 0, still = 0, tick = 0, off = [0, 0];                       // engine position, what was last handed out, time not yet stepped, time off the wheels
+  Fl.real = () => !!(E && E.ready); Fl.fuelMax = (ac) => FUEL[ac.type.key][0];
+  const gauge = (T, v) => { let i = 0; while (i < T.length - 2 && T[i + 1][0] < v) i++; return lerp(T[i][1], T[i + 1][1], clamp((v - T[i][0]) / (T[i + 1][0] - T[i][0]), 0, 1.2)); };
+  const ground = (x, y) => SIM.data.ground(x, y);
+  /* What the wheels are rolling on. */
+  Fl.surface = (x, y) => {
+    for (const a of SIM.data.world.airports) { if (Math.abs(a.x - x) > 6000 || Math.abs(a.y - y) > 6000) continue; for (const r of a.rw) { const dx = r.p[2] - r.p[0], dy = r.p[3] - r.p[1], L = Math.hypot(dx, dy), u = ((x - r.p[0]) * dx + (y - r.p[1]) * dy) / L, w = Math.abs((x - r.p[0]) * dy - (y - r.p[1]) * dx) / L; if (u > -60 && u < L + 60 && w < r.wid * FT / 2 + 3) return r.pv ? 'paved' : 'grass'; } }
+    return SIM.field && SIM.field.ramp && SIM.field.ramp(x, y) ? 'paved' : 'grass';
+  };
+  function take(ac, s, magVar) {
+    const P = SIM.proj, [px, py] = P.fwd(s.lon, s.lat); raw.x = px + off[0]; raw.y = py + off[1]; raw.z = s.h + 0.158 * Math.cos(s.theta) * Math.cos(s.phi);
+    const c = P.conv(raw.x, raw.y) * D2R, cc = Math.cos(c), sc = Math.sin(c); ac.gvx = s.ve * cc - s.vn * sc; ac.gvy = s.ve * sc + s.vn * cc; ac.gs = Math.hypot(ac.gvx, ac.gvy);
+    ac.psi = (s.psi - c + 4 * Math.PI) % (2 * Math.PI); ac.phi = s.phi; ac.theta = s.theta; ac.vs = s.vs; ac.V = s.V; ac.gamma = Math.asin(clamp(s.vs / Math.max(Math.hypot(ac.gs, s.vs), 4), -1, 1)); ac.ias = s.kias; ac.n = s.n; ac.alpha = s.alpha; ac.beta = s.beta;
+    ac.flapPos = s.flap; ac.rpm = s.rpm; ac.lbs = s.lbs; ac.pct = Math.max(0, s.hp / ac.type.hp); ac.hdgMag = wrap360(s.psi * R2D - magVar); ac.x = raw.x; ac.y = raw.y; ac.z = raw.z;
+  }
+  const note = (ac) => { seen = { x: ac.x, y: ac.y, z: ac.z, V: ac.V, psi: ac.psi, phi: ac.phi, gamma: ac.gamma, key: ac.type.key, ground: ac.onGround }; };
+  const moved = (ac) => !seen || seen.x !== ac.x || seen.y !== ac.y || seen.z !== ac.z || seen.V !== ac.V || seen.psi !== ac.psi || seen.phi !== ac.phi || seen.gamma !== ac.gamma || seen.key !== ac.type.key || seen.ground !== ac.onGround;
+  /* Hand the airplane to the engine as it now stands. Used after every jump, trip, skip or change of airplane. */
+  function settle(ac, ctl) {
+    const P = SIM.proj, was = Object.assign({}, ac), [lon, lat] = P.inv(ac.x, ac.y), c = P.conv(ac.x, ac.y) * D2R, g = ground(ac.x, ac.y); if (Fl.weather) Fl.weather(ac); if (ac.ias > 145 || ac.V > 95) ac.flap = 0;
+    E.use(ac.type.key); if (seen && seen.key !== ac.type.key) { ac.fuel = 0; } if (!(ac.fuel > 0)) ac.fuel = FUEL[ac.type.key][0]; tank(ac); raw = {}; off = [0, 0]; left = 0; still = 0; tick = 0; ac.fd = Object.assign(Pi.fresh(), { trim: 0, toga: !ac.onGround && ac.fd && ac.fd.toga });
+    const r = E.put({ lat, lon, h: ac.z - 0.158, g, psi: ac.psi + c, gamma: ac.gamma, phi: ac.phi, V: ac.V, flap: ac.flap, power: ctl.thr, ground: ac.onGround, stopped: ac.off });
+    if (!ac.onGround) {   // let the engine and the controls settle, then set the airplane back where it was asked to be
+      ac.fd.ie = -r.el * E.state().qbar / 60; const keep = [ac.holdAlt, ac.selAlt, ac.path, ac.at, ac.track, ctl.thr, ac.dist], hands = { x: 0, y: 0, thr: ctl.thr };
+      for (let i = 0; i < 150; i++) { take(ac, E.state(), 0); const cmd = Pi.fly(ac, hands, E.state(), 300, E.DT); cmd.g = g; E.step(cmd); if (i % 50 === 49) E.set('position/h-sl-ft', (was.z - 0.158) / FT); }
+      [ac.holdAlt, ac.selAlt, ac.path, ac.at, ac.track, ctl.thr, ac.dist] = keep; if (ac.path) ac.path = Object.assign({}, ac.path); E.set('position/h-sl-ft', (was.z - 0.158) / FT);
+    }
+    const s = E.read(), [px, py] = P.fwd(s.lon, s.lat); off = [was.x - px, was.y - py]; take(ac, s, 0); if (!ac.onGround) { ac.x = raw.x = was.x; ac.y = raw.y = was.y; } note(ac);
+  }
+  const tank = (ac) => { E.set('propulsion/fuel_freeze', 1); for (const i of ['', '[1]']) E.set('propulsion/tank' + i + '/contents-lbs', Math.max(ac.fuel, 0.05) * 3); };
+  const real = {};
+  real.place = (ac, o) => {
+    const g = ground(o.x, o.y), t = Pi.T[ac.type.key]; ac.x = o.x; ac.y = o.y; ac.psi = (o.hdg || 0) * D2R; ac.gamma = 0; ac.phi = 0; ac.theta = 0; ac.vs = 0; ac.onGround = !!o.ground; ac.off = !!o.stopped; ac.parked = !!o.stopped; ac.taxi = !!o.stopped; ac.fuel = 0; ac.stall = false; ac.event = null; ac.selAlt = null; ac.selHdg = null; ac.path = null; ac.track = null; ac.at = null; ac.dist = 0; ac.flap = o.flap !== undefined ? o.flap : 0; ac.fd = Pi.fresh(); ac.lbs = t.gross;
+    const ctl = { x: 0, y: 0, thr: 0 }; E.use(ac.type.key);
+    if (ac.onGround) { ac.z = g + RIDE; ac.V = 0; if (!o.stopped && !o.ramp) { if (o.flap === undefined) ac.flap = 0.5; ac.track = { x: ac.x, y: ac.y, psi: ac.psi }; } }
+    else {
+      ac.z = Math.max(o.altFt * FT, g + (o.climbTo ? 90 : 150)); let kias = o.kias || (ac.type.key === 'SR22T' ? 160 : 135); const tas = (k) => k * KT / Math.sqrt(isaRho(ac.z) / 1.225);
+      if (o.climbTo) { ac.flap = 0; kias = t.climb; ctl.thr = 1; ac.selAlt = o.climbTo; ac.V = tas(kias); ac.gamma = (ac.type.key === 'SR22T' ? 5.2 : 4.3) * D2R; }
+      else if (o.descend) { const a = o.descend * D2R; if (o.flap === undefined) ac.flap = 0.5; kias = t.app[1]; ac.V = tas(kias); ac.gamma = -a; ac.path = { z: ac.z, d: 0, k: Math.tan(a) }; ac.track = { x: ac.x, y: ac.y, psi: ac.psi }; ac.at = kias; ctl.thr = 0.16; ac.fd.it = 0.13; }
+      else { ac.V = tas(kias); ctl.thr = Fl.levelThrottle(ac, ac.V); }
+      ac.ias = kias;
+    }
+    ac.holdAlt = ac.selAlt === null ? ac.z : null; ac.thr = ctl.thr; settle(ac, ctl); ac.holdAlt = ac.selAlt === null ? ac.z : null; if (ac.at) { ac.fd.it = ctl.thr; } ac.thr = ctl.thr; return ctl.thr;
+  };
+  real.step = (ac, ctl, dt, magVar) => {
+    const D = SIM.data; if (moved(ac)) settle(ac, ctl); else { ac.x = raw.x; ac.y = raw.y; ac.z = raw.z; } if (Fl.weather) Fl.weather(ac);
+    ac.t += dt; left += dt; let n = Math.floor(left / E.DT + 1e-6); left = Math.max(0, left - n * E.DT); const x0 = ac.x, y0 = ac.y, g0 = ground(x0, y0), gx = (ground(x0 + 14, y0) - ground(x0 - 14, y0)) / 28, gy = (ground(x0, y0 + 14) - ground(x0, y0 - 14)) / 28;
+    if ((tick -= dt) <= 0) { tick = 0.3; if (ac.z - g0 < 30) E.surface(Fl.surface(x0, y0)); const f = FUEL[ac.type.key][1]; ac.gph = ac.off ? 0 : gauge(f, ac.pct); tank(ac); }
+    for (; n > 0; n--) {
+      const s = E.state(), g = g0 + gx * (ac.x - x0) + gy * (ac.y - y0), agl = ac.z - RIDE - g, was = ac.vs; ac.fd.fall += (gx * ac.gvx + gy * ac.gvy - ac.fd.fall) * 0.02; const c = Pi.fly(ac, ctl, s, agl, E.DT); c.g = g; E.step(c); take(ac, s, magVar); ac.dist += ac.gs * E.DT; ac.fuel = Math.max(0, ac.fuel - ac.gph * E.DT / 3600); ac.thr = ctl.thr;
+      const on = s.wl || s.wr; ac.stall = !ac.onGround && s.alpha > (Pi.T[ac.type.key].stall[0] - (s.flap > 0.3 ? 1.6 : 0) - 3.2) * D2R && s.kias > 25;
+      if (ac.onGround) { still = on || s.wn ? 0 : still + E.DT; if (still > 0.3 && agl > 0.4) { ac.onGround = false; ac.parked = false; ac.taxi = false; still = 0; ac.track = null; ac.holdAlt = null; ac.fd.ie = -s.qbar / 60 * c.el; ac.event = { k: 'liftoff' }; } }
+      else if (on) { const sink = Math.max(0, -was / FT * 60); ac.onGround = true; ac.taxi = false; ac.selAlt = null; ac.selHdg = null; ac.path = null; ac.at = null; still = 0; ac.event = sink > 1000 || Math.abs(ac.phi) > 0.4 ? { k: 'terrain', sink, why: 'hard' } : D.wet && D.wet(ac.x, ac.y) && Fl.surface(ac.x, ac.y) === 'grass' ? { k: 'terrain', sink, why: 'water' } : { k: 'touchdown', sink }; }
+      if (agl < 2.6 && E.scrape(s)) ac.event = { k: 'terrain', sink: Math.max(0, -was / FT * 60), why: 'scrape' };
+      if (ac.fuel <= 0 && !ac.off) { ac.off = true; E.stop(); ac.event = ac.event || { k: 'fuel' }; }
+      if (!Number.isFinite(ac.x + ac.y + ac.z + ac.V)) { Object.assign(ac, seen, { z: ground(seen.x, seen.y) + 450, V: 75, gamma: 0, phi: 0, onGround: false }); raw = {}; settle(ac, ctl); ac.event = { k: 'terrain', sink: 0, why: 'lost' }; }
+      if (ac.event) break;
+    }
+    if (!D.inBounds(ac.x, ac.y)) ac.event = { k: 'edge' };
+    if (!ac.event) { ac.x = raw.x + ac.gvx * left; ac.y = raw.y + ac.gvy * left; ac.z = raw.z + (ac.onGround ? 0 : ac.vs * left); } note(ac);
+  };
+  Fl.engine = (ac, on) => { if (!Fl.real()) return; ac.off = !on; if (on) { ac.parked = false; E.start(); } else E.stop(); };
+  Fl.place = (ac, o) => (Fl.real() ? real : simple).place(ac, o);
+  Fl.step = (ac, ctl, dt, magVar) => (Fl.real() ? real : simple).step(ac, ctl, dt, magVar);
   return Fl;
+})();
+</script>
+<script>
+/* ---- 074-weather.js ---- */
+'use strict';
+/* The weather outside, now. The nearest airport that reports to the National Weather Service gives the surface wind, visibility, clouds,
+   temperature and pressure; Open-Meteo's forecast models fill in what no station sees: winds and temperatures aloft, cloud tops, high
+   cloud, and snow on the ground across the state. Both answer any web page. Where they cannot be reached the air is calm and clear, and
+   the panel says so. It is for the look and feel of the day, never for a real flight. */
+SIM.wx = (() => {
+  const W = { mode: 'live', state: 'off', now: null, why: '', near: 30 * NM, every: 10 * 6e4 };   // mode: 'live', or the number of a sky picked by hand
+  const NWS = 'https://api.weather.gov/stations/', OM = 'https://api.open-meteo.com/v1/forecast?', LV = [975, 925, 850, 800, 700, 600, 500, 400, 300];
+  const AMT = { FEW: 0.19, SCT: 0.42, BKN: 0.76, OVC: 1, VV: 1 }, WORD = { FEW: 'few', SCT: 'scattered', BKN: 'broken', OVC: 'overcast', VV: 'sky hidden above' };
+  let old = null, mix = 1, asked = 0, at = null, job = null, tried = 0; const dead = {};
+
+  const get = async (u, ms) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 9000); try { const r = await fetch(u, { signal: c.signal }); if (!r.ok) throw new Error(r.status); return await r.json(); } finally { clearTimeout(t); } };
+  const num = (v, a, b) => (typeof v === 'number' && isFinite(v) && v >= a && v <= b ? v : null), val = (o, a, b) => num(o && o.value, a, b);
+  const toward = (dir, ms) => [-Math.cos(dir * D2R) * ms, -Math.sin(dir * D2R) * ms];   // a wind is named for where it comes from; this is where it goes: north, east
+
+  /* ---------------- reading the two services ---------------- */
+  /* One observation. Any field can be missing; a report older than two and a half hours is not the weather now. */
+  function station(j, a) {
+    const p = j && j.properties; if (!p) return null; const t = Date.parse(p.timestamp); if (!(Date.now() - t < 9e6)) return null;
+    const kt = val(p.windSpeed, 0, 400), dir = val(p.windDirection, 0, 360), gust = val(p.windGust, 0, 500), T = val(p.temperature, -60, 60), pa = val(p.barometricPressure, 9e4, 1.1e5), vis = val(p.visibility, 0, 2e5), L = [];
+    if (kt === null && vis === null && T === null) return null;
+    for (const c of Array.isArray(p.cloudLayers) ? p.cloudLayers.slice(0, 8) : []) { const b = val(c.base, 0, 15000); if (AMT[c.amount] && b !== null) L.push({ c: c.amount, a: AMT[c.amount], agl: b, z: b + a.el * FT }); }
+    const raw = typeof p.rawMessage === 'string' ? p.rawMessage.replace(/[^ -~]/g, '').slice(0, 220) : '', said = (raw.split(' RMK')[0] + ' ' + (Array.isArray(p.presentWeather) ? p.presentWeather.map((w) => String(w && w.rawString || '')).join(' ') : ''));
+    const has = (re) => { const m = re.exec(said); return m ? (m[1] === '+' ? 1 : m[1] === '-' ? 0.32 : 0.62) : 0; };
+    return { t, id: a.id, name: a.n, x: a.x, y: a.y, elev: a.el * FT, raw, kt: kt === null ? null : kt / 1.852, dir, gust: gust === null ? null : gust / 1.852, vis, T, Td: val(p.dewpoint, -70, 40), qnh: pa === null ? null : pa / 100, layers: L.sort((q, r) => q.agl - r.agl), sky: Array.isArray(p.cloudLayers) && p.cloudLayers.length > 0,
+      rain: has(/(?:^| )([+-]?)(?:TS|SH|FZ|VC)*(?:RA|DZ|UP)/), snow: has(/(?:^| )([+-]?)(?:SH|BL|DR)*(?:SN|SG|PL|GS)/), ts: /(?:^| )[+-]?TS/.test(said) };
+  }
+  /* The forecast model at one point, between its last hour and the next. */
+  function model(j) {
+    const c = j && j.current, h = j && j.hourly; if (!c || !h || !h.time) return null; const k = clamp((Date.now() / 1000 - h.time[0]) / 3600, 0, 1), H = (n, a, b) => { const v = h[n]; if (!v) return null; const p = num(v[0], a, b), q = num(v[1], a, b); return p === null ? q : q === null ? p : lerp(p, q, k); };
+    const up = []; for (const l of LV) { const z = H('geopotential_height_' + l + 'hPa', -500, 12000), s = H('wind_speed_' + l + 'hPa', 0, 300), T = H('temperature_' + l + 'hPa', -90, 60); let d = null; { const q = h['wind_direction_' + l + 'hPa']; if (q && num(q[0], 0, 360) !== null) d = wrap360(q[0] + wrap180((num(q[1], 0, 360) === null ? q[0] : q[1]) - q[0]) * k); } if (z !== null && s !== null && d !== null) { const [n, e] = toward(d, s * KT); up.push({ z, n, e, T, cc: (H('cloud_cover_' + l + 'hPa', 0, 100) || 0) / 100 }); } }
+    const code = num(c.weather_code, 0, 99) || 0, wet = num(c.precipitation, 0, 100) || 0, sn = (code > 70 && code < 78) || code === 85 || code === 86, force = clamp(0.2 + wet * 0.8, 0.2, 1);   // mm in a quarter of an hour
+    return { t: c.time * 1000, elev: num(j.elevation, -100, 5000) || 0, kt: num(c.wind_speed_10m, 0, 200), dir: num(c.wind_direction_10m, 0, 360), gust: num(c.wind_gusts_10m, 0, 250), vis: num(c.visibility, 0, 3e5), T: num(c.temperature_2m, -60, 60), Td: num(c.dew_point_2m, -70, 40), qnh: num(c.pressure_msl, 900, 1080), up: up.sort((a, b) => a.z - b.z),
+      low: (H('cloud_cover_low', 0, 100) || 0) / 100, mid: (H('cloud_cover_mid', 0, 100) || 0) / 100, high: (H('cloud_cover_high', 0, 100) || 0) / 100, cape: H('cape', 0, 9000) || 0, blh: H('boundary_layer_height', 0, 6000) || 300, rain: code >= 51 && !sn && code < 95 || code >= 95 ? force : 0, snow: sn ? force : 0, ts: code >= 95 };
+  }
+
+  /* Put the two together: what a person at the airport reported comes first, the model fills the gaps. */
+  function merge(s, m) {
+    const a = s || {}, b = m || {}, or = (k, d) => (a[k] !== null && a[k] !== undefined ? a[k] : b[k] !== null && b[k] !== undefined ? b[k] : d), R = { t: a.t || b.t, id: a.id || null, name: a.name || '', x: a.x, y: a.y, raw: a.raw || '', from: (s ? 1 : 0) + (m ? 2 : 0) };
+    R.elev = s ? s.elev : b.elev; R.kt = or('kt', 0); R.dir = or('dir', 0); R.vrb = !!(s && s.kt !== null && s.kt > 0 && s.dir === null); R.gust = s && s.kt !== null ? s.gust : R.kt > 12 && b.gust > R.kt + 8 ? b.gust : null; R.T = or('T', 15 - 0.0065 * R.elev); R.Td = or('Td', R.T - 12); R.qnh = or('qnh', 1013.25); R.far = !s || s.vis === null || s.vis > 15500; R.vis = R.far ? Math.max(b.vis || 0, s ? 24e3 : 0) || 4e4 : s.vis;
+    if (!s && b.vis && b.vis < 15500) { R.vis = b.vis; R.far = false; } R.up = b.up || []; R.cape = b.cape || 0; R.blh = b.blh || 400; R.high = b.high || 0; R.rain = s ? s.rain : b.rain || 0; R.snow = s ? s.snow : b.snow || 0; R.ts = s ? s.ts : !!b.ts; R.layers = s && s.sky ? s.layers : [];
+    if (!(s && s.sky) && m) {   // no report of the sky: put a layer where the model has cloud, or at the height where rising air would make it
+      const lcl = Math.max(200, 125 * (R.T - R.Td)), name = (v) => (v > 0.88 ? 'OVC' : v > 0.55 ? 'BKN' : v > 0.28 ? 'SCT' : 'FEW'), first = (z0, z1) => { const q = R.up.find((u) => u.cc > 0.3 && u.z - R.elev > z0 && u.z - R.elev < z1); return q ? q.z - R.elev : null; };
+      if (m.low > 0.08) { const g = first(60, 2100) || Math.min(lcl, 1900); R.layers.push({ c: name(m.low), a: m.low, agl: g, z: g + R.elev }); } if (m.mid > 0.15) { const g = first(2100, 6500) || 3600; R.layers.push({ c: name(m.mid), a: m.mid, agl: g, z: g + R.elev }); }
+    } else if (m && m.mid > 0.3 && !R.layers.some((l) => l.agl > 2600) && (R.layers.length ? R.layers[R.layers.length - 1].a < 0.9 : true)) { const g = 4300; R.layers.push({ c: null, a: m.mid, agl: g, z: g + R.elev }); }   // ceilometers look no higher than 12,000 ft
+    R.sky = sky(R); R.cat = category(R); return R;
+  }
+  function category(R) { const c = R.layers.find((l) => l.a > 0.55), g = c ? c.agl / FT : 1e5, v = R.far ? 99 : R.vis / 1609; return g < 500 || v < 1 ? 'LIFR' : g < 1000 || v < 3 ? 'IFR' : g <= 3000 || v <= 5 ? 'MVFR' : 'VFR'; }
+  /* What the clouds and the air should look like: one deep layer, one thin one above it, and high cloud. */
+  function sky(R) {
+    const L = R.layers, low = L.find((l) => l.a > 0.55) || L[0], over = low && L.find((l) => l.z > low.z + 500 && l.a > 0.28), o = { share: 0, base: R.elev + 3000, top: R.elev + 4000, flat: 0, s2: 0, z2: R.elev + 5000, high: clamp(R.high * 1.3, 0, 1), vis: R.vis, elev: R.elev, rain: R.rain, snow: R.snow };
+    if (low) {
+      const heap = R.blh > 600 && low.a < 0.6; o.share = low.a; o.base = low.z; o.flat = low.a > 0.55 ? 1 : heap ? 0 : 0.45; let top = low.z + (R.ts ? 6000 : low.a > 0.55 ? 650 : 420 + Math.min(R.blh, 1800) * 0.45);
+      for (const u of R.up) if (u.z > low.z && u.z < low.z + 3500 && u.cc > 0.45 && u.z > top) top = u.z; else if (u.z > top + 900) break; o.top = clamp(top, low.z + 260, low.z + (R.ts ? 7500 : 3200));
+      if (over) { o.s2 = over.a; o.z2 = Math.max(over.z, o.top + 250); }
+    }
+    return o;
+  }
+
+  /* ---------------- asking ---------------- */
+  const stations = (x, y) => SIM.data.world.airports.filter((a) => /^K[A-Z]{3}$/.test(a.id) && a.fr && (a.fr.WX || a.fr.ATIS) && !(dead[a.id] > Date.now())).map((a) => ({ a, d: Math.hypot(a.x - x, a.y - y) })).sort((p, q) => p.d - q.d).slice(0, 4).filter((q) => q.d < 60 * NM);
+  /* Ask for the weather at a place. Resolves when there is an answer, or when there will not be one. */
+  W.ask = (x, y) => {
+    if (job) return job; at = [x, y]; asked = Date.now(); if (W.state !== 'live') W.state = 'asking'; const st = SIM.here;
+    job = (async () => {
+      const [lon, lat] = SIM.proj.inv(x, y), v = ['cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'cape', 'boundary_layer_height']; for (const l of LV) v.push(...['temperature', 'wind_speed', 'wind_direction', 'geopotential_height', 'cloud_cover'].map((n) => n + '_' + l + 'hPa'));
+      const fc = get(OM + 'latitude=' + lat.toFixed(3) + '&longitude=' + lon.toFixed(3) + '&current=temperature_2m,dew_point_2m,precipitation,snowfall,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility&hourly=' + v.join(',') + '&forecast_hours=2&wind_speed_unit=kn&timeformat=unixtime').then(model).catch((e) => { W.why = String(e && e.message || e); return null; });
+      const ob = (async () => { for (const { a } of stations(x, y)) { try { const s = station(await get(NWS + a.id + '/observations/latest', 7000), a); if (s) return s; dead[a.id] = Date.now() + 18e5; } catch (e) { if (/^\d+$/.test(e && e.message)) dead[a.id] = Date.now() + 36e5; else return null; } } return null; })();
+      const [m, s] = await Promise.all([fc, ob]); if (SIM.here !== st) return false; if (!m && !s) { if (!W.now) W.state = 'none'; tried++; return false; }
+      tried = 0; old = W.now; W.now = merge(s, m); W.state = 'live'; mix = old && SIM.ready ? 0 : 1; if (SIM.ready && SIM.ui.wxPanel) SIM.ui.wxPanel(); return true;
+    })().catch((e) => { console.warn('weather', e); return false; }).then((ok) => { job = null; return ok; });
+    return job;
+  };
+  /* Snow on the ground, all over the state at once: a grid of points and the high peaks, spread over the land by distance and by height. */
+  W.snow = { map: null, w: 0, h: 0, max: 0, tex: null };
+  W.askSnow = async () => {
+    const D = SIM.data, b = D.base, P = [], nx = 8, ny = 9, x1 = b.x0 + b.w * b.cell, y1 = b.y0 + b.h * b.cell, st = SIM.here; if (W.snow.map || W.snow.busy) return; W.snow.busy = true;
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) P.push([lerp(b.x0, x1, (i + 0.5) / nx), lerp(b.y0, y1, (j + 0.5) / ny)]); for (const p of (D.world.peaks || []).slice(0, 24)) P.push([p.x, p.y]);
+    try {
+      const ll = P.map((p) => SIM.proj.inv(p[0], p[1])), j = await get(OM + 'latitude=' + ll.map((q) => q[1].toFixed(2)).join() + '&longitude=' + ll.map((q) => q[0].toFixed(2)).join() + '&current=snow_depth&timeformat=unixtime', 15000); if (!Array.isArray(j) || SIM.here !== st) return;
+      const S = j.map((o, i) => ({ x: P[i][0], y: P[i][1], z: num(o.elevation, -100, 5000) || 0, d: num(o.current && o.current.snow_depth, 0, 20) })).filter((o) => o.d !== null); if (S.length > 9) W.spread(S);
+    } catch (e) { /* no snow is drawn */ } finally { W.snow.busy = false; }
+  };
+  /* depth (m) at points -> how white the ground is, as a small map over the state. A hundred metres of height counts like 25 km of distance. */
+  W.spread = (S) => {
+    const D = SIM.data, b = D.base, w = 144, h = Math.round(144 * b.h / b.w), map = new Uint8Array(w * h); let max = 0;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const x = b.x0 + (i + 0.5) / w * b.w * b.cell, y = b.y0 + (j + 0.5) / h * b.h * b.cell, z = D.ground(x, y); let s = 0, t = 0;
+      for (const p of S) { const dx = (x - p.x) / 1e3, dy = (y - p.y) / 1e3, dz = (z - p.z) * 0.25, q = 1 / (dx * dx + dy * dy + dz * dz + 60), k = q * q; s += k * Math.min(p.d, 0.4); t += k; }
+      const v = clamp(Math.pow(s / t / 0.12, 0.6), 0, 1); map[j * w + i] = v * 255; if (v > max) max = v;
+    }
+    Object.assign(W.snow, { map, w, h, max, tex: null });
+  };
+  W.snowAt = (x, y) => { const s = W.snow, b = SIM.data.base; if (!s.map || W.mode !== 'live' || s.max < 0.02) return 0; const u = clamp((x - b.x0) / (b.w * b.cell) * s.w - 0.5, 0, s.w - 1.001), v = clamp((y - b.y0) / (b.h * b.cell) * s.h - 0.5, 0, s.h - 1.001), i = u | 0, j = v | 0, f = u - i, g = v - j, a = s.map; return (lerp(a[j * s.w + i], a[j * s.w + i + 1], f) * (1 - g) + lerp(a[(j + 1) * s.w + i], a[(j + 1) * s.w + i + 1], f) * g) / 255; };
+
+  /* ---------------- the air at the airplane ---------------- */
+  const isa = (z) => 15 - 0.0065 * z, LOG = Math.log(50);
+  /* Wind (towards north, east, m/s) and temperature away from standard, from one report. Friction slows the lowest 500 m. */
+  function column(R, z, agl) {
+    const U = R.up, [sn, se] = toward(R.dir, R.vrb ? 0 : R.kt * KT); let n = sn * 1.5, e = se * 1.5, T = R.T - 0.0065 * (z - R.elev);
+    if (U.length) { let i = 0; while (i < U.length - 1 && U[i + 1].z < z) i++; const a = U[i], b = U[Math.min(i + 1, U.length - 1)], k = b === a ? 0 : clamp((z - a.z) / (b.z - a.z), 0, 1); n = lerp(a.n, b.n, k); e = lerp(a.e, b.e, k); if (a.T !== null && b.T !== null) T = z < a.z ? lerp(a.T, R.T, clamp((a.z - z) / Math.max(a.z - R.elev, 50), 0, 1)) : lerp(a.T, b.T, k); }
+    if (agl < 500) { const k = clamp(Math.log(Math.max(agl, 10) / 10) / LOG, 0, 1), low = agl < 10 ? clamp(Math.log(Math.max(agl, 0.6) / 0.05) / 5.3, 0.4, 1) : 1; n = lerp(sn * low, n, k); e = lerp(se * low, e, k); }
+    return { n, e, dT: clamp(T - isa(z), -45, 45) };
+  }
+  W.at = (z, agl) => { if (W.mode !== 'live' || !W.now) return { n: 0, e: 0, dT: 0 }; const a = column(W.now, z, agl); if (mix >= 1 || !old) return a; const b = column(old, z, agl); return { n: lerp(b.n, a.n, mix), e: lerp(b.e, a.e, mix), dT: lerp(b.dT, a.dT, mix) }; };
+  /* How rough the ride is, 0 (smooth) to 4: wind over the ground, gusts, sunshine on the ground, and cloud. */
+  W.rough = (z, agl, inCloud) => {
+    const R = W.now; if (W.mode !== 'live' || !R) return 0; const sun = clamp(Math.sin(SIM.sky.sunEl) * 1.6, 0, 1), low = Math.exp(-agl / 900), g = R.gust ? (R.gust - R.kt) / 9 : 0;
+    const v = (Math.max(0, R.kt - 7) / 13 + g) * low + sun * clamp(R.blh / 1600, 0, 1) * 1.1 * sstep(R.blh * 1.15, R.blh * 0.8, agl) + (inCloud || 0) * (R.ts ? 3 : W.now.sky.flat > 0.5 ? 0.6 : 1.5); return v < 0.25 ? 0 : Math.min(v, 4);
+  };
+  /* Before each step of the engine. Gusts are slow swells of wind on top of the engine's own turbulence. */
+  SIM.flight.weather = (ac) => {
+    const A = SIM.fdm.air, R = W.now; if (W.mode !== 'live' || !R) { A.n = A.e = A.d = A.dT = A.rough = A.w20 = 0; A.p = 1013.25; return; }
+    const agl = Math.max(0, ac.z - SIM.data.ground(ac.x, ac.y)), c = W.at(ac.z, agl); let k = 1; if (R.gust && agl < 400) { const t = SIM.sim ? SIM.sim.time : 0, s = Math.sin(t * 0.71) + Math.sin(t * 0.43 + 1.7) + 0.6 * Math.sin(t * 1.37 + 0.4); k = 1 + clamp((R.gust / Math.max(R.kt, 4) - 1) * 0.42 * s, -0.4, 0.9) * (1 - agl / 400); }
+    A.n = c.n * k; A.e = c.e * k; A.dT = c.dT; A.p = R.qnh; A.rough = W.rough(ac.z, agl, W.cloud || 0); A.w20 = Math.max(R.kt, (R.gust || 0) * 0.8) * KT * 0.9;
+  };
+
+  /* ---------------- keeping up ---------------- */
+  /* Skies to pick by hand, in still, standard air. */
+  W.list = ['Clear', 'Few clouds', 'Scattered', 'Broken', 'Overcast'];
+  const hand = (n) => { const K = SIM.here.look, base = K.clouds[0] * FT, top = K.clouds[1] * FT; return { share: [0, 0.13, 0.32, 0.72, 1][n], base, top: n > 2 ? base + 700 : top, flat: n > 2 ? 1 : 0, s2: 0, z2: top + 1500, high: n ? 1 : 0, vis: null, elev: 0, rain: 0, snow: 0 }; };
+  W.sky = () => (W.mode === 'live' ? (W.now ? W.now.sky : Object.assign(hand(0), { high: 0.25 })) : hand(W.mode));
+  W.pick = (m) => { W.mode = m; if (m === 'live' && (!W.now || Date.now() - asked > W.every)) W.tick(true); };
+  /* Called about twice a second with the place in view. */
+  W.tick = (force) => {
+    const s = SIM.sim, far = s.view === 'overview', x = far ? s.orbit.tx : s.ac.x, y = far ? s.orbit.ty : s.ac.y, since = Date.now() - asked; if (W.mode !== 'live' || job || document.hidden) return;
+    if (force || (W.state === 'live' ? since > W.every || (since > 2e4 && !SIM.travel.g && at && Math.hypot(at[0] - x, at[1] - y) > W.near) : since > Math.min(12e5, 6e4 * Math.pow(2, tried)))) W.ask(x, y); if (W.state === 'live') W.askSnow();
+  };
+  /* Once a frame: clouds, haze, mist, the season and the snow follow the report; clouds drift with the wind at their height. once: no fading. */
+  W.frame = (dt, once) => {
+    const K = SIM.sky, C = SIM.clouds, S = SIM.scene.S, w = W.sky(), ac = SIM.sim.ac, live = W.mode === 'live' && W.now; if (mix < 1) mix = Math.min(1, mix + dt / 18); C.toward(w, dt, once);
+    const c = live ? W.at(C.now.base, 5000) : { n: 2.5, e: 7 }; C.drift[0] -= c.e * dt; C.drift[1] -= c.n * dt; W.cloud = C.inside(ac.x, ac.y, ac.z);
+    // what is seen of the air: haze through its whole depth, and below about six miles a mist that lies near the ground
+    const v = w.vis || 2e5, h = clamp((3.912 / Math.max(v, 9e3) - 1.3e-5) / 2.15e-6 * Math.exp(Math.min(w.elev, 1200) / K.HM), 3.6, 175), f = Math.max(0, 3.912 / v - 3.912 / 9e3); if (once || Math.abs(Math.log(h / K.haze)) > 0.22) K.haze = h;
+    K.fog[0] += (f - K.fog[0]) * (once ? 1 : 1 - Math.exp(-dt / 4)); if (K.fog[0] < 2e-6) K.fog[0] = 0; K.fog[1] = v < 1600 ? 160 : 420; K.fog[2] = w.elev; W.thick = sstep(16e3, 6e3, v);
+    const d = K.doy === null ? K.start() : K.doy, [rest, fall] = K.rest(d), map = live && W.snow.map && d === K.today() ? 1 : 0, deep = map ? W.snowAt(S.eye[0], S.eye[1]) : SIM.here.clock.summer && W.byHand ? 0.62 * (d > 200 ? sstep(345, 360, d) : 1 - sstep(55, 75, d)) : 0;   // a winter's day picked by hand gets a little snow
+    K.snow += (deep - K.snow) * (once ? 1 : 1 - Math.exp(-dt / 2)); K.season[0] = rest; K.season[1] = fall; K.season[2] = K.snow; K.season[3] = map; if (once) { SIM.precip.rain = w.rain; SIM.precip.snow = w.snow; }
+  };
+
+  /* ---------------- in words ---------------- */
+  const brg = (d) => String(Math.round(wrap360(d) / 10) * 10 % 360 || 360).padStart(3, '0') + '\u00b0', deg = (t) => String(Math.round(t)).replace('-', '\u2212'), ft = (m) => fmtInt(Math.max(100, Math.round(m / FT / 100) * 100));
+  W.words = () => {
+    const R = W.now, o = {}; if (!R) return null; const wx = [R.ts ? 'thunderstorm' : '', R.rain ? (R.rain > 0.8 ? 'heavy rain' : R.rain < 0.4 ? 'light rain' : 'rain') : '', R.snow ? (R.snow > 0.8 ? 'heavy snow' : R.snow < 0.4 ? 'light snow' : 'snow') : ''].filter(Boolean), said = R.layers.filter((l) => l.c);
+    o.wind = R.kt < 1.5 ? 'calm' : (R.vrb ? 'variable' : brg(R.dir)) + ' at ' + Math.round(R.kt) + (R.gust ? ' gusting ' + Math.round(R.gust) : '') + ' kt';
+    const mi = R.vis / 1609.34; o.vis = R.far ? '10 miles or more' : mi >= 3 ? Math.round(mi) + ' miles' : mi >= 0.9 ? (Math.round(mi * 2) / 2) + ' mile' + (mi < 1.25 ? '' : 's') : 'less than a mile';
+    o.sky = (said.length ? said.map((l) => WORD[l.c] + ' ' + ft(l.agl)).join(', ') + ' ft' : R.from & 1 ? 'clear below 12,000 ft' : 'clear') + (wx.length ? ', ' + wx.join(', ') : ''); o.temp = deg(R.T) + ' \u00b0C (' + deg(R.T * 1.8 + 32) + ' \u00b0F), dew point ' + deg(R.Td) + ' \u00b0C'; o.qnh = (R.qnh * 0.0295300).toFixed(2) + ' in';
+    o.up = R.up.length ? [3000, 6000, 9000, 12000].filter((h) => h * FT > R.elev + 450).map((h) => { const c = column(R, h * FT, 5000), v = Math.hypot(c.n, c.e) / KT, d = wrap360(Math.atan2(-c.e, -c.n) * R2D); return [h, v < 3 ? 'light' : brg(d) + ' ' + Math.round(v), deg(isa(h * FT) + c.dT)]; }) : [];
+    const age = Math.max(0, Math.round((Date.now() - R.t) / 6e4)); o.age = age < 1 ? 'now' : age < 90 ? age + ' min ago' : Math.round(age / 60) + ' h ago'; o.who = R.id ? R.id + ' ' + R.name : 'Forecast model'; o.cat = R.cat; o.raw = R.raw; return o;
+  };
+  /* The runway end that points into the wind, or null when it hardly matters. */
+  W.into = (a) => { const R = W.now; if (W.mode !== 'live' || !R || R.kt < 4 || R.vrb) return null; let b = null; for (const r of a.rw) for (const [n, p] of [[r.le, r.p], [r.he, [r.p[2], r.p[3], r.p[0], r.p[1]]]]) { const h = Math.atan2(p[2] - p[0], p[3] - p[1]) * R2D + SIM.proj.conv(a.x, a.y), w = Math.cos((h - R.dir) * D2R) * R.kt + r.len / 4000; if (!b || w > b.w) b = { w, n }; } return b && b.n; };
+  return W;
 })();
 </script>
 <script>
@@ -3863,6 +4456,9 @@ SIM.aware = (() => {
       else if (!isCleared(f)) { if (f.ca && f.c === 'C') add(3, 'in', 'CANADIAN CLASS C \u00b7 NO CLEARANCE', 'Canada requires an ATC clearance for Class C (CAR 601.08)'); else add(3, 'in', 'CLASS ' + f.c + ' \u00b7 NO RADIO CONTACT', 'Establish two-way radio contact before entry (' + (f.ca ? 'CAR 601.09' : f.c === 'C' ? '91.130' : '91.129') + ')'); }
     }
     if (altFt >= 17500 && !ac.onGround) add(altFt >= 18000 ? 3 : 2, 'A', altFt >= 18000 ? 'CLASS A \u00b7 IFR ONLY' : 'CLASS A BEGINS AT 18,000', 'VFR flight ends at 17,999 MSL');
+
+    // ---- the weather
+    { const w = SIM.wx.mode === 'live' ? SIM.wx.now : null; if (SIM.wx.cloud > 0.3 && !ac.onGround) add(3, 'cloud', 'IN CLOUD \u00b7 NOT VFR', 'Turn back or go down to clear air: VFR stays outside cloud (91.155)'); else if (w && !w.far && w.vis < 4800 && agl < 4000) add(1, 'vis', 'VISIBILITY ' + SIM.wx.words().vis.toUpperCase(), 'VFR in Class B, C, D and E below 10,000 ft needs 3 miles (91.155)'); }
 
     // ---- special use, special rules
     for (const s of cur.over) {
@@ -4393,7 +4989,7 @@ SIM.ui = (() => {
   function bindThrottle() {
     const t = $('thr');
     let down = false;
-    const set = (e) => { const r = $('thrTrack').getBoundingClientRect(); SIM.sim.ctl.thr = clamp(1 - (e.clientY - r.top) / r.height, 0, 1); U.drawThrottle(); };
+    const set = (e) => { const r = $('thrTrack').getBoundingClientRect(); SIM.sim.ctl.thr = clamp(1 - (e.clientY - r.top) / r.height, 0, 1); SIM.sim.ac.at = null; U.drawThrottle(); };
     t.addEventListener('pointerdown', (e) => { capture(t, e); down = true; set(e); });
     t.addEventListener('pointermove', (e) => { if (down) set(e); });
     t.addEventListener('pointerup', () => { down = false; }); t.addEventListener('pointercancel', () => { down = false; });
@@ -4410,15 +5006,17 @@ SIM.ui = (() => {
       const k = e.key, sim = SIM.sim; if ((k === 'Enter' || k === ' ') && e.target && e.target.closest && e.target.closest('button')) return;   // a focused button keeps its own keys
       if (SIM.travel.stops && (k === 'ArrowLeft' || k === 'ArrowRight')) { SIM.travel.next(k === 'ArrowLeft' ? -1 : 1); e.preventDefault(); return; }
       if (map[k]) { U.keys[map[k]] = true; e.preventDefault(); hideTip(); return; }
-      if (e.repeat && !/^[=+\-_\[\],.]|Page/.test(k)) return;
-      if (k === '=' || k === '+') { sim.ctl.thr = clamp(sim.ctl.thr + 0.05, 0, 1); U.drawThrottle(); }
-      else if (k === '-' || k === '_') { sim.ctl.thr = clamp(sim.ctl.thr - 0.05, 0, 1); U.drawThrottle(); }
+      if (e.repeat && !/^[=+\-_\[\],.iIkK]|Page/.test(k)) return;
+      if (k === '=' || k === '+') { sim.ac.at = null; sim.ctl.thr = clamp(sim.ctl.thr + 0.05, 0, 1); U.drawThrottle(); }
+      else if (k === '-' || k === '_') { sim.ac.at = null; sim.ctl.thr = clamp(sim.ctl.thr - 0.05, 0, 1); U.drawThrottle(); }
       else if (k === 'PageUp') { U.selAlt(500); e.preventDefault(); } else if (k === 'PageDown') { U.selAlt(-500); e.preventDefault(); }
       else if (k === '[' || k === ',') U.selHdg(-10); else if (k === ']' || k === '.') U.selHdg(10);
       else if (k === 'v' || k === 'V') U.cycleView();
       else if (k === 'm' || k === 'M') U.openChart();
       else if (k === 'p' || k === 'P' || k === ' ') { U.togglePause(); e.preventDefault(); }
       else if (k === 't' || k === 'T') U.nextRate();
+      else if (k === 'e' || k === 'E') U.flaps(1); else if (k === 'q' || k === 'Q') U.flaps(-1); else if (k === 'b' || k === 'B') U.brake(true); else if (k === 'n' || k === 'N') U.trim(); else if (k === 'y' || k === 'Y') U.yoke(); else if (k === 'z' || k === 'Z') sim.ctl.rud = 0.6; else if (k === 'x' || k === 'X') sim.ctl.rud = -0.6;
+      else if (k === 'i' || k === 'I') SIM.pilot.nudge(sim.ac, -0.012); else if (k === 'k' || k === 'K') SIM.pilot.nudge(sim.ac, 0.012);
       else if (k === 'l' || k === 'L') { SIM.hud.showLabels = !SIM.hud.showLabels; }
       else if (k === 'h' || k === 'H') U.cycleZs();
       else if (k === 'j' || k === 'J') U.openSheet('travel'); else if (k === 'f' || k === 'F' || k === 'Enter') SIM.travel.skip(); else if (k === 'o' || k === 'O') U.toggleLook(); else if (k === 'c' || k === 'C') document.body.classList.toggle('clean'); else if (k === 'g' || k === 'G') U.openSheet('guide');
@@ -4426,7 +5024,7 @@ SIM.ui = (() => {
       else if (k === 'r' || k === 'R') sim.rejump();
       else if (k === 'Escape') { if (U.sheet || !$('chart').hidden || !$('sunPop').hidden) { U.closeSheet(); U.closeChart(); $('sunPop').hidden = true; } else if (SIM.travel.stops) SIM.travel.stop(); }
     });
-    window.addEventListener('keyup', (e) => { if (map[e.key]) U.keys[map[e.key]] = false; });
+    window.addEventListener('keyup', (e) => { if (map[e.key]) U.keys[map[e.key]] = false; if (e.key === 'b' || e.key === 'B') U.brake(false); if (/^[zx]$/i.test(e.key)) SIM.sim.ctl.rud = 0; });
     window.addEventListener('blur', () => { U.keys = {}; });
   }
   /* Combined stick input for this frame: keys ramp in so taps are gentle. */
@@ -4514,20 +5112,50 @@ SIM.ui = (() => {
   U.syncZs = () => { const z = SIM.sim.zsFlight; $('bZsTxt').textContent = '\u00d7' + z; $('bZs').classList.toggle('on', z > 1); };
   U.syncZsBar = () => { $('zs').value = Math.round(SIM.sim.zsOverview); $('zsTxt').textContent = Math.round(SIM.sim.zsOverview); };
   U.syncView = () => { const v = SIM.sim.view; $('bView').textContent = { chase: 'Chase', cockpit: 'Cockpit', overview: 'Overview' }[v]; document.body.classList.toggle('overview', v === 'overview'); document.body.classList.toggle('cockpit', v === 'cockpit'); };
-  U.syncAircraft = () => { for (const b of $('acSeg').children) { const on = b.dataset.ac === SIM.sim.ac.type.key; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); } };
+  const cell = (id, top, val, on, dim) => { const b = $(id), i = b.firstChild, v = b.lastChild; if (i.textContent !== top) i.textContent = top; if (v.textContent !== val) v.textContent = val; b.classList.toggle('on', !!on); b.classList.toggle('dim', !!dim); };
+  U.syncAircraft = () => { const ac = SIM.sim.ac; cell('bAc', 'Plane', ac.type.key); U.syncControls(); };
+  const FLAPS = [['Up', 0], ['50%', 0.5], ['100%', 1]];
+  U.syncControls = () => {
+    const s = SIM.sim, ac = s.ac, real = SIM.pilot.mode === 'real', f = FLAPS.find((q) => q[1] === ac.flap) || FLAPS[0], move = Math.abs((ac.flapPos || 0) - ac.flap) > 0.02;
+    cell('bFlap', move ? 'Flaps \u2026' : 'Flaps', f[0], ac.flap > 0); cell('bYoke', 'Yoke', real ? 'Real' : 'Easy', real);
+    if (ac.onGround) cell('bBrk', 'Brakes', ac.parked ? 'Parked' : 'Hold', ac.parked || s.ctl.brake > 0); else cell('bBrk', 'Trim', real ? 'Set' : 'Auto', false, !real);
+  };
+  /* Flaps, one notch at a time: they go down only below the speed they are built for. */
+  U.flaps = (d) => {
+    const ac = SIM.sim.ac, T = SIM.pilot.T[ac.type.key], i = FLAPS.findIndex((q) => q[1] === ac.flap), n = d ? clamp(i + d, 0, 2) : (i + 1) % 3; if (n === i || !SIM.flight.real()) return;
+    if (n > i && ac.ias > T.vfe[n]) { U.tip('Flaps ' + FLAPS[n][0] + ' is for ' + T.vfe[n] + ' knots or less. Slow down first.', 3500); return; } ac.flap = FLAPS[n][1]; U.syncControls(); hideTip();
+  };
+  U.yoke = () => {
+    const s = SIM.sim, m = SIM.pilot.mode === 'real' ? 'easy' : 'real'; SIM.pilot.set(m, s.ac); if (m === 'easy') s.ac.holdAlt = null; U.syncControls(); s.saveOpts();
+    U.tip(m === 'real' ? 'Real yoke: it stays where the trim puts it. Hold the stick, then press Trim to take the pressure off. It can stall.' : 'Easy: the stick asks for a climb and a bank. Let go and it levels off.', 6500);
+  };
+  U.trim = () => { const s = SIM.sim; if (SIM.pilot.mode !== 'real') { U.tip('Trim looks after itself in Easy. Switch the yoke to Real to set it.', 3000); return; } SIM.pilot.trim(s.ac, s.ctl); U.tip('Trimmed.', 1000); };
+  U.brake = (on) => { const s = SIM.sim, ac = s.ac; s.ctl.brake = on && ac.onGround ? 1 : 0; U.syncControls(); };
+  function bindControls() {
+    $('bAc').addEventListener('click', () => SIM.sim.setAircraft(SIM.sim.ac.type.key === 'SR22T' ? 'SR20' : 'SR22T')); $('bFlap').addEventListener('click', () => U.flaps(0)); $('bYoke').addEventListener('click', U.yoke);
+    const b = $('bBrk'); b.addEventListener('pointerdown', (e) => { capture(b, e); if (SIM.sim.ac.onGround) U.brake(true); else U.trim(); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, () => U.brake(false));
+  }
   let tipOff = false;
   const hideTip = U.hideTip = () => { if (!tipOff) { tipOff = true; $('tip').classList.add('off'); } };
   U.tip = (t, ms) => { const e = $('tip'); e.textContent = t; e.classList.remove('off'); tipOff = false; clearTimeout(U._tipT); U._tipT = setTimeout(hideTip, ms || 7000); };
 
-  /* ---------------- time of day, clouds, satellite or chart look ---------------- */
-  const clock = (h) => { const m = Math.round(h * 60), a = Math.floor(m / 60) % 24; return (a % 12 || 12) + ':' + String(m % 60).padStart(2, '0') + (a < 12 ? ' am' : ' pm'); };
-  U.setHour = (h) => { SIM.scene.S.hour = clamp(h, 0, 23.99); $('sunTxt').textContent = clock(h); const r = $('sunS'); if (Math.abs(+r.value - h) > 0.01) r.value = h; for (const b of $('sunChips').children) b.classList.toggle('on', Math.abs(b._h - h) < 0.03); };
+  /* ---------------- the sky: weather, time of day, date; satellite or chart look ---------------- */
+  const clock = U.clock = (h) => { const m = Math.round(h * 60), a = Math.floor(m / 60) % 24; return (a % 12 || 12) + ':' + String(m % 60).padStart(2, '0') + (a < 12 ? ' am' : ' pm'); };
+  /* live: the clock itself is moving, nobody picked this hour. */
+  U.setHour = (h, live) => { SIM.sim.live = !!live; SIM.scene.S.hour = clamp(h, 0, 23.99); $('sunTxt').textContent = clock(h); const r = $('sunS'); if (Math.abs(+r.value - h) > 0.01) r.value = h; for (const b of $('sunChips').children) b.classList.toggle('on', live ? b._h === null : b._h !== null && Math.abs(b._h - h) < 0.03); };
+  U.wxPanel = () => {
+    if ($('sunPop').hidden) return; const W = SIM.wx, box = $('wxNow'), k = $('cloudChips'), o = W.mode === 'live' ? W.words() : null, cat = $('wxCat'); box.textContent = ''; cat.textContent = o ? o.cat : ''; cat.dataset.c = o ? o.cat : '';
+    if (o) {
+      const rows = [['Wind', o.wind], ['Visibility', o.vis], ['Sky', o.sky], ['Temperature', o.temp], ['Altimeter', o.qnh]]; if (o.up.length) rows.push(['Winds aloft', o.up.map((u) => fmtInt(u[0]) + ' ft: ' + u[1] + ', ' + u[2] + ' \u00b0C').join('<br>')]);
+      box.innerHTML = '<p class="who"><b>' + esc(o.who) + '</b> ' + o.age + '</p><dl>' + rows.map(([t, d]) => '<dt>' + t + '</dt><dd>' + d + '</dd>').join('') + '</dl>' + (o.raw ? '<code>' + esc(o.raw) + '</code>' : '');
+    } else box.innerHTML = '<p>' + (W.mode !== 'live' ? 'Still air on a standard day.' : W.state === 'none' ? 'No live weather could be reached from this page, so the air is calm and clear.' : 'Asking the nearest airport\u2026') + '</p>';
+    k.textContent = ''; for (const [n, m] of [['Live', 'live'], ...W.list.map((q, i) => [q, i])]) { const b = el('button', W.mode === m ? 'on' : '', n); b.addEventListener('click', () => { W.pick(m); U.wxPanel(); SIM.sim.saveOpts(); }); k.appendChild(b); }
+  };
   function sunPanel() {
-    const K = SIM.sky, ll = SIM.proj.inv(SIM.sim.ac.x, SIM.sim.ac.y), c = $('sunChips'), k = $('cloudChips'), s = $('dateChips'), today = K.today(), Z = SIM.here.clock, d = K.doy === null ? K.start() : K.doy, up = K.sunEvent(false, d, ll[1], ll[0]), dn = K.sunEvent(true, d, ll[1], ll[0]), utc = new Date(), now = ((utc.getUTCHours() + utc.getUTCMinutes() / 60 + SIM.utcOff(today)) + 24) % 24; c.textContent = ''; k.textContent = ''; s.textContent = '';
-    for (const [n, h] of [['Sunrise', up + 0.2], ['Morning', 9.5], ['Midday', Z.noon], ['Golden hour', dn - 0.5], ['Dusk', Math.min(23.9, dn + 0.42)], ['Night', Z.night], ['Now', now]]) { const b = el('button', '', n); b._h = h; b.addEventListener('click', () => U.setHour(h)); c.appendChild(b); }
-    for (const [n, q] of [['Mid-July', K.SUMMER], ['Today', today]]) { const b = el('button', d === q ? 'on' : '', n); b.addEventListener('click', () => { K.doy = q; sunPanel(); }); s.appendChild(b); }
-    SIM.clouds.list.forEach((n, i) => { const b = el('button', SIM.clouds.amount === i ? 'on' : '', n); b.addEventListener('click', () => { SIM.clouds.amount = i; for (const q of k.children) q.classList.toggle('on', q === b); SIM.sim.saveOpts(); }); k.appendChild(b); });
-    $('sunNote').textContent = Z.note + ' Sunrise ' + clock(up) + ', sunset ' + clock(dn) + ' here on that date. ' + Z.tail; U.setHour(SIM.scene.S.hour);
+    const K = SIM.sky, ll = SIM.proj.inv(SIM.sim.ac.x, SIM.sim.ac.y), c = $('sunChips'), s = $('dateChips'), today = K.today(), Z = SIM.here.clock, d = K.doy === null ? K.start() : K.doy, up = K.sunEvent(false, d, ll[1], ll[0]), dn = K.sunEvent(true, d, ll[1], ll[0]); c.textContent = ''; s.textContent = '';
+    for (const [n, h] of [['Now', null], ['Sunrise', up + 0.2], ['Morning', Math.max(9.5, up + 1.5)], ['Midday', Z.noon], ['Golden hour', dn - 0.5], ['Dusk', Math.min(23.9, dn + 0.42)], ['Night', Z.night]]) { const b = el('button', '', n); b._h = h; b.addEventListener('click', () => { if (h === null) { SIM.sim.live = true; SIM.wx.byHand = false; SIM.sim.clock(true); sunPanel(); } else U.setHour(h); }); c.appendChild(b); }
+    for (const [n, q] of [['Today', today], ['January', 15], ['April', 110], ['July', K.SUMMER], ['October', 289]]) { const b = el('button', d === q ? 'on' : '', n); b.addEventListener('click', () => { const h = SIM.scene.S.hour; K.doy = q; SIM.wx.byHand = q !== today; SIM.sim.live = SIM.sim.live && q === today; sunPanel(); if (!SIM.sim.live) U.setHour(h); }); s.appendChild(b); }
+    const m = K.moon, lit = m ? Math.round(m.lit * 100) : 0; $('sunNote').textContent = Z.note + ' Sunrise ' + clock(up) + ', sunset ' + clock(dn) + ' here on that date.' + (m && K.sunEl < 0 ? ' The moon is ' + lit + '% lit and ' + (m.el > 0 ? 'up.' : 'below the horizon.') : '') + (Z.tail ? ' ' + Z.tail : ''); U.setHour(SIM.scene.S.hour, SIM.sim.live); U.wxPanel();
   }
   U.syncLook = () => { const p = SIM.scene.S.look === 'photo'; $('lookTxt').textContent = p ? 'Satellite' : 'Chart'; $('bLook').classList.toggle('on', !p); $('bSun').hidden = !p; if (!p) $('sunPop').hidden = true; };
   U.toggleLook = () => { const S = SIM.scene.S; S.look = S.look === 'photo' ? 'chart' : 'photo'; U.syncLook(); SIM.sim.saveOpts(); U.tip(S.look === 'photo' ? 'Satellite imagery under the airspace.' : 'Sectional tints and contours under the airspace.', 3000); };
@@ -4563,13 +5191,13 @@ SIM.ui = (() => {
   }
   U.updateText = () => {
     const sim = SIM.sim, ac = sim.ac, aw = SIM.aware.now; if (!aw) return;
-    if (nText++ % 4 === 0) U.avoidRects();
-    const tas = ac.V / KT, gs = ac.V * Math.cos(ac.gamma) / KT, vs = Math.round(ac.vs / FT * 60 / 50) * 50;
+    if (nText++ % 4 === 0) U.avoidRects(); U.syncControls();
+    const tas = ac.V / KT, gs = (SIM.flight.real() ? ac.gs : ac.V * Math.cos(ac.gamma)) / KT, vs = Math.round(ac.vs / FT * 60 / 50) * 50;
     $('vIas').textContent = Math.round(ac.ias);
     $('vIas').style.color = ac.stall ? '#ff6b5e' : ac.ias > ac.type.vne - 6 ? '#ffb020' : '';
     $('vTas').innerHTML = 'TAS ' + Math.round(tas) + '<span class="wide"> \u00b7 GS ' + Math.round(gs) + '</span>';
     $('vHdg').textContent = pad3(sim.hdgMag);
-    const va = 'VAR ' + Math.abs(Math.round(sim.magVar)) + '\u00b0' + (sim.magVar < -0.5 ? 'W' : sim.magVar > 0.5 ? 'E' : ''); $('vSel').innerHTML = (ac.selHdg !== null ? 'HDG <b>' + pad3(ac.selHdg) + '</b>' : 'TRK ' + pad3(sim.hdgMag)) + ' \u00b7 ' + va;
+    const wnd = SIM.wx.at(ac.z, Math.max(0, aw.agl * FT)), wk = Math.hypot(wnd.n, wnd.e) / KT, va = wk > 2.5 ? '<i class="wa" style="transform:rotate(' + Math.round(wrap360(Math.atan2(wnd.e, wnd.n) * R2D - ac.psi * R2D - SIM.proj.conv(ac.x, ac.y))) + 'deg)">\u2191</i> ' + Math.round(wk) + ' KT' : 'VAR ' + Math.abs(Math.round(sim.magVar)) + '\u00b0' + (sim.magVar < -0.5 ? 'W' : sim.magVar > 0.5 ? 'E' : ''); $('vSel').innerHTML = (ac.selHdg !== null ? 'HDG <b>' + pad3(ac.selHdg) + '</b>' : 'TRK ' + pad3(sim.hdgMag)) + ' \u00b7 ' + va;
     $('vAlt').textContent = fmtInt(Math.round(aw.altFt / 10) * 10);
     $('vAgl').innerHTML = (ac.selAlt !== null ? 'SEL <b>' + fmtInt(ac.selAlt) + '</b>' : 'AGL ' + fmtInt(Math.max(0, Math.round(aw.agl / 10) * 10))) + ' \u00b7 VS ' + (vs > 0 ? '+' : '') + vs;
     const [hx, hw, hh] = ctx2('hdgTape'); SIM.hud.drawHdg(hx, hw, hh, sim.hdgMag, ac.selHdg);
@@ -4709,14 +5337,17 @@ SIM.ui = (() => {
       '<p><b>1\u00d7 \u25b8\u25b8</b> (<kbd>T</kbd>) sets how fast time runs. Each press goes to 2\u00d7, 4\u00d7, 8\u00d7, then <b>Skip</b>: the airplane runs ahead on its present heading and altitude to half a mile before the next airspace change, and time is back at 1\u00d7. <kbd>F</kbd> skips at once. Close to the ground it drops back to 1\u00d7 by itself.</p>' +
       '<p><b>Express</b> (Travel, Airports). Flies the whole leg in 7 to 24 seconds at the VFR cruising altitude for your direction, slows at each boundary, and sums up what you crossed and what it takes.</p>' +
       '<h3>Flying</h3>' +
-      '<p><b>Stick.</b> Left and right bank the airplane. Pull down to climb, push up to descend. Let go and it rolls level and holds the altitude you reached. Keys: <kbd>\u2190</kbd> <kbd>\u2192</kbd> <kbd>\u2193</kbd> <kbd>\u2191</kbd> or <kbd>A</kbd> <kbd>D</kbd> <kbd>S</kbd> <kbd>W</kbd>.</p>' +
-      '<p><b>Power.</b> Drag the PWR slider, or <kbd>+</kbd> and <kbd>\u2212</kbd>. Speed follows from power, drag and air density, so the SR20 runs out of climb near 17,500 ft while the turbocharged SR22T keeps going.</p>' +
+      '<p><b>Stick.</b> Left and right bank the airplane. Pull down to climb, push up to descend. Let go and it rolls level and holds the altitude you reached. Keys: <kbd>\u2190</kbd> <kbd>\u2192</kbd> <kbd>\u2193</kbd> <kbd>\u2191</kbd> or <kbd>A</kbd> <kbd>D</kbd> <kbd>S</kbd> <kbd>W</kbd>. Pedals: <kbd>Z</kbd> <kbd>X</kbd>.</p>' +
+      '<p><b>Yoke</b> (<kbd>Y</kbd>). <b>Easy</b> is the stick described above: it asks for a climb and a bank, and will not stall. <b>Real</b> moves the elevator and ailerons themselves. The airplane then seeks the speed it is trimmed for, needs a push or pull after every change of power or flaps, and stalls if you hold it off too long. Hold the stick where you want it and press <b>Trim</b> (<kbd>N</kbd>, or <kbd>I</kbd> <kbd>K</kbd> a little at a time) to take the pressure off.</p>' +
+      '<p><b>Power.</b> Drag the PWR slider, or <kbd>+</kbd> and <kbd>\u2212</kbd>. The SR20 loses power as the air thins and runs out of climb near 17,500 ft; the turbocharged SR22T keeps going.</p>' +
+      '<p><b>Flaps</b> (<kbd>E</kbd> down, <kbd>Q</kbd> up). 50% for takeoff and approach, 100% to land. They go down only below the speed they are built for.</p>' +
+      '<p><b>Brakes.</b> On the ground the Trim button becomes Brakes: hold it, or <kbd>B</kbd>. In Easy they come on gently by themselves after landing.</p>' +
       '<p><b>Hold a heading or altitude.</b> The arrows beside the heading turn 10\u00b0 and hold. The arrows beside the altitude climb or descend 500 ft and level off. Keys: <kbd>[</kbd> <kbd>]</kbd> and <kbd>PgUp</kbd> <kbd>PgDn</kbd>. Moving the stick cancels the hold.</p>' +
-      '<p><b>Protection.</b> The airplane trades climb for airspeed near best-climb speed and shallows a dive near redline, much as Cirrus envelope protection nudges you back.</p>' +
+      '<p><b>Speeds to fly</b> (' + Object.entries(SIM.pilot.T).map(([n, t]) => n + ': lift off ' + t.vr + ', best climb ' + t.vy + ', approach ' + t.app[2] + ' with full flaps, never above ' + t.vne).join('; ') + ' knots).</p>' +
       '<h3>Looking</h3>' +
       '<p><b>View</b> cycles chase, cockpit and overview (<kbd>V</kbd>). In chase and cockpit, drag the scene to look around. In overview the flight pauses and the airspace card reads the stack above the crosshair: drag to orbit, pinch or scroll to zoom, two fingers or shift-drag to pan, and stretch the heights to read the shelves.</p>' +
       '<p><b>Height</b> stretches the vertical scale \u00d72 or \u00d73. At true scale the Class B is ' + SIM.here.cake + ', a pancake; stretched, the shelves stand up. Altitudes, speeds and distances stay real.</p>' +
-      '<p><b>Sun</b> sets the time of day, the season of the sun and the clouds. After dark the runway, approach, street and wind-farm lights come on.</p>' +
+      '<p><b>Sky</b> starts as it is outside: the time and date in the state, and the latest report from the nearest airport, winds aloft included. Pick another hour, another month, or a still, clear day. The arrow beside the heading shows where the wind is blowing you.</p>' +
       '<p><b>Satellite / Chart</b> (<kbd>O</kbd>) swaps the ground between imagery and sectional tints with contours. Tap the scene in flight to hide the panels, and again to bring them back.</p>' +
       '<p><b>Chart</b> (<kbd>M</kbd>) opens the full map. Tap any point for the stack of airspace above it, then fly from there.</p>' +
       '<h3>Other keys</h3><p><kbd>C</kbd> hide panels \u00b7 <kbd>G</kbd> guide \u00b7 <kbd>H</kbd> height \u00b7 <kbd>L</kbd> labels \u00b7 <kbd>P</kbd> pause \u00b7 <kbd>1</kbd> SR22T \u00b7 <kbd>2</kbd> SR20 \u00b7 <kbd>R</kbd> restart from the last place</p>' +
@@ -4726,6 +5357,8 @@ SIM.ui = (() => {
     const W = SIM.data.world, T = SIM.here.about;
     p.innerHTML = '<p><b>Not for navigation.</b> This is a study aid. Airspace changes with each 56-day chart cycle, part-time airspace keeps hours, and special use airspace is activated by NOTAM. Fly with current charts and a briefing.</p>' +
       '<h3>What is modelled</h3><p>' + W.airspace.length + ' airspace volumes, ' + W.airports.length + ' airports, ' + W.navaids.length + ' navaids and ' + fmtInt(Object.values(W.obst).reduce((n, l) => n + l.length / 3, 0)) + ' charted structures, ' + fmtInt(W.obst.W.length / 3) + ' of them wind turbines. ' + T.cycle(esc(W.meta.cycle)) + ' ' + T.height + ' Horizontal positions use a Lambert conformal conic projection, the same family the sectional uses, so distances and bearings hold to about 0.1 percent.</p>' +
+      '<h3>How the airplanes fly</h3><p>' + (SIM.flight.real() ? 'By JSBSim, an open-source flight dynamics engine, at 120 steps a second: lift, drag and moments from every surface, a turning propeller and engine, wheels, wind and turbulence. The SR22T and SR20 were built for this page from the published handbook figures and checked against them; most speeds, climb rates and runway distances come out within a few percent.' : 'The full flight engine could not start in this browser, so a simpler one is in use: it holds the published speeds and climb rates, but not wind, stalls or trim.') + '</p>' +
+      '<h3>The weather</h3><p>Surface reports come from the National Weather Service (weather.gov), upper winds, cloud tops and snow depth from Open-Meteo.com (CC BY 4.0). They are asked for by your browser, for the place you are flying over, and nothing else is sent. Between stations it is a good guess, not a briefing.</p>' +
       '<h3>Sources</h3><ul style="padding-left:18px;line-height:1.45">' + W.meta.sources.map((s) => '<li>' + esc(s) + '</li>').join('') + '</ul>' +
       '<h3>What is real and what is filled in</h3><p>' + T.real + '</p>' +
       '<h3>Limits to know about</h3><p>' + T.limits + '</p>' +
@@ -4800,13 +5433,13 @@ SIM.ui = (() => {
       const f = actFeat, fc = SIM.aware.facility(f); SIM.aware.clear(f);
       U.tip(f.c === 'B' ? fc.who + ': \u201ccleared into the ' + fc.who.replace(' Approach', '') + ' Class Bravo.\u201d' : f.ca && f.c === 'C' ? fc.who + ' cleared you into the Class C airspace on the Canadian side.' : fc.who + ' answered with your callsign. Two-way contact established.');
     });
-    for (const b of $('acSeg').children) b.addEventListener('click', () => SIM.sim.setAircraft(b.dataset.ac));
+    bindControls();
     $('ovFly').addEventListener('click', () => { const s = SIM.sim, o = s.orbit; SIM.travel.go({ x: o.tx, y: o.ty, altFt: U.startAlt(o.tx, o.ty), psi: (o.az + 180) * D2R, tip: 'Level at ' + fmtInt(U.startAlt(o.tx, o.ty)) + ' ft. ' + SIM.travel.near(o.tx, o.ty) }); });
     $('ovBack').addEventListener('click', () => SIM.sim.setView('chase'));
     $('stPrev').addEventListener('click', () => { SIM.travel.play = false; SIM.travel.next(-1); }); $('stNext').addEventListener('click', () => { SIM.travel.play = false; SIM.travel.next(1); });
     $('stPlay').addEventListener('click', () => { const T = SIM.travel; T.play = !T.play; T.dwell = T.play ? 99 : 0; $('stPlay').textContent = T.play ? 'Pause' : 'Play'; });
     $('stFly').addEventListener('click', () => SIM.travel.flyStop()); $('stList').addEventListener('click', () => U.openSheet('travel')); $('stClose').addEventListener('click', () => SIM.travel.stop()); $('rtStop').addEventListener('click', () => SIM.travel.skip());
-    $('bSun').addEventListener('click', () => { const p = $('sunPop'); p.hidden = !p.hidden; if (!p.hidden) sunPanel(); }); $('bLook').addEventListener('click', U.toggleLook); U.setHour(SIM.scene.S.hour); U.syncLook();
+    $('bSun').addEventListener('click', () => { const p = $('sunPop'); p.hidden = !p.hidden; if (!p.hidden) sunPanel(); }); $('bLook').addEventListener('click', U.toggleLook); U.setHour(SIM.scene.S.hour, SIM.sim.live); U.syncLook();
     $('sunS').addEventListener('input', (e) => U.setHour(+e.target.value));
     $('zs').addEventListener('input', (e) => { SIM.sim.zsOverview = +e.target.value; $('zsTxt').textContent = e.target.value; });
     window.addEventListener('resize', () => { U.fit(); U.drawThrottle(); U.drawChart(); });
@@ -5140,9 +5773,9 @@ SIM.travel.near = (x, y) => {
 /* Simulation state, cameras, flying starts and the frame loop. */
 SIM.sim = (() => {
   const sim = {
-    time: 0, warp: 1, paused: false, view: 'chase', ac: null, ctl: { x: 0, y: 0, thr: 0.7 }, magVar: 10, hdgMag: 0, rush: 0, touching: false,
+    time: 0, warp: 1, paused: false, view: 'chase', ac: null, ctl: { x: 0, y: 0, thr: 0.7, brake: 0, rud: 0 }, magVar: 10, hdgMag: 0, rush: 0, touching: false,
     orbit: { tx: 0, ty: 0, dist: 150e3, az: 200, el: 32 }, look: { az: 0, el: 0, t: 0, held: false }, camPsi: 0, camZ: 0, zsOverview: 3, zsFlight: 1,
-    opts: { invert: false }, last: null, manual: false,
+    opts: { invert: false }, last: null, manual: false, live: true,   // live: the clock keeps the state's real time
   };
   const Fl = SIM.flight;
 
@@ -5169,8 +5802,8 @@ SIM.sim = (() => {
     const L = Math.hypot(p[2] - p[0], p[3] - p[1]), ux = (p[2] - p[0]) / L, uy = (p[3] - p[1]) / L, at = (d) => [p[0] + ux * d, p[1] + uy * d], psi = Math.atan2(ux, uy), t0 = (r.dt ? r.dt[k] : 0) * FT, pick = { at: a.id, rw: name, how };
     const own = SIM.airspace.stackAt(a.x, a.y, a.el).find((s) => /^[BCD]$/.test(s.f.c) && s.f.lo[1] === 'SFC'), clear = own ? own.f : null;   // starts at a towered field begin with the tower already talking to you
     if (how === 'final') {
-      const d = (nm || 3) * NM, ga = (r.ga && r.ga[k]) || 3, g = D.ground(...at(t0 + 311)) + 0.1, [x, y] = at(t0 - d);   // the path from the pilot's eye to the PAPI, 311 m past the threshold
-      return { x, y, psi, altFt: (g + (d + 311) * Math.tan(ga * D2R)) / FT, kias: 95, descend: ga, clear, pick, tip: a.id + ' runway ' + name + ' is ' + Math.round(nm || 3) + ' miles ahead. Two white and two red lights beside it mean you are on the glidepath.' };
+      let d = (nm || 3) * NM; while (d > 1500 && !D.inBounds(...at(t0 - d))) d -= 250; const ga = (r.ga && r.ga[k]) || 3, g = D.ground(...at(t0 + 311)) + 0.1, [x, y] = at(t0 - d);   // the path from the pilot's eye to the PAPI, 311 m past the threshold
+      return { x, y, psi, altFt: (g + (d + 311) * Math.tan(ga * D2R)) / FT, kias: 95, descend: ga, clear, pick, tip: a.id + ' runway ' + name + ' is ' + Math.max(1, Math.round(d / NM)) + (d < 1.5 * NM ? ' mile' : ' miles') + ' ahead. Two white and two red lights beside it mean you are on the glidepath.' };
     }
     if (how === 'rwy') { const [x, y] = at(45); return { x, y, psi, ground: true, altFt: 0, clear, pick, tip: a.id + ' runway ' + name + (clear ? ', cleared for takeoff' : '') + '. Push the power up, then pull at ' + (sim.ac.type.vr - 5) + ' knots.' }; }
     const past = L + 0.3 * NM, [x, y] = at(past); let top = 0, to = 0; for (let d = 0; d < 7 * NM; d += 400) top = Math.max(top, D.ground(...at(past + d)) / FT);
@@ -5221,15 +5854,15 @@ SIM.sim = (() => {
   };
   let kept = {};   // layer choices, state by state
   sim.saveOpts = () => {
-    try { localStorage.setItem('as3d.opts', JSON.stringify({ v: 3, invert: sim.opts.invert, zs: sim.zsFlight, ac: sim.ac.type.key, show: Object.assign({}, kept, { [SIM.here.key]: SIM.airspace.show }), labels: SIM.hud.showLabels, hud: SIM.hud.show, contours: SIM.scene.S.opts.contours, look: SIM.scene.S.look, clouds: SIM.clouds.amount })); } catch (e) { /* storage may be unavailable */ }
+    try { localStorage.setItem('as3d.opts', JSON.stringify({ v: 3, invert: sim.opts.invert, zs: sim.zsFlight, ac: sim.ac.type.key, show: Object.assign({}, kept, { [SIM.here.key]: SIM.airspace.show }), labels: SIM.hud.showLabels, hud: SIM.hud.show, contours: SIM.scene.S.opts.contours, yoke: SIM.pilot.mode, look: SIM.scene.S.look, wx: SIM.wx.mode })); } catch (e) { /* storage may be unavailable */ }
   };
   function loadOpts() {
     try {
       const o = JSON.parse(localStorage.getItem('as3d.opts') || 'null'), S = SIM.scene.S; if (!o) return null;
-      sim.opts.invert = !!o.invert; if (o.zs === 2 || o.zs === 3) sim.zsFlight = o.zs; kept = o.show || {}; Object.assign(SIM.airspace.show, kept[SIM.here.key] || {}); Object.assign(SIM.hud.show, o.hud || {});
+      sim.opts.invert = !!o.invert; if (o.yoke === 'real') SIM.pilot.mode = 'real'; if (o.zs === 2 || o.zs === 3) sim.zsFlight = o.zs; kept = o.show || {}; Object.assign(SIM.airspace.show, kept[SIM.here.key] || {}); Object.assign(SIM.hud.show, o.hud || {});
       if (o.labels !== undefined) SIM.hud.showLabels = o.labels;
       if (o.contours) Object.assign(S.opts.contours, o.contours);
-      if (o.look === 'chart') S.look = 'chart'; if (o.clouds >= 0 && o.clouds < 3) SIM.clouds.amount = o.clouds;
+      if (o.look === 'chart') S.look = 'chart'; if (o.wx >= 0 && o.wx < 5) SIM.wx.mode = o.wx;
       return o;
     } catch (e) { return null; }
   }
@@ -5244,7 +5877,7 @@ SIM.sim = (() => {
     const Sc = SIM.scene, S = Sc.S, ac = sim.ac, D = SIM.data, aspect = S.viewport[0] / S.viewport[1], tv = SIM.travel.camera(Math.max(dt, Math.min(sim.gap || 0, 0.5))); if (tv !== null) return tv;   // a glide keeps to the clock even when frames are slow
     if (!sim.look.held && sim.time > sim.look.t) { const k = Math.exp(-dt * 3.5); sim.look.az *= k; sim.look.el *= k; }
     if (sim.view === 'overview') { const o = sim.orbit; SIM.travel.look({ x: o.tx, y: o.ty, z: o.lift ? o.lift : D.ground(o.tx, o.ty), dist: o.dist, az: o.az, el: o.el, zs: sim.zsOverview }); return Math.max(1, o.dist / 55e3); }
-    S.zs = sim.zsFlight; S.far = false; S.clear = lerp(0.58, 0.36, sstep(600, 3200, ac.z - D.ground(ac.x, ac.y))); S.vis = 175e3; S.det = 16e3; ac.drawScale = 1;
+    S.zs = sim.zsFlight; S.far = false; S.clear = lerp(lerp(0.58, 0.36, sstep(600, 3200, ac.z - D.ground(ac.x, ac.y))), 1, SIM.wx.thick || 0); S.vis = 175e3; S.det = 16e3; ac.drawScale = 1;
     const rush = sim.rush || 0;
     if (sim.view === 'cockpit') {
       const ax = Sc.axes(ac), la = sim.look.az * D2R, le = (sim.look.el - 6) * D2R, pos = [ac.x, ac.y, Sc.acZ(ac)];
@@ -5273,14 +5906,15 @@ SIM.sim = (() => {
   }
   function events() {
     const ac = sim.ac, ev = ac.event; if (!ev) return; ac.event = null; if (ev.k !== 'liftoff') SIM.ui.setRate(1);
+    if (ev.k === 'fuel') { SIM.ui.tip('Out of fuel. Best glide is ' + (ac.type.key === 'SR22T' ? 92 : 100) + ' knots: pick a place to land.', 12000); return; }
     if (ev.k === 'terrain') {
       const g = SIM.data.ground(ac.x, ac.y);
-      ac.z = g + 1500 * FT; ac.gamma = 0; ac.phi = 0; ac.holdAlt = ac.z; ac.selAlt = null; ac.selHdg = null;
+      ac.onGround = false; ac.flap = 0; ac.path = null; ac.track = null; ac.at = null; if (ac.off) Fl.engine(ac, true); ac.off = false; ac.z = g + 1500 * FT; ac.gamma = 0; ac.phi = 0; ac.holdAlt = ac.z; ac.selAlt = null; ac.selHdg = null;
       ac.V = (ac.type.key === 'SR22T' ? 150 : 125) * KT / Math.sqrt(isaRho(ac.z) / 1.225); sim.ctl.thr = Fl.levelThrottle(ac, ac.V); ac.thr = sim.ctl.thr; SIM.ui.drawThrottle();
-      SIM.ui.tip('Terrain contact. You are back at 1,500 ft above the ground on the same heading.');
+      SIM.ui.tip(({ hard: 'Too hard: ' + fmtInt(ev.sink) + ' ft/min at touchdown.', water: 'That was water.', scrape: 'Something other than the wheels touched the ground.' }[ev.why] || 'Terrain contact.') + ' You are back at 1,500 ft above the ground on the same heading.');
     } else if (ev.k === 'touchdown') {
       const r = nearestRunway(ac); sim.ctl.thr = 0; SIM.ui.drawThrottle();
-      SIM.ui.tip(r ? 'Down at ' + r.a.id + ' runway ' + r.name + ', ' + fmtInt(ev.sink) + ' ft/min at touchdown. Add power to go again.' : 'Off-airport landing, ' + fmtInt(ev.sink) + ' ft/min at touchdown.');
+      SIM.ui.tip(r ? 'Down at ' + r.a.id + ' runway ' + r.name + ', ' + fmtInt(ev.sink) + ' ft/min at touchdown. ' + (ev.sink < 120 ? 'Smooth. ' : '') + 'Add power to go again.' : 'Off-airport landing, ' + fmtInt(ev.sink) + ' ft/min at touchdown.');
     } else if (ev.k === 'edge') {
       ac.psi = (ac.psi + Math.PI) % (2 * Math.PI); ac.selHdg = null; ac.x += Math.sin(ac.psi) * 1500; ac.y += Math.cos(ac.psi) * 1500; sim.camPsi = ac.psi;
       SIM.ui.tip('Edge of the model. Turned you around.');
@@ -5294,18 +5928,21 @@ SIM.sim = (() => {
     if (w && !close && sim.warp > 1) { SIM.ui.setRate(1); SIM.ui.tip(w + ': time is back at 1\u00d7.', 4000); } close = w;
   }
 
+  /* Keep the clock on the state's real time until another hour is picked. */
+  sim.clock = (now) => { if (!sim.live) return; const n = SIM.sky.now(); SIM.sky.doy = n.doy; if (now || Math.abs(n.hour - SIM.scene.S.hour) > 0.012) SIM.ui.setHour(n.hour, true); };
+
   /* ---------------- frame ---------------- */
   let lastT = 0, tAware = 0, tText = 0, tMap = 0, tLoad = 0;
   sim.frame = (dtReal, now) => {
     const ac = sim.ac, U = SIM.ui, Tv = SIM.travel, busy = Tv.step(dtReal);
     if (busy) { sim.time += Tv.dash || Tv.exp ? 0 : dtReal; U.readStick(dtReal); if ((Tv.dash || Tv.exp) && U.stick.active) { Tv.stop(true); ac.holdAlt = ac.z; sim.rush = 0; } }
     else if (!sim.paused && sim.view !== 'overview') {
-      const st = U.readStick(dtReal); sim.ctl.x = st.x; sim.ctl.y = st.y;
+      const st = U.readStick(dtReal), was = sim.ctl.thr; sim.ctl.x = st.x; sim.ctl.y = st.y;
       const dt = dtReal * sim.warp, n = Math.max(1, Math.ceil(dt / 0.03));
       for (let i = 0; i < n; i++) { Fl.step(ac, sim.ctl, dt / n, sim.magVar); if (ac.event) break; }
-      sim.time += dt; events();
+      sim.time += dt; if (Math.abs(sim.ctl.thr - was) > 0.002) U.drawThrottle(); events();
     } else sim.time += dtReal;
-    const C = SIM.clouds; C.drift[0] = -sim.time * 7; C.drift[1] = -sim.time * 2.5;
+    SIM.wx.frame(dtReal);
     sim.magVar = sim.varAt(ac.x, ac.y);
     sim.hdgMag = wrap360(ac.psi * R2D + SIM.proj.conv(ac.x, ac.y) - sim.magVar);
     const rangeK = camera(dtReal);
@@ -5314,7 +5951,7 @@ SIM.sim = (() => {
     SIM.hud.gliding = !!Tv.g; SIM.hud.drawLabels(ov, U.w, U.h, U.odpr, ac, rangeK);
     if (now - tAware > 240) { tAware = now; SIM.aware.update(ac, sim.magVar); slow(); if (sim.view !== 'overview') { const [px, pw, ph] = U.ctx2('pf'); SIM.hud.drawProfile(px, pw, ph, ac, SIM.aware.now); } }
     if (now - tText > 95) { tText = now; U.updateText(); }
-    if (now - tLoad > 500) { tLoad = now; const S = SIM.scene.S; L.tick(S.far ? S.target[0] : ac.x, S.far ? S.target[1] : ac.y); }
+    if (now - tLoad > 500) { tLoad = now; sim.clock(); SIM.wx.tick(); const S = SIM.scene.S; L.tick(S.far ? S.target[0] : ac.x, S.far ? S.target[1] : ac.y); }
     if (now - tMap > 160) {
       tMap = now; const [mx, mw, mh] = U.ctx2('mm'), far = sim.view === 'overview' || Tv.g, p = Tv.g ? Tv.g.now : null;
       const span = p ? clamp(p.dist * 1.3, 44 * NM, 700e3) : far ? clamp(sim.orbit.dist * 1.3, 60e3, 700e3) : 44 * NM, c = p ? [p.x, p.y] : far ? [sim.orbit.tx, sim.orbit.ty] : [ac.x, ac.y];
@@ -5375,7 +6012,7 @@ SIM.sim = (() => {
 
   /* Phones can take the graphics memory back, usually after the page has been in the background. Keep the place, say so, and
      start again from there; after a second time, with a lighter picture. */
-  const RES = 'as3d.resume', snap = () => (sim.ac && SIM.here ? { st: SIM.here.key, ac: sim.ac.type.key, x: sim.ac.x, y: sim.ac.y, psi: sim.ac.psi, alt: sim.ac.z / FT, ground: sim.ac.onGround, hour: SIM.scene.S.hour } : {}); let losses = 0;
+  const RES = 'as3d.resume', snap = () => (sim.ac && SIM.here ? { st: SIM.here.key, ac: sim.ac.type.key, x: sim.ac.x, y: sim.ac.y, psi: sim.ac.psi, alt: sim.ac.z / FT, ground: sim.ac.onGround, hour: sim.live ? null : SIM.scene.S.hour } : {}); let losses = 0;
   const recall = () => { try { const r = JSON.parse(localStorage.getItem(RES) || 'null'); localStorage.removeItem(RES); return r && Date.now() - r.t < 18e5 ? r : null; } catch (e) { return null; } };
   function onLost(e) {
     e.preventDefault(); if (sim.lost) return; sim.lost = true; try { localStorage.setItem(RES, JSON.stringify(Object.assign(snap(), { t: Date.now(), n: losses + 1 }))); } catch (err) { /* storage may be unavailable */ }
@@ -5389,7 +6026,7 @@ SIM.sim = (() => {
     const show = () => St.progress(text, clamp(0.72 * D.got / total, 0, 0.72) + done * 0.28), tick = setInterval(show, 120), msg = (t, f) => { text = t; done = f; show(); return breathe(); };
     try {
       if (location.protocol === 'file:') throw new Error('open this page through a web server, not as a file: in its folder run "python3 -m http.server" and go to http://localhost:8000');
-      D.fetchAhead(need); show(); await D.loadBase();
+      const eng = SIM.fdm.open(); D.fetchAhead(need); show(); await D.loadBase();
       sim.manual = /[?&]manual\b/.test(location.search);   // ?manual stops the frame loop so a test can step frames itself
       await msg('Raising the terrain', 0.15);
       SIM.gl.init($('gl')); $('gl').addEventListener('webglcontextlost', onLost); if (losses) SIM.gl.caps.small = true; if (SIM.gl.caps.small) Object.assign(S.q, { lod: 2.6, cloudDiv: 3.5, cloudSteps: 16, town: 1200, woods: 0.75 }); else Object.assign(S.q, { lod: 3.4, cloudDiv: 2.5, cloudSteps: 20, town: 2600, woods: 0.85 });
@@ -5398,17 +6035,19 @@ SIM.sim = (() => {
       SIM.airspace.init(); SIM.travel.init(); { const bm = await D.colour('st'); SIM.travel.snap('st', bm); Te.addColour(S, 'st', bm); }
       await msg('Laying out the satellite pictures', 0.45);
       await L.shape('home'); { const k = await D.landMap('home'); Te.addLand(S, 'home', k.px, k); }
-      const o = loadOpts(); sim.ac = Fl.create((saved && saved.ac) || (o && o.ac) || 'SR22T'); const back = saved && saved.x !== undefined && D.inBounds(saved.x, saved.y) ? saved : null, from = back || whereIs(want);
+      await Promise.race([eng, new Promise((r) => setTimeout(r, 25000))]);
+      const o = loadOpts(); sim.ac = Fl.create((saved && saved.ac) || (o && o.ac) || 'SR22T'); const back = saved && saved.x !== undefined && D.inBounds(saved.x, saved.y) ? saved : null, from = back || whereIs(want), sky = SIM.wx.ask(from.x, from.y); { const n = SIM.sky.now(); SIM.sky.doy = n.doy; S.hour = n.hour; }
       for (const n of L.around(from.x, from.y).slice(0, 3)) await L.get(n);
       await msg('Preflight', 0.65);
       if (document.fonts && document.fonts.load) { try { await Promise.all([document.fonts.load('700 12px "B612"'), document.fonts.load('400 12px "B612"'), document.fonts.load('700 12px "B612 Mono"')]); } catch (e) { /* fall back to system fonts */ } }
+      await Promise.race([sky, new Promise((r) => setTimeout(r, 3500))]);
       SIM.scene.init(); SIM.field.init(); SIM.ships.init(); SIM.airplane.init(); SIM.clouds.init(); SIM.hud.buildMapImage();
       SIM.ui.init(); SIM.ui.fit();
       await msg('Laying out the streets', 0.85); await SIM.detail.build(S);
       if (back) { sim.jump({ x: back.x, y: back.y, psi: back.psi, altFt: back.alt, ground: back.ground }); if (back.hour) SIM.ui.setHour(back.hour); } else sim.begin(want, true);
       const tip = $('tip').textContent, intro = !back && !sim.manual && sim.view === 'chase' && !matchMedia('(prefers-reduced-motion:reduce)').matches, I = st.intro;
       if (intro) { Object.assign(sim.orbit, { tx: I.x, ty: I.y, dist: I.dist, az: I.az, el: I.el, lift: null }); sim.setView('overview', true); document.body.classList.add('gliding'); }   // open on the whole state, then settle in behind the airplane
-      Te.choose(S, sim.ac.x, sim.ac.y, 1); Te.choose(S, sim.ac.x, sim.ac.y, 1);
+      Te.choose(S, sim.ac.x, sim.ac.y, 1); Te.choose(S, sim.ac.x, sim.ac.y, 1); S.eye = [sim.ac.x, sim.ac.y, sim.ac.z]; SIM.wx.frame(0, true);
       await msg('Ready', 1); sim.frame(0.016, performance.now()); Te.shade(S, true);
       if (SIM.gl.caps.small) level(1);
       clearInterval(tick); D.forget(need); SIM.ready = true; St.close(); try { if (location.hash) history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* a frame may not allow it */ }   // a reload shows the start screen again

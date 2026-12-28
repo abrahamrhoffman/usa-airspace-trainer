@@ -13,21 +13,27 @@ SIM.scene = (() => {
   const SKY_FS = `#version 300 es
 precision highp float;
 ${SIM.gl.AIR}
-uniform vec3 uR, uU, uF, uHaze; uniform vec2 uTan; uniform float uChart; uniform sampler2D uCov; uniform vec4 uCi;   // uCi: high-cloud amount, drift x, y, night
-in vec2 vUV; out vec4 o;
+uniform vec3 uR, uU, uF, uHaze, uSunS; uniform vec2 uTan; uniform float uChart; uniform sampler2D uCov; uniform vec4 uCi, uMoon;   // uCi: high-cloud amount, drift x, y, night; uMoon: direction to the moon, brightness
+uniform float uZS, uEyeZ; in vec2 vUV; out vec4 o;
 void main(){
   vec3 d = normalize(uF + uR * vUV.x * uTan.x + uU * vUV.y * uTan.y);
   if (uChart > 0.5) { vec3 c = mix(uHaze, vec3(0.33, 0.54, 0.86), pow(clamp(d.z, 0.0, 1.0), 0.6)); if (d.z < 0.0) c = uHaze * mix(1.0, 0.94, clamp(-d.z * 5.0, 0.0, 1.0)); o = vec4(c, 1.0); return; }
   vec3 L = d.z > 0.0 ? skyRad(d, 1.0) : skyRad(normalize(vec3(d.xy, 0.003)), 0.75) * mix(1.0, 0.72, clamp(-d.z * 2.2, 0.0, 1.0));
-  float c = dot(d, uSunD);
-  if (d.z > -0.004) L += uSunE * (smoothstep(0.9999633, 0.9999795, c) * 900.0 + exp((c - 1.0) * 5200.0) * 1.1);
+  float c = dot(d, uSkyD);
+  // the moon, half as large again as in life, lit by the sun from where the sun really is; its plains are a little darker
+  float mc = dot(d, uMoon.xyz); if (uMoon.w > 0.0 && mc > 0.99990 && d.z > -0.004) {
+    const float R = 0.0068; vec3 mx = normalize(cross(vec3(0.0, 0.0, 1.0), uMoon.xyz)), my = cross(uMoon.xyz, mx); vec2 p = vec2(dot(d, mx), dot(d, my)) / R; float r2 = dot(p, p), px = 2.0 * fwidth(p.x) + 0.02;
+    vec3 n = normalize(mx * p.x + my * p.y - uMoon.xyz * sqrt(max(1.0 - r2, 0.0))); float mare = textureLod(uCov, p * 0.07 + 0.31, 0.0).g; L += vec3(1.0, 0.98, 0.93) * uMoon.w * (1.0 - smoothstep(1.0 - px, 1.0 + px, sqrt(r2))) * smoothstep(-0.04, 0.16, dot(n, uSkyD)) * (0.72 + 0.5 * smoothstep(0.35, 0.65, mare));
+  }
+  if (d.z > -0.004) L += uSunS * (smoothstep(0.9999633, 0.9999795, c) * 900.0 + exp((c - 1.0) * 5200.0) * 1.1);
   // thin high cloud, brighter toward the sun
   if (uCi.x > 0.0 && d.z > 0.015) {
     vec2 p = d.xy / (d.z + 0.06) * 0.42 + uCi.yz; mat2 m = mat2(0.94, 0.34, -0.34, 0.94); vec2 q = m * p;
     float a = textureLod(uCov, vec2(q.x * 0.55, q.y * 0.13), 0.0).g, b = textureLod(uCov, vec2(q.x * 1.9 + a * 0.35, q.y * 0.42), 0.0).b;
     float k = smoothstep(0.60, 1.02, a * 0.72 + b * 0.42) * uCi.x * smoothstep(0.02, 0.22, d.z) * 0.42;
-    L = mix(L, uSunE * (0.17 + 0.55 * hg(c, 0.72)) + uAmbU * 0.17, k);
+    L = mix(L, uSunE * (0.17 + 0.55 * hg(dot(d, uSunD), 0.72)) + uAmbU * 0.17, k);
   }
+  if (uFog.x > 0.0) { float el = max(d.z, 0.004), t = uFog.x * uFog.y * exp(-max(uEyeZ / uZS - uFog.z, -60.0) / uFog.y) / el; L = mix(skyRad(normalize(vec3(d.xy, 0.02)), 0.75), L, exp(-t)); }
   o = vec4(finish(L), 1.0);
 }`;
 
@@ -66,23 +72,23 @@ void main(){
   /* The eye opens up over dark woods and water and stops down over pale farmland and desert: exposure from the ground's own brightness ahead. */
   Sc.adaptTo = () => {
     let t = 0; const D = SIM.data, f = S.basis.f, n = Math.hypot(f[0], f[1]) || 1, o = S.far ? S.target : S.eye, R = S.far ? [-2e4, -7e3, 0, 7e3, 2e4] : [0, 2e3, 5e3, 9e3, 15e3]; for (const r of R) t += D.brightAt(o[0] + f[0] / n * r, o[1] + f[1] / n * r) / 5;
-    return lerp(clamp(Math.pow(SIM.here.look.eye[0] / Math.max(t, 0.05), SIM.here.look.eye[1]), 1.0, 1.75), 1, SIM.sky.night);
+    t = lerp(t, 0.85, SIM.sky.snow * 0.75); return lerp(clamp(Math.pow(SIM.here.look.eye[0] / Math.max(t, 0.05), SIM.here.look.eye[1]), 1.0, 1.75), 1, SIM.sky.night);
   };
 
   Sc.draw = (ac, mode, dt) => {
     const gl = SIM.gl.gl, photo = S.look === 'photo', C = SIM.clouds;
     SIM.sky.adapt += (Sc.adaptTo() - SIM.sky.adapt) * (1 - Math.exp(-(dt || 0.016) * 0.9));
-    SIM.sky.clear = S.clear || 1; SIM.sky.hour = photo ? S.hour : 10; SIM.sky.update(S.eye[0], S.eye[1], clamp(S.eye[2] / S.zs, 0, 9000)); if (photo) S.haze.set(SIM.sky.hzn); else S.haze.set([0.80, 0.86, 0.92]);
+    { const d = C.dim(S.eye[2] / S.zs), K = SIM.sky; K.over = photo && !S.far ? d.over : 0; K.thru = photo && !S.far ? d.thru : 1; } SIM.sky.clear = S.clear || 1; SIM.sky.hour = photo ? S.hour : 10; SIM.sky.update(S.eye[0], S.eye[1], clamp(S.eye[2] / S.zs, 0, 9000)); if (photo) S.haze.set(SIM.sky.hzn); else S.haze.set([0.80, 0.86, 0.92]);
     if (!S.far) Sc.grid(S.eye[0], S.eye[1]); else Sc.grid(S.target[0], S.target[1]);
     SIM.terrain.choose(S, S.far ? S.target[0] : S.eye[0], S.far ? S.target[1] : S.eye[1], dt || 0.016); SIM.terrain.shade(S); C.pass(S);
     gl.viewport(0, 0, S.viewport[0], S.viewport[1]); gl.clearDepth(1); gl.clearStencil(0); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
     const u = skyProg.u; gl.useProgram(skyProg.p); SIM.sky.uniforms(skyProg); gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.BLEND);
     gl.uniform3fv(u.uR, S.basis.r); gl.uniform3fv(u.uU, S.basis.u); gl.uniform3fv(u.uF, S.basis.f); gl.uniform2fv(u.uTan, S.tan); gl.uniform3fv(u.uHaze, S.haze); gl.uniform1f(u.uChart, photo ? 0 : 1);
-    SIM.gl.bind(3, C.cover(), u.uCov); gl.uniform4f(u.uCi, C.amount && !S.far ? 1 : 0, C.drift[0] / 9e5, C.drift[1] / 9e5, SIM.sky.night); SIM.gl.fullTri();
+    SIM.gl.bind(3, C.cover(), u.uCov); gl.uniform4f(u.uCi, S.far ? 0 : C.now.high, C.drift[0] / 9e5, C.drift[1] / 9e5, SIM.sky.night); gl.uniform1f(u.uZS, S.zs); gl.uniform1f(u.uEyeZ, S.eye[2]);
+    { const K = SIM.sky, m = K.moon, v = Math.max(0, 1 - K.over * 1.1); gl.uniform4f(u.uMoon, m.dir[0], m.dir[1], m.dir[2], photo && m.el > -0.01 ? lerp(0.030, 0.0042, K.night) * v : 0); gl.uniform3fv(u.uSunS, K.sunEl > -0.02 ? K.E0.map((q) => q * (K.sunEl > -0.105 ? K.thru : 0)) : [0, 0, 0]); } SIM.gl.fullTri();
     C.stars(S);
-    const below = S.eye[2] < C.base() * S.zs; if (below) C.compose(S);
     SIM.terrain.draw(S); SIM.ships.draw(S); SIM.town.draw(S); SIM.field.draw(S); if (mode !== 'overview') SIM.airplane.groundShadow(S, ac);
-    if (!below) C.compose(S);
+    C.compose(S); if (mode === 'cockpit') SIM.precip.draw(S, dt || 0.016);
     // base-map lines: all of them on the chart, only state borders over the imagery
     SIM.lines.begin(S);
     if (!photo) {
@@ -93,6 +99,7 @@ void main(){
     SIM.lines.end();
     SIM.airspace.draw(S);
     if (ac) SIM.airplane.draw(S, ac, mode, dt || 0.016);
+    if (mode !== 'cockpit') SIM.precip.draw(S, dt || 0.016);
     gl.bindVertexArray(null);
   };
 

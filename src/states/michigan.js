@@ -5,7 +5,7 @@ SIM.states.mi = {
   /* Home: the main city, whose fine terrain and pictures are loaded before the first flight. */
   home: 'Detroit', homeB: 'DTWB',
   first: { at: 'KARB', rw: '24' },   // Ann Arbor, runway 24: where the page starts unless you choose otherwise
-  clock: { utc: -5, dst: true, summer: true, noon: 13.5, night: 23.2, note: 'Eastern time.', tail: 'The ground is always the summer picture.' },
+  clock: { utc: -5, dst: true, summer: true, noon: 13.5, night: 23.2, note: 'Eastern time.', tail: '' },
   towers: { KDET: 'Detroit City', KMTC: 'Selfridge', KPTK: 'Pontiac', KYIP: 'Willow Run', CYQG: 'Windsor', CYAM: 'Sault', KGOV: 'Grayling', KSAW: 'Marquette', KAPN: 'Alpena', KTVC: 'Traverse City', KMBS: 'Saginaw', KAZO: 'Kalamazoo', KBTL: 'Battle Creek', KARB: 'Ann Arbor', KJXN: 'Jackson', KMKG: 'Muskegon' },
   intro: { x: 9e4, y: 4e4, dist: 780e3, az: 190, el: 47 },   // the opening view: the whole state
   ridge: 500,   // room kept under the airplane when skipping ahead

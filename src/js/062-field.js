@@ -24,12 +24,13 @@ void main(){ vU = aP.zw; vD = aD; vWP = vec3(aP.xy, terrainH(aP.xy) * uZS + 0.12
   const RFS = (K) => `#version 300 es
 precision highp float;
 ${SIM.gl.COMMON}${SIM.gl.AIR}${LIT}
+${SIM.gl.SEASON}
 uniform vec3 uEye; uniform sampler2D uGly, uCov; uniform float uChart; uniform vec3 uHaze;
 in vec2 vU; flat in vec4 vD; in vec3 vWP; out vec4 o;
 float bx(float x, float a, float b, float w){ w = max(w, 1e-3); return clamp((x - a) / w + 0.5, 0.0, 1.0) * clamp((b - x) / w + 0.5, 0.0, 1.0); }
 float gly(vec2 p, float id){ if (id < 0.0 || p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) return 0.0; return textureLod(uGly, vec2((id + 0.06 + p.x * 0.88) / 13.0, p.y), 0.0).r; }
 void main(){
-  if (vD.z < -0.5) { float gx = abs(vU.x) - vD.y * 0.5, in_ = 1.0 - smoothstep(-1.0, 1.5, max(gx, max(-vU.y, vU.y - vD.x))), s1 = textureLod(uCov, vWP.xy / 60.0, 0.0).g; if (uChart > 0.5) { o = vec4(mix(vec3(0.55, 0.62, 0.50), uHaze, 1.0 - exp(-distance(vWP, uEye) / 1.6e5)), in_); return; } vec3 E = uSunE * max(uSunD.z, 0.0) * sunAt(vWP.xy) + uAmbU; o = vec4(finish(aerial(vec3(${K.glsl.strip}) * (0.85 + 0.3 * s1) * E / PI, vWP, uEye, uZS)), in_ * 0.85); return; }   // a strip of mown grass or graded dirt
+  if (vD.z < -0.5) { float gx = abs(vU.x) - vD.y * 0.5, in_ = 1.0 - smoothstep(-1.0, 1.5, max(gx, max(-vU.y, vU.y - vD.x))), s1 = textureLod(uCov, vWP.xy / 60.0, 0.0).g; if (uChart > 0.5) { o = vec4(mix(vec3(0.55, 0.62, 0.50), uHaze, 1.0 - exp(-distance(vWP, uEye) / 1.6e5)), in_); return; } vec3 E = uSunE * max(uSunD.z, 0.0) * sunAt(vWP.xy) + uAmbU; o = vec4(finish(aerial(turf(vec3(${K.glsl.strip}) * (0.85 + 0.3 * s1)) * E / PI, vWP, uEye, uZS)), in_ * 0.85); return; }   // a strip of mown grass or graded dirt
   float len = vD.x, w = vD.y, hw = w * 0.5, a = vU.x, d = vU.y; vec2 fw = max(fwidth(vU), vec2(1e-3)); bool far = d > len * 0.5;
   float code = far ? vD.w : vD.z; if (far) { d = len - d; a = -a; } float dt = floor(code / 160.0 + 0.01) * 10.0; code -= floor(code / 160.0 + 0.01) * 160.0; float raw = d; d -= dt;   // a displaced threshold moves the markings in
   float edge = bx(vU.x, -hw, hw, fw.x) * bx(vU.y, 0.0, len, fw.y);
@@ -59,7 +60,7 @@ void main(){
   vec3 c = mix(vec3(0.150, 0.150, 0.152), vec3(0.235, 0.230, 0.220), g1) * (0.90 + 0.2 * g2);
   float rub = step(0.0, d) * exp(-pow((abs(a) - 2.6) / 1.9, 2.0)) * smoothstep(120.0, 330.0, d) * (1.0 - smoothstep(560.0, 1150.0, d)) * mid; c *= 1.0 - 0.55 * rub * (0.6 + 0.4 * g2);
   c = mix(c, vec3(0.80, 0.80, 0.77), m * (0.86 - 0.3 * rub) * (0.84 + 0.16 * g2));
-  c = mix(vec3(${K.glsl.verge}) * (0.8 + 0.4 * g1), c, edge);
+  c = mix(turf(vec3(${K.glsl.verge}) * (0.8 + 0.4 * g1)), c, edge);
   vec3 E = uSunE * max(uSunD.z, 0.0) * sunAt(vWP.xy) + uAmbU;
   vec3 L = aerial(c * E / PI, vWP, uEye, uZS);
   o = vec4(finish(L), max(edge, shoulder * 0.72));

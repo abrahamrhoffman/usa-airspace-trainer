@@ -40,7 +40,7 @@ SIM.ui = (() => {
   function bindThrottle() {
     const t = $('thr');
     let down = false;
-    const set = (e) => { const r = $('thrTrack').getBoundingClientRect(); SIM.sim.ctl.thr = clamp(1 - (e.clientY - r.top) / r.height, 0, 1); U.drawThrottle(); };
+    const set = (e) => { const r = $('thrTrack').getBoundingClientRect(); SIM.sim.ctl.thr = clamp(1 - (e.clientY - r.top) / r.height, 0, 1); SIM.sim.ac.at = null; U.drawThrottle(); };
     t.addEventListener('pointerdown', (e) => { capture(t, e); down = true; set(e); });
     t.addEventListener('pointermove', (e) => { if (down) set(e); });
     t.addEventListener('pointerup', () => { down = false; }); t.addEventListener('pointercancel', () => { down = false; });
@@ -57,15 +57,17 @@ SIM.ui = (() => {
       const k = e.key, sim = SIM.sim; if ((k === 'Enter' || k === ' ') && e.target && e.target.closest && e.target.closest('button')) return;   // a focused button keeps its own keys
       if (SIM.travel.stops && (k === 'ArrowLeft' || k === 'ArrowRight')) { SIM.travel.next(k === 'ArrowLeft' ? -1 : 1); e.preventDefault(); return; }
       if (map[k]) { U.keys[map[k]] = true; e.preventDefault(); hideTip(); return; }
-      if (e.repeat && !/^[=+\-_\[\],.]|Page/.test(k)) return;
-      if (k === '=' || k === '+') { sim.ctl.thr = clamp(sim.ctl.thr + 0.05, 0, 1); U.drawThrottle(); }
-      else if (k === '-' || k === '_') { sim.ctl.thr = clamp(sim.ctl.thr - 0.05, 0, 1); U.drawThrottle(); }
+      if (e.repeat && !/^[=+\-_\[\],.iIkK]|Page/.test(k)) return;
+      if (k === '=' || k === '+') { sim.ac.at = null; sim.ctl.thr = clamp(sim.ctl.thr + 0.05, 0, 1); U.drawThrottle(); }
+      else if (k === '-' || k === '_') { sim.ac.at = null; sim.ctl.thr = clamp(sim.ctl.thr - 0.05, 0, 1); U.drawThrottle(); }
       else if (k === 'PageUp') { U.selAlt(500); e.preventDefault(); } else if (k === 'PageDown') { U.selAlt(-500); e.preventDefault(); }
       else if (k === '[' || k === ',') U.selHdg(-10); else if (k === ']' || k === '.') U.selHdg(10);
       else if (k === 'v' || k === 'V') U.cycleView();
       else if (k === 'm' || k === 'M') U.openChart();
       else if (k === 'p' || k === 'P' || k === ' ') { U.togglePause(); e.preventDefault(); }
       else if (k === 't' || k === 'T') U.nextRate();
+      else if (k === 'e' || k === 'E') U.flaps(1); else if (k === 'q' || k === 'Q') U.flaps(-1); else if (k === 'b' || k === 'B') U.brake(true); else if (k === 'n' || k === 'N') U.trim(); else if (k === 'y' || k === 'Y') U.yoke(); else if (k === 'z' || k === 'Z') sim.ctl.rud = 0.6; else if (k === 'x' || k === 'X') sim.ctl.rud = -0.6;
+      else if (k === 'i' || k === 'I') SIM.pilot.nudge(sim.ac, -0.012); else if (k === 'k' || k === 'K') SIM.pilot.nudge(sim.ac, 0.012);
       else if (k === 'l' || k === 'L') { SIM.hud.showLabels = !SIM.hud.showLabels; }
       else if (k === 'h' || k === 'H') U.cycleZs();
       else if (k === 'j' || k === 'J') U.openSheet('travel'); else if (k === 'f' || k === 'F' || k === 'Enter') SIM.travel.skip(); else if (k === 'o' || k === 'O') U.toggleLook(); else if (k === 'c' || k === 'C') document.body.classList.toggle('clean'); else if (k === 'g' || k === 'G') U.openSheet('guide');
@@ -73,7 +75,7 @@ SIM.ui = (() => {
       else if (k === 'r' || k === 'R') sim.rejump();
       else if (k === 'Escape') { if (U.sheet || !$('chart').hidden || !$('sunPop').hidden) { U.closeSheet(); U.closeChart(); $('sunPop').hidden = true; } else if (SIM.travel.stops) SIM.travel.stop(); }
     });
-    window.addEventListener('keyup', (e) => { if (map[e.key]) U.keys[map[e.key]] = false; });
+    window.addEventListener('keyup', (e) => { if (map[e.key]) U.keys[map[e.key]] = false; if (e.key === 'b' || e.key === 'B') U.brake(false); if (/^[zx]$/i.test(e.key)) SIM.sim.ctl.rud = 0; });
     window.addEventListener('blur', () => { U.keys = {}; });
   }
   /* Combined stick input for this frame: keys ramp in so taps are gentle. */
@@ -161,20 +163,50 @@ SIM.ui = (() => {
   U.syncZs = () => { const z = SIM.sim.zsFlight; $('bZsTxt').textContent = '\u00d7' + z; $('bZs').classList.toggle('on', z > 1); };
   U.syncZsBar = () => { $('zs').value = Math.round(SIM.sim.zsOverview); $('zsTxt').textContent = Math.round(SIM.sim.zsOverview); };
   U.syncView = () => { const v = SIM.sim.view; $('bView').textContent = { chase: 'Chase', cockpit: 'Cockpit', overview: 'Overview' }[v]; document.body.classList.toggle('overview', v === 'overview'); document.body.classList.toggle('cockpit', v === 'cockpit'); };
-  U.syncAircraft = () => { for (const b of $('acSeg').children) { const on = b.dataset.ac === SIM.sim.ac.type.key; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); } };
+  const cell = (id, top, val, on, dim) => { const b = $(id), i = b.firstChild, v = b.lastChild; if (i.textContent !== top) i.textContent = top; if (v.textContent !== val) v.textContent = val; b.classList.toggle('on', !!on); b.classList.toggle('dim', !!dim); };
+  U.syncAircraft = () => { const ac = SIM.sim.ac; cell('bAc', 'Plane', ac.type.key); U.syncControls(); };
+  const FLAPS = [['Up', 0], ['50%', 0.5], ['100%', 1]];
+  U.syncControls = () => {
+    const s = SIM.sim, ac = s.ac, real = SIM.pilot.mode === 'real', f = FLAPS.find((q) => q[1] === ac.flap) || FLAPS[0], move = Math.abs((ac.flapPos || 0) - ac.flap) > 0.02;
+    cell('bFlap', move ? 'Flaps \u2026' : 'Flaps', f[0], ac.flap > 0); cell('bYoke', 'Yoke', real ? 'Real' : 'Easy', real);
+    if (ac.onGround) cell('bBrk', 'Brakes', ac.parked ? 'Parked' : 'Hold', ac.parked || s.ctl.brake > 0); else cell('bBrk', 'Trim', real ? 'Set' : 'Auto', false, !real);
+  };
+  /* Flaps, one notch at a time: they go down only below the speed they are built for. */
+  U.flaps = (d) => {
+    const ac = SIM.sim.ac, T = SIM.pilot.T[ac.type.key], i = FLAPS.findIndex((q) => q[1] === ac.flap), n = d ? clamp(i + d, 0, 2) : (i + 1) % 3; if (n === i || !SIM.flight.real()) return;
+    if (n > i && ac.ias > T.vfe[n]) { U.tip('Flaps ' + FLAPS[n][0] + ' is for ' + T.vfe[n] + ' knots or less. Slow down first.', 3500); return; } ac.flap = FLAPS[n][1]; U.syncControls(); hideTip();
+  };
+  U.yoke = () => {
+    const s = SIM.sim, m = SIM.pilot.mode === 'real' ? 'easy' : 'real'; SIM.pilot.set(m, s.ac); if (m === 'easy') s.ac.holdAlt = null; U.syncControls(); s.saveOpts();
+    U.tip(m === 'real' ? 'Real yoke: it stays where the trim puts it. Hold the stick, then press Trim to take the pressure off. It can stall.' : 'Easy: the stick asks for a climb and a bank. Let go and it levels off.', 6500);
+  };
+  U.trim = () => { const s = SIM.sim; if (SIM.pilot.mode !== 'real') { U.tip('Trim looks after itself in Easy. Switch the yoke to Real to set it.', 3000); return; } SIM.pilot.trim(s.ac, s.ctl); U.tip('Trimmed.', 1000); };
+  U.brake = (on) => { const s = SIM.sim, ac = s.ac; s.ctl.brake = on && ac.onGround ? 1 : 0; U.syncControls(); };
+  function bindControls() {
+    $('bAc').addEventListener('click', () => SIM.sim.setAircraft(SIM.sim.ac.type.key === 'SR22T' ? 'SR20' : 'SR22T')); $('bFlap').addEventListener('click', () => U.flaps(0)); $('bYoke').addEventListener('click', U.yoke);
+    const b = $('bBrk'); b.addEventListener('pointerdown', (e) => { capture(b, e); if (SIM.sim.ac.onGround) U.brake(true); else U.trim(); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, () => U.brake(false));
+  }
   let tipOff = false;
   const hideTip = U.hideTip = () => { if (!tipOff) { tipOff = true; $('tip').classList.add('off'); } };
   U.tip = (t, ms) => { const e = $('tip'); e.textContent = t; e.classList.remove('off'); tipOff = false; clearTimeout(U._tipT); U._tipT = setTimeout(hideTip, ms || 7000); };
 
-  /* ---------------- time of day, clouds, satellite or chart look ---------------- */
-  const clock = (h) => { const m = Math.round(h * 60), a = Math.floor(m / 60) % 24; return (a % 12 || 12) + ':' + String(m % 60).padStart(2, '0') + (a < 12 ? ' am' : ' pm'); };
-  U.setHour = (h) => { SIM.scene.S.hour = clamp(h, 0, 23.99); $('sunTxt').textContent = clock(h); const r = $('sunS'); if (Math.abs(+r.value - h) > 0.01) r.value = h; for (const b of $('sunChips').children) b.classList.toggle('on', Math.abs(b._h - h) < 0.03); };
+  /* ---------------- the sky: weather, time of day, date; satellite or chart look ---------------- */
+  const clock = U.clock = (h) => { const m = Math.round(h * 60), a = Math.floor(m / 60) % 24; return (a % 12 || 12) + ':' + String(m % 60).padStart(2, '0') + (a < 12 ? ' am' : ' pm'); };
+  /* live: the clock itself is moving, nobody picked this hour. */
+  U.setHour = (h, live) => { SIM.sim.live = !!live; SIM.scene.S.hour = clamp(h, 0, 23.99); $('sunTxt').textContent = clock(h); const r = $('sunS'); if (Math.abs(+r.value - h) > 0.01) r.value = h; for (const b of $('sunChips').children) b.classList.toggle('on', live ? b._h === null : b._h !== null && Math.abs(b._h - h) < 0.03); };
+  U.wxPanel = () => {
+    if ($('sunPop').hidden) return; const W = SIM.wx, box = $('wxNow'), k = $('cloudChips'), o = W.mode === 'live' ? W.words() : null, cat = $('wxCat'); box.textContent = ''; cat.textContent = o ? o.cat : ''; cat.dataset.c = o ? o.cat : '';
+    if (o) {
+      const rows = [['Wind', o.wind], ['Visibility', o.vis], ['Sky', o.sky], ['Temperature', o.temp], ['Altimeter', o.qnh]]; if (o.up.length) rows.push(['Winds aloft', o.up.map((u) => fmtInt(u[0]) + ' ft: ' + u[1] + ', ' + u[2] + ' \u00b0C').join('<br>')]);
+      box.innerHTML = '<p class="who"><b>' + esc(o.who) + '</b> ' + o.age + '</p><dl>' + rows.map(([t, d]) => '<dt>' + t + '</dt><dd>' + d + '</dd>').join('') + '</dl>' + (o.raw ? '<code>' + esc(o.raw) + '</code>' : '');
+    } else box.innerHTML = '<p>' + (W.mode !== 'live' ? 'Still air on a standard day.' : W.state === 'none' ? 'No live weather could be reached from this page, so the air is calm and clear.' : 'Asking the nearest airport\u2026') + '</p>';
+    k.textContent = ''; for (const [n, m] of [['Live', 'live'], ...W.list.map((q, i) => [q, i])]) { const b = el('button', W.mode === m ? 'on' : '', n); b.addEventListener('click', () => { W.pick(m); U.wxPanel(); SIM.sim.saveOpts(); }); k.appendChild(b); }
+  };
   function sunPanel() {
-    const K = SIM.sky, ll = SIM.proj.inv(SIM.sim.ac.x, SIM.sim.ac.y), c = $('sunChips'), k = $('cloudChips'), s = $('dateChips'), today = K.today(), Z = SIM.here.clock, d = K.doy === null ? K.start() : K.doy, up = K.sunEvent(false, d, ll[1], ll[0]), dn = K.sunEvent(true, d, ll[1], ll[0]), utc = new Date(), now = ((utc.getUTCHours() + utc.getUTCMinutes() / 60 + SIM.utcOff(today)) + 24) % 24; c.textContent = ''; k.textContent = ''; s.textContent = '';
-    for (const [n, h] of [['Sunrise', up + 0.2], ['Morning', 9.5], ['Midday', Z.noon], ['Golden hour', dn - 0.5], ['Dusk', Math.min(23.9, dn + 0.42)], ['Night', Z.night], ['Now', now]]) { const b = el('button', '', n); b._h = h; b.addEventListener('click', () => U.setHour(h)); c.appendChild(b); }
-    for (const [n, q] of [['Mid-July', K.SUMMER], ['Today', today]]) { const b = el('button', d === q ? 'on' : '', n); b.addEventListener('click', () => { K.doy = q; sunPanel(); }); s.appendChild(b); }
-    SIM.clouds.list.forEach((n, i) => { const b = el('button', SIM.clouds.amount === i ? 'on' : '', n); b.addEventListener('click', () => { SIM.clouds.amount = i; for (const q of k.children) q.classList.toggle('on', q === b); SIM.sim.saveOpts(); }); k.appendChild(b); });
-    $('sunNote').textContent = Z.note + ' Sunrise ' + clock(up) + ', sunset ' + clock(dn) + ' here on that date. ' + Z.tail; U.setHour(SIM.scene.S.hour);
+    const K = SIM.sky, ll = SIM.proj.inv(SIM.sim.ac.x, SIM.sim.ac.y), c = $('sunChips'), s = $('dateChips'), today = K.today(), Z = SIM.here.clock, d = K.doy === null ? K.start() : K.doy, up = K.sunEvent(false, d, ll[1], ll[0]), dn = K.sunEvent(true, d, ll[1], ll[0]); c.textContent = ''; s.textContent = '';
+    for (const [n, h] of [['Now', null], ['Sunrise', up + 0.2], ['Morning', Math.max(9.5, up + 1.5)], ['Midday', Z.noon], ['Golden hour', dn - 0.5], ['Dusk', Math.min(23.9, dn + 0.42)], ['Night', Z.night]]) { const b = el('button', '', n); b._h = h; b.addEventListener('click', () => { if (h === null) { SIM.sim.live = true; SIM.wx.byHand = false; SIM.sim.clock(true); sunPanel(); } else U.setHour(h); }); c.appendChild(b); }
+    for (const [n, q] of [['Today', today], ['January', 15], ['April', 110], ['July', K.SUMMER], ['October', 289]]) { const b = el('button', d === q ? 'on' : '', n); b.addEventListener('click', () => { const h = SIM.scene.S.hour; K.doy = q; SIM.wx.byHand = q !== today; SIM.sim.live = SIM.sim.live && q === today; sunPanel(); if (!SIM.sim.live) U.setHour(h); }); s.appendChild(b); }
+    const m = K.moon, lit = m ? Math.round(m.lit * 100) : 0; $('sunNote').textContent = Z.note + ' Sunrise ' + clock(up) + ', sunset ' + clock(dn) + ' here on that date.' + (m && K.sunEl < 0 ? ' The moon is ' + lit + '% lit and ' + (m.el > 0 ? 'up.' : 'below the horizon.') : '') + (Z.tail ? ' ' + Z.tail : ''); U.setHour(SIM.scene.S.hour, SIM.sim.live); U.wxPanel();
   }
   U.syncLook = () => { const p = SIM.scene.S.look === 'photo'; $('lookTxt').textContent = p ? 'Satellite' : 'Chart'; $('bLook').classList.toggle('on', !p); $('bSun').hidden = !p; if (!p) $('sunPop').hidden = true; };
   U.toggleLook = () => { const S = SIM.scene.S; S.look = S.look === 'photo' ? 'chart' : 'photo'; U.syncLook(); SIM.sim.saveOpts(); U.tip(S.look === 'photo' ? 'Satellite imagery under the airspace.' : 'Sectional tints and contours under the airspace.', 3000); };
@@ -210,13 +242,13 @@ SIM.ui = (() => {
   }
   U.updateText = () => {
     const sim = SIM.sim, ac = sim.ac, aw = SIM.aware.now; if (!aw) return;
-    if (nText++ % 4 === 0) U.avoidRects();
-    const tas = ac.V / KT, gs = ac.V * Math.cos(ac.gamma) / KT, vs = Math.round(ac.vs / FT * 60 / 50) * 50;
+    if (nText++ % 4 === 0) U.avoidRects(); U.syncControls();
+    const tas = ac.V / KT, gs = (SIM.flight.real() ? ac.gs : ac.V * Math.cos(ac.gamma)) / KT, vs = Math.round(ac.vs / FT * 60 / 50) * 50;
     $('vIas').textContent = Math.round(ac.ias);
     $('vIas').style.color = ac.stall ? '#ff6b5e' : ac.ias > ac.type.vne - 6 ? '#ffb020' : '';
     $('vTas').innerHTML = 'TAS ' + Math.round(tas) + '<span class="wide"> \u00b7 GS ' + Math.round(gs) + '</span>';
     $('vHdg').textContent = pad3(sim.hdgMag);
-    const va = 'VAR ' + Math.abs(Math.round(sim.magVar)) + '\u00b0' + (sim.magVar < -0.5 ? 'W' : sim.magVar > 0.5 ? 'E' : ''); $('vSel').innerHTML = (ac.selHdg !== null ? 'HDG <b>' + pad3(ac.selHdg) + '</b>' : 'TRK ' + pad3(sim.hdgMag)) + ' \u00b7 ' + va;
+    const wnd = SIM.wx.at(ac.z, Math.max(0, aw.agl * FT)), wk = Math.hypot(wnd.n, wnd.e) / KT, va = wk > 2.5 ? '<i class="wa" style="transform:rotate(' + Math.round(wrap360(Math.atan2(wnd.e, wnd.n) * R2D - ac.psi * R2D - SIM.proj.conv(ac.x, ac.y))) + 'deg)">\u2191</i> ' + Math.round(wk) + ' KT' : 'VAR ' + Math.abs(Math.round(sim.magVar)) + '\u00b0' + (sim.magVar < -0.5 ? 'W' : sim.magVar > 0.5 ? 'E' : ''); $('vSel').innerHTML = (ac.selHdg !== null ? 'HDG <b>' + pad3(ac.selHdg) + '</b>' : 'TRK ' + pad3(sim.hdgMag)) + ' \u00b7 ' + va;
     $('vAlt').textContent = fmtInt(Math.round(aw.altFt / 10) * 10);
     $('vAgl').innerHTML = (ac.selAlt !== null ? 'SEL <b>' + fmtInt(ac.selAlt) + '</b>' : 'AGL ' + fmtInt(Math.max(0, Math.round(aw.agl / 10) * 10))) + ' \u00b7 VS ' + (vs > 0 ? '+' : '') + vs;
     const [hx, hw, hh] = ctx2('hdgTape'); SIM.hud.drawHdg(hx, hw, hh, sim.hdgMag, ac.selHdg);
@@ -356,14 +388,17 @@ SIM.ui = (() => {
       '<p><b>1\u00d7 \u25b8\u25b8</b> (<kbd>T</kbd>) sets how fast time runs. Each press goes to 2\u00d7, 4\u00d7, 8\u00d7, then <b>Skip</b>: the airplane runs ahead on its present heading and altitude to half a mile before the next airspace change, and time is back at 1\u00d7. <kbd>F</kbd> skips at once. Close to the ground it drops back to 1\u00d7 by itself.</p>' +
       '<p><b>Express</b> (Travel, Airports). Flies the whole leg in 7 to 24 seconds at the VFR cruising altitude for your direction, slows at each boundary, and sums up what you crossed and what it takes.</p>' +
       '<h3>Flying</h3>' +
-      '<p><b>Stick.</b> Left and right bank the airplane. Pull down to climb, push up to descend. Let go and it rolls level and holds the altitude you reached. Keys: <kbd>\u2190</kbd> <kbd>\u2192</kbd> <kbd>\u2193</kbd> <kbd>\u2191</kbd> or <kbd>A</kbd> <kbd>D</kbd> <kbd>S</kbd> <kbd>W</kbd>.</p>' +
-      '<p><b>Power.</b> Drag the PWR slider, or <kbd>+</kbd> and <kbd>\u2212</kbd>. Speed follows from power, drag and air density, so the SR20 runs out of climb near 17,500 ft while the turbocharged SR22T keeps going.</p>' +
+      '<p><b>Stick.</b> Left and right bank the airplane. Pull down to climb, push up to descend. Let go and it rolls level and holds the altitude you reached. Keys: <kbd>\u2190</kbd> <kbd>\u2192</kbd> <kbd>\u2193</kbd> <kbd>\u2191</kbd> or <kbd>A</kbd> <kbd>D</kbd> <kbd>S</kbd> <kbd>W</kbd>. Pedals: <kbd>Z</kbd> <kbd>X</kbd>.</p>' +
+      '<p><b>Yoke</b> (<kbd>Y</kbd>). <b>Easy</b> is the stick described above: it asks for a climb and a bank, and will not stall. <b>Real</b> moves the elevator and ailerons themselves. The airplane then seeks the speed it is trimmed for, needs a push or pull after every change of power or flaps, and stalls if you hold it off too long. Hold the stick where you want it and press <b>Trim</b> (<kbd>N</kbd>, or <kbd>I</kbd> <kbd>K</kbd> a little at a time) to take the pressure off.</p>' +
+      '<p><b>Power.</b> Drag the PWR slider, or <kbd>+</kbd> and <kbd>\u2212</kbd>. The SR20 loses power as the air thins and runs out of climb near 17,500 ft; the turbocharged SR22T keeps going.</p>' +
+      '<p><b>Flaps</b> (<kbd>E</kbd> down, <kbd>Q</kbd> up). 50% for takeoff and approach, 100% to land. They go down only below the speed they are built for.</p>' +
+      '<p><b>Brakes.</b> On the ground the Trim button becomes Brakes: hold it, or <kbd>B</kbd>. In Easy they come on gently by themselves after landing.</p>' +
       '<p><b>Hold a heading or altitude.</b> The arrows beside the heading turn 10\u00b0 and hold. The arrows beside the altitude climb or descend 500 ft and level off. Keys: <kbd>[</kbd> <kbd>]</kbd> and <kbd>PgUp</kbd> <kbd>PgDn</kbd>. Moving the stick cancels the hold.</p>' +
-      '<p><b>Protection.</b> The airplane trades climb for airspeed near best-climb speed and shallows a dive near redline, much as Cirrus envelope protection nudges you back.</p>' +
+      '<p><b>Speeds to fly</b> (' + Object.entries(SIM.pilot.T).map(([n, t]) => n + ': lift off ' + t.vr + ', best climb ' + t.vy + ', approach ' + t.app[2] + ' with full flaps, never above ' + t.vne).join('; ') + ' knots).</p>' +
       '<h3>Looking</h3>' +
       '<p><b>View</b> cycles chase, cockpit and overview (<kbd>V</kbd>). In chase and cockpit, drag the scene to look around. In overview the flight pauses and the airspace card reads the stack above the crosshair: drag to orbit, pinch or scroll to zoom, two fingers or shift-drag to pan, and stretch the heights to read the shelves.</p>' +
       '<p><b>Height</b> stretches the vertical scale \u00d72 or \u00d73. At true scale the Class B is ' + SIM.here.cake + ', a pancake; stretched, the shelves stand up. Altitudes, speeds and distances stay real.</p>' +
-      '<p><b>Sun</b> sets the time of day, the season of the sun and the clouds. After dark the runway, approach, street and wind-farm lights come on.</p>' +
+      '<p><b>Sky</b> starts as it is outside: the time and date in the state, and the latest report from the nearest airport, winds aloft included. Pick another hour, another month, or a still, clear day. The arrow beside the heading shows where the wind is blowing you.</p>' +
       '<p><b>Satellite / Chart</b> (<kbd>O</kbd>) swaps the ground between imagery and sectional tints with contours. Tap the scene in flight to hide the panels, and again to bring them back.</p>' +
       '<p><b>Chart</b> (<kbd>M</kbd>) opens the full map. Tap any point for the stack of airspace above it, then fly from there.</p>' +
       '<h3>Other keys</h3><p><kbd>C</kbd> hide panels \u00b7 <kbd>G</kbd> guide \u00b7 <kbd>H</kbd> height \u00b7 <kbd>L</kbd> labels \u00b7 <kbd>P</kbd> pause \u00b7 <kbd>1</kbd> SR22T \u00b7 <kbd>2</kbd> SR20 \u00b7 <kbd>R</kbd> restart from the last place</p>' +
@@ -373,6 +408,8 @@ SIM.ui = (() => {
     const W = SIM.data.world, T = SIM.here.about;
     p.innerHTML = '<p><b>Not for navigation.</b> This is a study aid. Airspace changes with each 56-day chart cycle, part-time airspace keeps hours, and special use airspace is activated by NOTAM. Fly with current charts and a briefing.</p>' +
       '<h3>What is modelled</h3><p>' + W.airspace.length + ' airspace volumes, ' + W.airports.length + ' airports, ' + W.navaids.length + ' navaids and ' + fmtInt(Object.values(W.obst).reduce((n, l) => n + l.length / 3, 0)) + ' charted structures, ' + fmtInt(W.obst.W.length / 3) + ' of them wind turbines. ' + T.cycle(esc(W.meta.cycle)) + ' ' + T.height + ' Horizontal positions use a Lambert conformal conic projection, the same family the sectional uses, so distances and bearings hold to about 0.1 percent.</p>' +
+      '<h3>How the airplanes fly</h3><p>' + (SIM.flight.real() ? 'By JSBSim, an open-source flight dynamics engine, at 120 steps a second: lift, drag and moments from every surface, a turning propeller and engine, wheels, wind and turbulence. The SR22T and SR20 were built for this page from the published handbook figures and checked against them; most speeds, climb rates and runway distances come out within a few percent.' : 'The full flight engine could not start in this browser, so a simpler one is in use: it holds the published speeds and climb rates, but not wind, stalls or trim.') + '</p>' +
+      '<h3>The weather</h3><p>Surface reports come from the National Weather Service (weather.gov), upper winds, cloud tops and snow depth from Open-Meteo.com (CC BY 4.0). They are asked for by your browser, for the place you are flying over, and nothing else is sent. Between stations it is a good guess, not a briefing.</p>' +
       '<h3>Sources</h3><ul style="padding-left:18px;line-height:1.45">' + W.meta.sources.map((s) => '<li>' + esc(s) + '</li>').join('') + '</ul>' +
       '<h3>What is real and what is filled in</h3><p>' + T.real + '</p>' +
       '<h3>Limits to know about</h3><p>' + T.limits + '</p>' +
@@ -447,13 +484,13 @@ SIM.ui = (() => {
       const f = actFeat, fc = SIM.aware.facility(f); SIM.aware.clear(f);
       U.tip(f.c === 'B' ? fc.who + ': \u201ccleared into the ' + fc.who.replace(' Approach', '') + ' Class Bravo.\u201d' : f.ca && f.c === 'C' ? fc.who + ' cleared you into the Class C airspace on the Canadian side.' : fc.who + ' answered with your callsign. Two-way contact established.');
     });
-    for (const b of $('acSeg').children) b.addEventListener('click', () => SIM.sim.setAircraft(b.dataset.ac));
+    bindControls();
     $('ovFly').addEventListener('click', () => { const s = SIM.sim, o = s.orbit; SIM.travel.go({ x: o.tx, y: o.ty, altFt: U.startAlt(o.tx, o.ty), psi: (o.az + 180) * D2R, tip: 'Level at ' + fmtInt(U.startAlt(o.tx, o.ty)) + ' ft. ' + SIM.travel.near(o.tx, o.ty) }); });
     $('ovBack').addEventListener('click', () => SIM.sim.setView('chase'));
     $('stPrev').addEventListener('click', () => { SIM.travel.play = false; SIM.travel.next(-1); }); $('stNext').addEventListener('click', () => { SIM.travel.play = false; SIM.travel.next(1); });
     $('stPlay').addEventListener('click', () => { const T = SIM.travel; T.play = !T.play; T.dwell = T.play ? 99 : 0; $('stPlay').textContent = T.play ? 'Pause' : 'Play'; });
     $('stFly').addEventListener('click', () => SIM.travel.flyStop()); $('stList').addEventListener('click', () => U.openSheet('travel')); $('stClose').addEventListener('click', () => SIM.travel.stop()); $('rtStop').addEventListener('click', () => SIM.travel.skip());
-    $('bSun').addEventListener('click', () => { const p = $('sunPop'); p.hidden = !p.hidden; if (!p.hidden) sunPanel(); }); $('bLook').addEventListener('click', U.toggleLook); U.setHour(SIM.scene.S.hour); U.syncLook();
+    $('bSun').addEventListener('click', () => { const p = $('sunPop'); p.hidden = !p.hidden; if (!p.hidden) sunPanel(); }); $('bLook').addEventListener('click', U.toggleLook); U.setHour(SIM.scene.S.hour, SIM.sim.live); U.syncLook();
     $('sunS').addEventListener('input', (e) => U.setHour(+e.target.value));
     $('zs').addEventListener('input', (e) => { SIM.sim.zsOverview = +e.target.value; $('zsTxt').textContent = e.target.value; });
     window.addEventListener('resize', () => { U.fit(); U.drawThrottle(); U.drawChart(); });

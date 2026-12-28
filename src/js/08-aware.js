@@ -89,6 +89,9 @@ SIM.aware = (() => {
     }
     if (altFt >= 17500 && !ac.onGround) add(altFt >= 18000 ? 3 : 2, 'A', altFt >= 18000 ? 'CLASS A \u00b7 IFR ONLY' : 'CLASS A BEGINS AT 18,000', 'VFR flight ends at 17,999 MSL');
 
+    // ---- the weather
+    { const w = SIM.wx.mode === 'live' ? SIM.wx.now : null; if (SIM.wx.cloud > 0.3 && !ac.onGround) add(3, 'cloud', 'IN CLOUD \u00b7 NOT VFR', 'Turn back or go down to clear air: VFR stays outside cloud (91.155)'); else if (w && !w.far && w.vis < 4800 && agl < 4000) add(1, 'vis', 'VISIBILITY ' + SIM.wx.words().vis.toUpperCase(), 'VFR in Class B, C, D and E below 10,000 ft needs 3 miles (91.155)'); }
+
     // ---- special use, special rules
     for (const s of cur.over) {
       const f = s.f;
