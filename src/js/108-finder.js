@@ -26,12 +26,12 @@ SIM.finder = (() => {
   const RING = 620;
   /* A start that circles the place to the left, a thousand feet above the ground, slow enough to look. */
   F.start = (s) => {
-    const p = SIM.proj.fwd(s.lon, s.lat), D = SIM.data; let g = 0; for (let i = 0; i < 12; i++) g = Math.max(g, D.ground(p[0] + Math.sin(i / 6 * Math.PI) * RING, p[1] + Math.cos(i / 6 * Math.PI) * RING)); const alt = Math.round((g / FT + 1000) / 50) * 50, a = 2.5;
+    const p = SIM.proj.fwd(s.lon, s.lat), D = SIM.data; let g = 0; for (let i = 0; i < 12; i++) g = Math.max(g, D.ground(p[0] + Math.sin(i / 6 * Math.PI) * RING, p[1] + Math.cos(i / 6 * Math.PI) * RING)); const alt = Math.round((g / FT + 1000) / 50) * 50, a = 2.5; 
     return { x: p[0] + Math.sin(a) * RING, y: p[1] + Math.cos(a) * RING, psi: a - Math.PI / 2, altFt: alt, kias: 100, ring: { x: p[0], y: p[1], r: RING, alt }, spot: s, tip: s.n + ' is off the left wing. Move the stick to fly on.' };
   };
   F.go = (s) => { SIM.ui.closeSheet(); SIM.travel.go(F.start(s)); };
   /* The airplane was put somewhere: remember what it circles, if anything. */
-  F.arrive = (o) => { if (F.near) F.leave(true); if (!o.spot) return; F.spot = o.spot; open = true; const p = SIM.proj.fwd(o.spot.lon, o.spot.lat); SIM.homes.mark = { x: p[0], y: p[1], house: false, since: performance.now() }; F.save(o.spot); for (const q of SIM.airspace.stackAt(o.x, o.y, SIM.data.ground(o.x, o.y) / FT)) if (/^[BCD]$/.test(q.f.c)) SIM.aware.clear(q.f); };
+  F.arrive = (o) => { if (F.near) F.leave(true); real(); if (!o.spot) return; F.spot = o.spot; open = true; const p = SIM.proj.fwd(o.spot.lon, o.spot.lat); SIM.homes.mark = { x: p[0], y: p[1], house: false, since: performance.now() }; F.save(o.spot); for (const q of SIM.airspace.stackAt(o.x, o.y, SIM.data.ground(o.x, o.y) / FT)) if (/^[BCD]$/.test(q.f.c)) SIM.aware.clear(q.f); };
 
   /* Which of the real buildings is it? By its address where the data has one, then by the house number on the street map, then the nearest home. */
   const short = (t) => t.toUpperCase().replace(/[.,]/g, '').replace(/\b(NORTH|SOUTH|EAST|WEST)\b/g, (m) => m[0]).replace(/\b(STREET|AVENUE|DRIVE|ROAD|LANE|COURT|PLACE|BOULEVARD|CIRCLE|TRAIL|PARKWAY|TERRACE)\b/g, (m) => ({ STREET: 'ST', AVENUE: 'AVE', DRIVE: 'DR', ROAD: 'RD', LANE: 'LN', COURT: 'CT', PLACE: 'PL', BOULEVARD: 'BLVD', CIRCLE: 'CIR', TRAIL: 'TRL', PARKWAY: 'PKWY', TERRACE: 'TER' }[m])).replace(/\s+/g, ' ').trim();
@@ -42,6 +42,16 @@ SIM.finder = (() => {
     if (!b) { const all = []; for (const r of [0, 12, 28, 55]) { const q = H.at(m.x, m.y, r); if (q) all.push(q); } b = all.find((q) => q.a > 55) || all[0]; } if (b) set(b);
   }
   function set(b) { const m = SIM.homes.mark, ac = SIM.sim.ac; m.x = b.x; m.y = b.y; m.house = true; if (ac.ring) { ac.ring.x = b.x; ac.ring.y = b.y; } if (F.near && !F.picking) { SIM.sim.orbit.tx = b.x; SIM.sim.orbit.ty = b.y; } }
+
+  /* No one circles a house in the clouds. Where they hang below 1,500 feet, or the air is thick, it is shown on a clear day instead, and
+     the card says so. The real weather, and the real hour if that was changed for daylight, come back with the next start. */
+  let why = '', lit = false; const dark = () => SIM.sky.sunEl < -0.05;
+  function clear() {
+    const W = SIM.wx, m = SIM.homes.mark, ac = SIM.sim.ac; if (!m || !ac.ring || W.mode !== 'live' || !W.now || !W.about(m.x, m.y)) return; const w = W.sky(), b = (w.base - SIM.data.ground(m.x, m.y)) / FT, low = w.share > 0.55 && b < 1500, thick = w.vis && w.vis < 4800; if (!low && !thick) return;
+    why = low ? 'Shown on a clear day: the clouds there are at ' + fmtInt(Math.max(100, Math.round(b / 100) * 100)) + ' feet just now.' : 'Shown on a clear day: it is misty there just now.'; W.pick(0); W.brief = true; SIM.ui.wxPanel(); SIM.ground.show();
+  }
+  const day = () => { lit = true; SIM.ui.setHour(13); SIM.ground.show(); };
+  const real = () => { why = ''; if (SIM.wx.brief) SIM.wx.pick('live'); if (lit && !SIM.sim.live && SIM.scene.S.hour === 13) { const n = SIM.sky.now(); SIM.ui.setHour(n.hour, true); } lit = false; };
 
   /* ---------------- closer ---------------- */
   /* A slow turn around the house from just above the roofs. */
@@ -65,9 +75,10 @@ SIM.finder = (() => {
     const b = m.house && SIM.homes.at(m.x, m.y, 6), done = () => { open = false; ac.ring = null; if (F.near) F.leave(); SIM.ground.show(); }, ask = () => { F.picking = true; F.closer({ dist: 210, el: 58 }); };
     if (F.picking) return { key: 'pick', ttl: 'Which one is it?', txt: 'Drag to turn, pinch to zoom, then tap the right roof.', B: [['Cancel', () => { F.picking = false; F.closer(); }]] };
     const say = b ? (TYPE[b.kind] || 'A building') + ', ' + fmtInt(Math.round(b.a * 10.764 / 10) * 10) + ' sq ft on the ground.' : U.blocked || !U.on ? 'Real houses are only in the web version.' : 'Looking for the house\u2026';
-    return { key: 'home' + F.near + (b ? b.x : say), ttl: s.n, txt: (F.near ? say : s.d), B: F.near ? [['Fly on', done, 1], ['Not this house', ask]] : [['Look closer', () => F.closer(), 1], ['Fly on', done]].concat(b ? [['Not this house', ask]] : []) };
+    const night = dark(), more = (night ? [['Daylight', day]] : []).concat(b && (F.near || !night) ? [['Not this house', ask]] : []), note = [F.near ? say : s.d + (why || night ? '.' : ''), F.near ? '' : why, night ? 'It is dark there now.' : ''].filter(Boolean).join(' ');
+    return { key: 'home' + F.near + (b ? b.x : say) + night + why, ttl: s.n, txt: note, B: (F.near ? [['Fly on', done, 1]] : [['Look closer', () => F.closer(), 1], ['Fly on', done]]).concat(more) };
   };
-  let t0 = 0; F.tick = (now) => { if (now - t0 < 300) return; t0 = now; settle(); if (F.near && SIM.sim.view !== 'overview') { F.near = F.picking = false; document.body.classList.remove('near'); SIM.sim.zsOverview = was; } };
+  let t0 = 0; F.tick = (now) => { if (now - t0 < 300) return; t0 = now; settle(); clear(); if (F.near && SIM.sim.view !== 'overview') { F.near = F.picking = false; document.body.classList.remove('near'); SIM.sim.zsOverview = was; } };
   /* The pin over the house. */
   F.pin = (put, sprite) => { const m = SIM.homes.mark, s = F.spot; if (!m || !s) return; const b = m.house ? SIM.homes.at(m.x, m.y, 6) : null; put(m.x, m.y, SIM.data.ground(m.x, m.y) + (b ? b.h : 8) + 2, 120, 9e4, () => sprite(s.n)); };
 

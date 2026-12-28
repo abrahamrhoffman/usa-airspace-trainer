@@ -84,7 +84,7 @@ SIM.sim = (() => {
   };
   let kept = {};   // layer choices, state by state
   sim.saveOpts = () => {
-    try { localStorage.setItem('as3d.opts', JSON.stringify({ v: 3, invert: sim.opts.invert, zs: sim.zsFlight, ac: sim.ac.type.key, show: Object.assign({}, kept, { [SIM.here.key]: SIM.airspace.show }), labels: SIM.hud.showLabels, hud: SIM.hud.show, contours: SIM.scene.S.opts.contours, yoke: SIM.pilot.mode, look: SIM.scene.S.look, wx: SIM.wx.mode, live: SIM.live.on })); } catch (e) { /* storage may be unavailable */ }
+    try { localStorage.setItem('as3d.opts', JSON.stringify({ v: 3, invert: sim.opts.invert, zs: sim.zsFlight, ac: sim.ac.type.key, show: Object.assign({}, kept, { [SIM.here.key]: SIM.airspace.show }), labels: SIM.hud.showLabels, hud: SIM.hud.show, contours: SIM.scene.S.opts.contours, yoke: SIM.pilot.mode, look: SIM.scene.S.look, wx: SIM.wx.brief ? 'live' : SIM.wx.mode, live: SIM.live.on })); } catch (e) { /* storage may be unavailable */ }
   };
   function loadOpts() {
     try {

@@ -116,11 +116,13 @@ SIM.wx = (() => {
   };
 
   /* ---------------- keeping up ---------------- */
+  /* Is the weather in hand the weather about here? */
+  W.about = (x, y) => !job && !!at && Math.hypot(at[0] - x, at[1] - y) < 45e3;
   /* Skies to pick by hand, in still, standard air. */
   W.list = ['Clear', 'Few clouds', 'Scattered', 'Broken', 'Overcast'];
   const hand = (n) => { const K = SIM.here.look, base = K.clouds[0] * FT, top = K.clouds[1] * FT; return { share: [0, 0.13, 0.32, 0.72, 1][n], base, top: n > 2 ? base + 700 : top, flat: n > 2 ? 1 : 0, s2: 0, z2: top + 1500, high: n ? 1 : 0, vis: null, elev: 0, rain: 0, snow: 0 }; };
   W.sky = () => (W.mode === 'live' ? (W.now ? W.now.sky : Object.assign(hand(0), { high: 0.25 })) : hand(W.mode));
-  W.pick = (m) => { W.mode = m; if (m === 'live' && (!W.now || Date.now() - asked > W.every)) W.tick(true); };
+  W.pick = (m) => { W.mode = m; W.brief = false; if (m === 'live' && (!W.now || Date.now() - asked > W.every)) W.tick(true); };
   /* Called about twice a second with the place in view. */
   W.tick = (force) => {
     const s = SIM.sim, far = s.view === 'overview', x = far ? s.orbit.tx : s.ac.x, y = far ? s.orbit.ty : s.ac.y, since = Date.now() - asked; if (W.mode !== 'live' || job || document.hidden) return;
