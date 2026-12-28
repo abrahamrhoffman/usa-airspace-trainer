@@ -283,7 +283,8 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--ink);border-bo
 #sFly>*{position:relative}#sFlyT{font-size:18px;font-weight:700;line-height:1.2}#sGoing{font-size:12.5px;line-height:1.25;opacity:.95}#sFill{position:absolute;left:0;top:0;bottom:0;width:0;background:#4577df;transition:width .25s}
 #sFly:active{filter:brightness(1.12)}#sNote{margin:6px 0 0;font-size:12px;color:#44536e;text-align:center}
 #start.busy #sStates,#start.busy #sUp,#start.busy #sFind,#start.busy #sPlaces,#start.busy #sPick,#start.busy #sReg{opacity:.45;pointer-events:none}#start.busy #sFly{cursor:default}#start.err #sNote{color:var(--red);font-size:13px}
-@media (max-width:350px){#sHow button{font-size:11px;padding:0 3px}#ctl{grid-template-columns:112px minmax(0,1fr) 50px;gap:6px}#stick{width:112px;height:112px;align-self:end}}   /* the narrowest phones: a smaller stick leaves room for the buttons */
+@media (max-width:376px){#ctl{grid-template-columns:118px minmax(0,1fr) 52px;gap:6px}#stick{width:118px;height:118px;align-self:end}#btns button,#fc b{font-size:11px}}
+@media (max-width:350px){#sHow button{font-size:11px;padding:0 3px}#ctl{grid-template-columns:112px minmax(0,1fr) 50px;gap:6px}#stick{width:112px;height:112px;align-self:end}#fc b{font-size:10px;letter-spacing:-.3px}}   /* the narrowest phones: a smaller stick leaves room for the buttons */
 @media (max-aspect-ratio:1/1){body.gnd #tip{bottom:auto;top:calc(300px + var(--st))}body.walk #tip{top:calc(120px + var(--st))}}
 @media (max-aspect-ratio:1/1) and (max-height:770px){#tip{bottom:calc(158px + var(--sb));background:rgba(9,15,27,.93)}}
 @media (max-aspect-ratio:1/1) and (max-height:620px){#sHead p{display:none}.pc{height:58px}#start{gap:7px}}

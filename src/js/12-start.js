@@ -160,7 +160,7 @@ SIM.start = (() => {
   /* A street address is looked up only when asked for. */
   function look(text) {
     const b = el('button', 'hit', '<b>Look up \u201c' + esc(text) + '\u201d</b><span>as a street address</span><em>Address</em>'); b.type = 'button';
-    b.addEventListener('click', async () => { const box = $('sHits'), say = (t) => { box.innerHTML = '<p class="note">' + esc(t) + '</p>'; }; $('sQ').blur(); say('Looking\u2026'); try { const l = await SIM.finder.ask(text, pick.st); if (!l.length) say('No such address in Michigan or Arizona. Add the city, and check the spelling.'); else { box.textContent = ''; for (const s of l) box.appendChild(hit(s, 'Address')); box.appendChild(el('p', 'note', 'Search by © OpenStreetMap contributors')); } } catch (e) { say(SIM.finder.why(e)); } }); return b;
+    b.addEventListener('click', async () => { const box = $('sHits'), say = (t) => { box.innerHTML = '<p class="note">' + esc(t).replace('web version', SIM.live.web) + '</p>'; }; $('sQ').blur(); say('Looking\u2026'); try { const l = await SIM.finder.ask(text, pick.st); if (!l.length) say('No such address in Michigan or Arizona. Add the city, and check the spelling.'); else { box.textContent = ''; for (const s of l) box.appendChild(hit(s, 'Address')); box.appendChild(el('p', 'note', 'Search by © OpenStreetMap contributors')); } } catch (e) { say(SIM.finder.why(e)); } }); return b;
   }
   /* What to offer before anything is typed: the house that was found last time, and this device's own location. */
   function offer(box) {

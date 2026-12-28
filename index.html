@@ -286,7 +286,8 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--ink);border-bo
 #sFly>*{position:relative}#sFlyT{font-size:18px;font-weight:700;line-height:1.2}#sGoing{font-size:12.5px;line-height:1.25;opacity:.95}#sFill{position:absolute;left:0;top:0;bottom:0;width:0;background:#4577df;transition:width .25s}
 #sFly:active{filter:brightness(1.12)}#sNote{margin:6px 0 0;font-size:12px;color:#44536e;text-align:center}
 #start.busy #sStates,#start.busy #sUp,#start.busy #sFind,#start.busy #sPlaces,#start.busy #sPick,#start.busy #sReg{opacity:.45;pointer-events:none}#start.busy #sFly{cursor:default}#start.err #sNote{color:var(--red);font-size:13px}
-@media (max-width:350px){#sHow button{font-size:11px;padding:0 3px}#ctl{grid-template-columns:112px minmax(0,1fr) 50px;gap:6px}#stick{width:112px;height:112px;align-self:end}}   /* the narrowest phones: a smaller stick leaves room for the buttons */
+@media (max-width:376px){#ctl{grid-template-columns:118px minmax(0,1fr) 52px;gap:6px}#stick{width:118px;height:118px;align-self:end}#btns button,#fc b{font-size:11px}}
+@media (max-width:350px){#sHow button{font-size:11px;padding:0 3px}#ctl{grid-template-columns:112px minmax(0,1fr) 50px;gap:6px}#stick{width:112px;height:112px;align-self:end}#fc b{font-size:10px;letter-spacing:-.3px}}   /* the narrowest phones: a smaller stick leaves room for the buttons */
 @media (max-aspect-ratio:1/1){body.gnd #tip{bottom:auto;top:calc(300px + var(--st))}body.walk #tip{top:calc(120px + var(--st))}}
 @media (max-aspect-ratio:1/1) and (max-height:770px){#tip{bottom:calc(158px + var(--sb));background:rgba(9,15,27,.93)}}
 @media (max-aspect-ratio:1/1) and (max-height:620px){#sHead p{display:none}.pc{height:58px}#start{gap:7px}}
@@ -3660,7 +3661,7 @@ void main(){ vec2 b = uO + aU.zw / ${U}.0, p = uO + aP.xy / ${U}.0 - uSunD.xy / 
    page. Each service has a lane of its own: a few requests at a time, nearest first, dropped when no longer wanted, and left in peace
    for a while when it does not answer. Everything here is extra: without it the simulator falls back on what it was packed with. */
 SIM.live = (() => {
-  const V = { on: true, blocked: false, lanes: {}, at: null };
+  const V = { on: true, blocked: false, lanes: {}, at: null, web: '<a href="https://abrahamrhoffman.github.io/usa-airspace-trainer/" target="_blank" rel="noopener">web version</a>' };
   document.addEventListener('securitypolicyviolation', (e) => { if (/^connect/.test(e.effectiveDirective || e.violatedDirective || '')) V.blocked = true; });   // the copy inside Claude may not reach other sites
 
   /* max: requests at a time. patience: ms before one is given up. */
@@ -3718,7 +3719,7 @@ SIM.live = (() => {
   };
   /* One line for the Layers panel. */
   V.words = () => {
-    const a = 'Houses, shops, trees and streets as they are, below about 5,000 feet. '; if (V.blocked) return a + 'Only in the web version: this copy may not reach other sites.'; if (!V.on) return a + 'Off.'; if (V.saver) return a + 'Off while this device saves data.'; if (!SIM.homes) return a;
+    const a = 'Houses, shops, trees and streets as they are, below about 5,000 feet. '; if (V.blocked) return a + 'Only in the ' + V.web + ': this copy may not reach other sites.'; if (!V.on) return a + 'Off.'; if (V.saver) return a + 'Off while this device saves data.'; if (!SIM.homes) return a;
     const c = SIM.homes.count(), l = V.lanes, down = Object.values(l).filter((k) => k.down()).map((k) => k.name); return a + (c.n ? fmtInt(c.n) + ' buildings here now.' : 'Uses about 5 MB for each new area.') + (down.length ? ' Not answering: ' + down.join(', ') + '.' : '');
   };
   return V;
@@ -6233,7 +6234,7 @@ SIM.ui = (() => {
     if (o) {
       const rows = [['Wind', o.wind], ['Visibility', o.vis], ['Sky', o.sky], ['Temperature', o.temp], ['Altimeter', o.qnh]]; if (o.up.length) rows.push(['Winds aloft', o.up.map((u) => fmtInt(u[0]) + ' ft: ' + u[1] + ', ' + u[2] + ' \u00b0C').join('<br>')]);
       box.innerHTML = '<p class="who"><b>' + esc(o.who) + '</b> ' + o.age + '</p><dl>' + rows.map(([t, d]) => '<dt>' + t + '</dt><dd>' + d + '</dd>').join('') + '</dl>' + (o.raw ? '<code>' + esc(o.raw) + '</code>' : '');
-    } else box.innerHTML = '<p>' + (W.mode !== 'live' ? 'Still air on a standard day.' : W.state === 'none' ? 'No live weather could be reached from this page, so the air is calm and clear.' : 'Asking the nearest airport\u2026') + '</p>';
+    } else box.innerHTML = '<p>' + (W.mode !== 'live' ? 'Still air on a standard day.' : W.state === 'none' ? 'No live weather could be reached from this page, so the air is calm and clear.' + (SIM.live.blocked ? ' The ' + SIM.live.web + ' has it.' : '') : 'Asking the nearest airport\u2026') + '</p>';
     k.textContent = ''; for (const [n, m] of [['Live', 'live'], ...W.list.map((q, i) => [q, i])]) { const b = el('button', W.mode === m ? 'on' : '', n); b.addEventListener('click', () => { W.pick(m); U.wxPanel(); SIM.sim.saveOpts(); }); k.appendChild(b); }
   };
   function sunPanel() {
@@ -6250,7 +6251,7 @@ SIM.ui = (() => {
   /* Screen rectangles of the panels, so chart labels are not drawn underneath them. */
   U.avoidRects = () => {
     const out = [];
-    for (const id of ['pfd', 'asp', 'cas', 'mini', 'side', 'prof', 'stick', 'mid', 'thr', 'tip', 'ovBar', 'stop', 'route', 'sunPop', 'gnd']) {
+    for (const id of ['pfd', 'asp', 'cas', 'mini', 'bZs', 'bSun', 'bLook', 'prof', 'stick', 'mid', 'thr', 'tip', 'ovBar', 'stop', 'route', 'sunPop', 'gnd']) {
       const e = $(id), cs = getComputedStyle(e);
       if (cs.visibility === 'hidden' || cs.display === 'none' || (id === 'tip' && e.classList.contains('off'))) continue;
       const r = e.getBoundingClientRect();
@@ -7057,8 +7058,10 @@ SIM.finder = (() => {
   const real = () => { why = ''; if (SIM.wx.brief) SIM.wx.pick('live'); if (lit && !SIM.sim.live && SIM.scene.S.hour === 13) { const n = SIM.sky.now(); SIM.ui.setHour(n.hour, true); } lit = false; };
 
   /* ---------------- closer ---------------- */
+  /* How far below the house to aim, as a share of the distance, so that it stands in the middle of what the card leaves free. */
+  F.lift = (el) => { const h = SIM.ui.h, c = document.getElementById('gnd').getBoundingClientRect(), y = ((SIM.ui.w < h ? 130 : 56) + (c.height ? c.top : h)) / 2; return clamp(1 - y / (h / 2), 0, 0.5) * SIM.scene.S.tan[1] / Math.max(Math.cos(el * D2R), 0.4); };
   /* A slow turn around the house from just above the roofs. */
-  F.closer = (o) => { const m = SIM.homes.mark, s = SIM.sim, S = SIM.scene.S; if (!m) return; const q = Object.assign({ x: m.x, y: m.y, z: SIM.data.ground(m.x, m.y) + 3, dist: SIM.ui.w < SIM.ui.h ? 88 : 105, az: deg(Math.atan2(S.eye[0] - m.x, S.eye[1] - m.y)), el: 24, zs: 1 }, o || {}); if (!F.near) was = s.zsOverview; F.near = true; document.body.classList.add('near'); s.zsOverview = 1; SIM.travel.glide(q, { T: 2.2, then: () => { Object.assign(s.orbit, { tx: q.x, ty: q.y, dist: q.dist, az: q.az, el: q.el, lift: null }); } }); s.view = 'overview'; SIM.ui.syncView(); SIM.ground.show(); };
+  F.closer = (o) => { const m = SIM.homes.mark, s = SIM.sim, S = SIM.scene.S; if (!m) return; const q = Object.assign({ x: m.x, y: m.y, z: SIM.data.ground(m.x, m.y) + 3, dist: SIM.ui.w < SIM.ui.h ? 88 : 105, az: deg(Math.atan2(S.eye[0] - m.x, S.eye[1] - m.y)), el: 24, zs: 1 }, o || {}); q.low = F.lift(q.el); if (!F.near) was = s.zsOverview; F.near = true; document.body.classList.add('near'); s.zsOverview = 1; SIM.travel.glide(q, { T: 2.2, then: () => { Object.assign(s.orbit, { tx: q.x, ty: q.y, dist: q.dist, az: q.az, el: q.el, lift: null }); } }); s.view = 'overview'; SIM.ui.syncView(); SIM.ground.show(); };
   const deg = (r) => r * R2D;
   F.leave = (cut) => { if (!F.near) return; F.near = F.picking = false; document.body.classList.remove('near'); SIM.sim.zsOverview = was; if (!cut) SIM.travel.stop(false, 'chase'); SIM.ground.show(); };
   /* The ground point under a place on the screen. */
@@ -7077,7 +7080,7 @@ SIM.finder = (() => {
     if (!F.spot || !open || SIM.travel.g || SIM.start.on || !SIM.homes.mark) return null; const m = SIM.homes.mark, s = F.spot, off = Math.hypot(ac.x - m.x, ac.y - m.y); if (!F.near && (off > 5200 || SIM.sim.view === 'overview')) return null;
     const b = m.house && SIM.homes.at(m.x, m.y, 6), done = () => { open = false; ac.ring = null; if (F.near) F.leave(); SIM.ground.show(); }, ask = () => { F.picking = true; F.closer({ dist: 210, el: 58 }); };
     if (F.picking) return { key: 'pick', ttl: 'Which one is it?', txt: 'Drag to turn, pinch to zoom, then tap the right roof.', B: [['Cancel', () => { F.picking = false; F.closer(); }]] };
-    const say = b ? (TYPE[b.kind] || 'A building') + ', ' + fmtInt(Math.round(b.a * 10.764 / 10) * 10) + ' sq ft on the ground.' : U.blocked || !U.on ? 'Real houses are only in the web version.' : 'Looking for the house\u2026';
+    const say = b ? (TYPE[b.kind] || 'A building') + ', ' + fmtInt(Math.round(b.a * 10.764 / 10) * 10) + ' sq ft on the ground.' : U.blocked ? 'Real houses are only in the web version.' : !U.on ? 'Real neighborhoods are off. Turn them on in Layers.' : 'Looking for the house\u2026';
     const night = dark(), more = (night ? [['Daylight', day]] : []).concat(b && (F.near || !night) ? [['Not this house', ask]] : []), note = [F.near ? say : s.d + (why || night ? '.' : ''), F.near ? '' : why, night ? 'It is dark there now.' : ''].filter(Boolean).join(' ');
     return { key: 'home' + F.near + (b ? b.x : say) + night + why, ttl: s.n, txt: note, B: (F.near ? [['Fly on', done, 1]] : [['Look closer', () => F.closer(), 1], ['Fly on', done]]).concat(more) };
   };
@@ -7087,7 +7090,7 @@ SIM.finder = (() => {
 
   /* ---------------- the search box in the Travel panel ---------------- */
   F.box = (p) => {
-    p.appendChild(el('h3', '', 'Find a house')); const f = el('form', 'ask'), i = el('input', 'find'), b = el('button', 'pri', 'Find'), out = el('div', 'rows'), say = (t) => { out.innerHTML = t ? '<p class="note">' + esc(t) + '</p>' : ''; }; i.type = 'search'; i.placeholder = 'Street address and city'; i.setAttribute('aria-label', 'Street address and city'); i.autocomplete = 'street-address'; b.type = 'submit'; f.append(i, b); p.append(f, out);
+    p.appendChild(el('h3', '', 'Find a house')); const f = el('form', 'ask'), i = el('input', 'find'), b = el('button', 'pri', 'Find'), out = el('div', 'rows'), say = (t) => { out.innerHTML = t ? '<p class="note">' + esc(t).replace('web version', U.web) + '</p>' : ''; }; i.type = 'search'; i.placeholder = 'Street address and city'; i.setAttribute('aria-label', 'Street address and city'); i.autocomplete = 'street-address'; b.type = 'submit'; f.append(i, b); p.append(f, out);
     const row = (s, tag) => { const r = el('button', 'row', '<div><b>' + esc(s.n) + '</b><span>' + esc(s.d) + '</span></div><em>' + tag + '</em>'); r.type = 'button'; r.addEventListener('click', () => { if (s.st === SIM.here.key) F.go(s); else { SIM.ui.closeSheet(); SIM.start.show({ st: s.st, spot: s }); } }); return r; };
     const idle = () => { out.textContent = ''; const s = F.saved(); if (s) { const w = el('div', 'kept'); w.append(row(s, 'saved')); const x = el('button', '', 'Forget'); x.type = 'button'; x.addEventListener('click', () => { F.save(null); F.spot = null; SIM.homes.mark = null; idle(); }); w.append(x); out.append(w); } const g = el('button', '', 'Use my location'); g.type = 'button'; g.addEventListener('click', async () => { say('Asking this device\u2026'); try { const s = await F.here(); out.textContent = ''; out.append(row(s, 'go')); } catch (e) { say(e.message); } }); out.append(g, el('p', 'note', 'An address goes only to OpenStreetMap\u2019s search, and is kept only in this browser.')); };
     f.addEventListener('submit', async (e) => { e.preventDefault(); if (i.value.trim().length < 4) return; i.blur(); say('Looking\u2026'); try { const l = await F.ask(i.value, SIM.here.key); if (!l.length) say('No such address in Michigan or Arizona. Add the city, and check the spelling.'); else { out.textContent = ''; for (const s of l) out.append(row(s, 'go')); out.append(el('p', 'note', 'Search by © OpenStreetMap contributors')); } } catch (q) { say(F.why(q)); } }); i.addEventListener('input', () => { if (!i.value) idle(); }); i.addEventListener('keydown', (e) => e.stopPropagation()); idle();
@@ -7205,7 +7208,7 @@ SIM.sim = (() => {
   function camera(dt) {
     if (sim.view === 'walk') return SIM.ground.camera(); const Sc = SIM.scene, S = Sc.S, ac = sim.ac, D = SIM.data, aspect = S.viewport[0] / S.viewport[1], tv = SIM.travel.camera(Math.max(dt, Math.min(sim.gap || 0, 0.5))); if (tv !== null) return tv;   // a glide keeps to the clock even when frames are slow
     if (!sim.look.held && sim.time > sim.look.t) { const k = Math.exp(-dt * (ac.ring ? 2 : 3.5)), r = ac.ring, az = r && sim.view !== 'walk' ? wrap180((Math.atan2(r.x - ac.x, r.y - ac.y) - (sim.view === 'cockpit' ? ac.psi : sim.camPsi)) * R2D) * 0.86 : 0, up = r ? (sim.view === 'cockpit' ? -14 : 9) : 0; sim.look.az = az + (sim.look.az - az) * k; sim.look.el = up + (sim.look.el - up) * k; }   // while circling a house, look at it
-    if (sim.view === 'overview') { const o = sim.orbit; if (SIM.finder.near && !SIM.finder.picking && !sim.touching && !matchMedia('(prefers-reduced-motion:reduce)').matches) o.az += dt * 3; SIM.travel.look({ x: o.tx, y: o.ty, z: o.lift ? o.lift : D.ground(o.tx, o.ty), dist: o.dist, az: o.az, el: o.el, zs: sim.zsOverview }); return Math.max(1, o.dist / 55e3); }
+    if (sim.view === 'overview') { const o = sim.orbit; if (SIM.finder.near && !SIM.finder.picking && !sim.touching && !matchMedia('(prefers-reduced-motion:reduce)').matches) o.az += dt * 3; SIM.travel.look({ x: o.tx, y: o.ty, z: o.lift ? o.lift : D.ground(o.tx, o.ty), dist: o.dist, az: o.az, el: o.el, zs: sim.zsOverview, low: SIM.finder.near ? SIM.finder.lift(o.el) : 0 }); return Math.max(1, o.dist / 55e3); }
     S.zs = sim.zsFlight; S.far = false; S.clear = lerp(lerp(0.58, 0.36, sstep(600, 3200, ac.z - D.ground(ac.x, ac.y))), 1, SIM.wx.thick || 0); S.vis = 175e3; S.det = 16e3; ac.drawScale = 1;
     const rush = sim.rush || 0;
     if (sim.view === 'cockpit') {
@@ -7570,7 +7573,7 @@ SIM.start = (() => {
   /* A street address is looked up only when asked for. */
   function look(text) {
     const b = el('button', 'hit', '<b>Look up \u201c' + esc(text) + '\u201d</b><span>as a street address</span><em>Address</em>'); b.type = 'button';
-    b.addEventListener('click', async () => { const box = $('sHits'), say = (t) => { box.innerHTML = '<p class="note">' + esc(t) + '</p>'; }; $('sQ').blur(); say('Looking\u2026'); try { const l = await SIM.finder.ask(text, pick.st); if (!l.length) say('No such address in Michigan or Arizona. Add the city, and check the spelling.'); else { box.textContent = ''; for (const s of l) box.appendChild(hit(s, 'Address')); box.appendChild(el('p', 'note', 'Search by © OpenStreetMap contributors')); } } catch (e) { say(SIM.finder.why(e)); } }); return b;
+    b.addEventListener('click', async () => { const box = $('sHits'), say = (t) => { box.innerHTML = '<p class="note">' + esc(t).replace('web version', SIM.live.web) + '</p>'; }; $('sQ').blur(); say('Looking\u2026'); try { const l = await SIM.finder.ask(text, pick.st); if (!l.length) say('No such address in Michigan or Arizona. Add the city, and check the spelling.'); else { box.textContent = ''; for (const s of l) box.appendChild(hit(s, 'Address')); box.appendChild(el('p', 'note', 'Search by © OpenStreetMap contributors')); } } catch (e) { say(SIM.finder.why(e)); } }); return b;
   }
   /* What to offer before anything is typed: the house that was found last time, and this device's own location. */
   function offer(box) {

@@ -3,7 +3,7 @@
    page. Each service has a lane of its own: a few requests at a time, nearest first, dropped when no longer wanted, and left in peace
    for a while when it does not answer. Everything here is extra: without it the simulator falls back on what it was packed with. */
 SIM.live = (() => {
-  const V = { on: true, blocked: false, lanes: {}, at: null };
+  const V = { on: true, blocked: false, lanes: {}, at: null, web: '<a href="https://abrahamrhoffman.github.io/usa-airspace-trainer/" target="_blank" rel="noopener">web version</a>' };
   document.addEventListener('securitypolicyviolation', (e) => { if (/^connect/.test(e.effectiveDirective || e.violatedDirective || '')) V.blocked = true; });   // the copy inside Claude may not reach other sites
 
   /* max: requests at a time. patience: ms before one is given up. */
@@ -61,7 +61,7 @@ SIM.live = (() => {
   };
   /* One line for the Layers panel. */
   V.words = () => {
-    const a = 'Houses, shops, trees and streets as they are, below about 5,000 feet. '; if (V.blocked) return a + 'Only in the web version: this copy may not reach other sites.'; if (!V.on) return a + 'Off.'; if (V.saver) return a + 'Off while this device saves data.'; if (!SIM.homes) return a;
+    const a = 'Houses, shops, trees and streets as they are, below about 5,000 feet. '; if (V.blocked) return a + 'Only in the ' + V.web + ': this copy may not reach other sites.'; if (!V.on) return a + 'Off.'; if (V.saver) return a + 'Off while this device saves data.'; if (!SIM.homes) return a;
     const c = SIM.homes.count(), l = V.lanes, down = Object.values(l).filter((k) => k.down()).map((k) => k.name); return a + (c.n ? fmtInt(c.n) + ' buildings here now.' : 'Uses about 5 MB for each new area.') + (down.length ? ' Not answering: ' + down.join(', ') + '.' : '');
   };
   return V;

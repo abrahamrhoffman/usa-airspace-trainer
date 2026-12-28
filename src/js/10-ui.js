@@ -200,7 +200,7 @@ SIM.ui = (() => {
     if (o) {
       const rows = [['Wind', o.wind], ['Visibility', o.vis], ['Sky', o.sky], ['Temperature', o.temp], ['Altimeter', o.qnh]]; if (o.up.length) rows.push(['Winds aloft', o.up.map((u) => fmtInt(u[0]) + ' ft: ' + u[1] + ', ' + u[2] + ' \u00b0C').join('<br>')]);
       box.innerHTML = '<p class="who"><b>' + esc(o.who) + '</b> ' + o.age + '</p><dl>' + rows.map(([t, d]) => '<dt>' + t + '</dt><dd>' + d + '</dd>').join('') + '</dl>' + (o.raw ? '<code>' + esc(o.raw) + '</code>' : '');
-    } else box.innerHTML = '<p>' + (W.mode !== 'live' ? 'Still air on a standard day.' : W.state === 'none' ? 'No live weather could be reached from this page, so the air is calm and clear.' : 'Asking the nearest airport\u2026') + '</p>';
+    } else box.innerHTML = '<p>' + (W.mode !== 'live' ? 'Still air on a standard day.' : W.state === 'none' ? 'No live weather could be reached from this page, so the air is calm and clear.' + (SIM.live.blocked ? ' The ' + SIM.live.web + ' has it.' : '') : 'Asking the nearest airport\u2026') + '</p>';
     k.textContent = ''; for (const [n, m] of [['Live', 'live'], ...W.list.map((q, i) => [q, i])]) { const b = el('button', W.mode === m ? 'on' : '', n); b.addEventListener('click', () => { W.pick(m); U.wxPanel(); SIM.sim.saveOpts(); }); k.appendChild(b); }
   };
   function sunPanel() {
@@ -217,7 +217,7 @@ SIM.ui = (() => {
   /* Screen rectangles of the panels, so chart labels are not drawn underneath them. */
   U.avoidRects = () => {
     const out = [];
-    for (const id of ['pfd', 'asp', 'cas', 'mini', 'side', 'prof', 'stick', 'mid', 'thr', 'tip', 'ovBar', 'stop', 'route', 'sunPop', 'gnd']) {
+    for (const id of ['pfd', 'asp', 'cas', 'mini', 'bZs', 'bSun', 'bLook', 'prof', 'stick', 'mid', 'thr', 'tip', 'ovBar', 'stop', 'route', 'sunPop', 'gnd']) {
       const e = $(id), cs = getComputedStyle(e);
       if (cs.visibility === 'hidden' || cs.display === 'none' || (id === 'tip' && e.classList.contains('off'))) continue;
       const r = e.getBoundingClientRect();
